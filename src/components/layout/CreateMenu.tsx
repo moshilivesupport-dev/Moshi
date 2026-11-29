@@ -204,7 +204,7 @@ export default function CreateMenu({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => handleAction("/create?mode=camera")}
+                    onClick={() => handleAction("/create/record")} // <--- NOUVELLE ROUTE ICI
                     className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
                   >
                     <div className="w-10 h-10 rounded-xl moshi-gradient flex items-center justify-center text-white shadow-sm">
@@ -239,7 +239,7 @@ export default function CreateMenu({
                   </button>
                 </div>
 
-                {/* LIGNE 2 : Actions Vendeur / Admin */}
+                {/* ... Le reste de ton code (Vendeur / Admin / Live) reste inchangé ... */}
                 {(role === "vendeur" || role === "admin") && (
                   <div className="grid grid-cols-2 gap-2">
                     {role === "vendeur" && (
@@ -284,7 +284,6 @@ export default function CreateMenu({
                   </div>
                 )}
 
-                {/* LIGNE 3 : Live classique (Acheteur/Admin) */}
                 {role !== "vendeur" && (
                   <button
                     type="button"
@@ -302,7 +301,6 @@ export default function CreateMenu({
                   </button>
                 )}
 
-                {/* LIGNE 4 : Administration */}
                 {role === "admin" && (
                   <button
                     type="button"
