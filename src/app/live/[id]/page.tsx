@@ -39,6 +39,7 @@ import {
   ClipboardList,
   Copy,
   Check,
+  ShieldCheck,
 } from "lucide-react";
 
 import { cn, getFlag } from "@/lib/utils";
@@ -113,6 +114,8 @@ export default function LiveRoomPage() {
   const [liveErrorMessage, setLiveErrorMessage] = useState("");
 
   const [isHost, setIsHost] = useState(false);
+  const [isModerator, setIsModerator] = useState(false);
+  const [moderatorRoleLoading, setModeratorRoleLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
   const [userName, setUserName] = useState("Viewer");
@@ -134,7 +137,6 @@ export default function LiveRoomPage() {
   const [mediaControls, setMediaControls] =
     useState<LiveMediaControls | null>(null);
 
-  // Nombre réel des spectateurs connectés à la room LiveKit.
   const [liveViewerCount, setLiveViewerCount] = useState(0);
 
   const [isFollowing, setIsFollowing] = useState(false);
@@ -376,6 +378,56 @@ export default function LiveRoomPage() {
       cancelled = true;
     };
   }, [id, router, supabase, loadTopDonors]);
+
+  // VÉRIFICATION DU RÔLE DE MODÉRATEUR
+  useEffect(() => {
+    if (!id || !currentUser?.id || isHost) {
+      setIsModerator(false);
+      setModeratorRoleLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function checkModeratorRole() {
+      setModeratorRoleLoading(true);
+
+      try {
+        const response = await fetch(
+          `/api/live/moderators?liveId=${encodeURIComponent(id)}`,
+          { cache: "no-store" }
+        );
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            result.error || "Impossible de vérifier le rôle."
+          );
+        }
+
+        if (!cancelled) {
+          setIsModerator(result.isModerator === true);
+        }
+      } catch (error) {
+        console.error("Vérification du rôle modérateur :", error);
+
+        if (!cancelled) {
+          setIsModerator(false);
+        }
+      } finally {
+        if (!cancelled) {
+          setModeratorRoleLoading(false);
+        }
+      }
+    }
+
+    void checkModeratorRole();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, currentUser?.id, isHost]);
 
   // SYNCHRONISATION DES J'AIME EN TEMPS RÉEL
   useEffect(() => {
@@ -801,7 +853,6 @@ export default function LiveRoomPage() {
     >
       <LiveTapSync liveId={live.id} />
 
-      {/* CONNEXION LIVEKIT ET COMPTEUR RÉEL */}
       <LiveKitRoomComponent
         roomName={`live-${live.id}`}
         participantName={userName}
@@ -882,6 +933,19 @@ export default function LiveRoomPage() {
                   {live.profiles?.is_verified && (
                     <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-blue-500 text-[9px] font-bold">
                       ✓
+                    </span>
+                  )}
+
+                  {isHost && (
+                    <span className="shrink-0 rounded-full bg-yellow-500/20 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300">
+                      HÔTE
+                    </span>
+                  )}
+
+                  {isModerator && (
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-bold text-purple-300">
+                      <ShieldCheck size={10} />
+                      MODÉRATEUR
                     </span>
                   )}
                 </div>
@@ -1306,11 +1370,11 @@ export default function LiveRoomPage() {
         isHost={isHost}
       />
 
-      {/* PANNEAU DES DEMANDES POUR L'HÔTE */}
       <LiveGuestRequestsPanel
         liveId={live.id}
         currentUserId={currentUser?.id ?? null}
         isHost={isHost}
+        isModerator={isModerator}
       />
 
       <LiveMatchPanel
