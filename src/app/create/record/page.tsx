@@ -7,11 +7,9 @@ import {
   Music, 
   X, 
   Play, 
-  Pause,
-  Camera
+  Pause
 } from "lucide-react";
 
-// Liste de musiques de démo (tu pourras les remplacer par tes propres sons)
 const DEMO_MUSICS = [
   { id: "1", title: "Afrobeat Vibes", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
   { id: "2", title: "Guitar Acoustic", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
@@ -24,7 +22,6 @@ export default function RecordVideoPage() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   
-  // Références pour l'API Audio
   const audioContextRef = useRef<AudioContext | null>(null);
   const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
 
@@ -33,16 +30,13 @@ export default function RecordVideoPage() {
   const [filter, setFilter] = useState("none");
   const [error, setError] = useState<string | null>(null);
   
-  // Gestion de la musique
   const [showMusicMenu, setShowMusicMenu] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState<string | null>(null);
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 
-  // 1. Démarrer la caméra
   useEffect(() => {
     async function startCamera() {
       try {
-        // On demande la vidéo (caméra arrière) et l'audio (micro)
         const mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "environment" }, 
           audio: true, 
@@ -67,9 +61,9 @@ export default function RecordVideoPage() {
         audioContextRef.current.close();
       }
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Gérer l'écoute de la musique (Preview avant enregistrement)
   const toggleMusicPreview = (musicUrl: string) => {
     if (!audioRef.current) return;
     
@@ -92,49 +86,44 @@ export default function RecordVideoPage() {
     }
   };
 
-  // 3. Démarrer l'enregistrement (avec mixage audio si musique)
   const startRecording = async () => {
     if (!stream) return;
 
     try {
       let finalStream = stream;
 
-      // SI UNE MUSIQUE EST SÉLECTIONNÉE : On mixe le micro et la musique
       if (selectedMusic) {
-        // Initialiser le contexte audio
         if (!audioContextRef.current) {
-          audioContextRef.current = new AudioContext();
+          // @ts-ignore
+          audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
         }
         const ctx = audioContextRef.current;
         
-        // Créer le nœud de destination qui contiendra le son final
         if (!audioDestinationRef.current) {
           audioDestinationRef.current = ctx.createMediaStreamDestination();
         }
         const destination = audioDestinationRef.current;
 
-        // 1. Source : Micro de l'utilisateur
         const micSource = ctx.createMediaStreamSource(stream);
         micSource.connect(destination);
 
-        // 2. Source : Musique
         const audioElement = new Audio(selectedMusic);
-        audioElement.loop = true; // La musique tourne en boucle
-        await audioElement.play();
+        audioElement.loop = true; 
         
-        const musicSource = ctx.createMediaStreamSource(
-          ctx.createMediaElementSource(audioElement)
-        );
+        // --- CORRECTION ICI ---
+        // On utilise createMediaElementSource directement
+        const musicSource = ctx.createMediaElementSource(audioElement);
         musicSource.connect(destination);
 
-        // 3. On combine la vidéo du stream original avec le son mixé
+        // On lance la musique (nécessaire pour que l'API Web Audio la traite)
+        await audioElement.play();
+
         finalStream = new MediaStream([
           ...stream.getVideoTracks(),
           ...destination.stream.getAudioTracks()
         ]);
       }
 
-      // Création du MediaRecorder avec le flux final
       const recorder = new MediaRecorder(finalStream);
       const chunks: Blob[] = [];
 
@@ -145,12 +134,7 @@ export default function RecordVideoPage() {
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: "video/webm" });
         const url = URL.createObjectURL(blob);
-        
-        // Ici, tu devras uploader ce blob vers R2 
-        // (via ton API /api/upload avec FormData)
         console.log("Vidéo prête :", url);
-        
-        // Simulation : on redirige vers la page de création pour l'instant
         alert("Vidéo enregistrée avec succès !");
         router.push("/create"); 
       };
@@ -165,7 +149,6 @@ export default function RecordVideoPage() {
     }
   };
 
-  // 4. Arrêter l'enregistrement
   const stopRecording = () => {
     if (mediaRecorderRef.current && isRecording) {
       mediaRecorderRef.current.stop();
@@ -175,7 +158,6 @@ export default function RecordVideoPage() {
 
   return (
     <main className="flex min-h-[100dvh] flex-col bg-black text-white relative">
-      {/* Élément Audio caché pour la preview */}
       <audio ref={audioRef} onEnded={() => setIsPlayingPreview(false)} />
 
       <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between p-4 bg-gradient-to-b from-black/60 to-transparent">
@@ -183,7 +165,6 @@ export default function RecordVideoPage() {
           <ArrowLeft size={24} />
         </button>
         
-        {/* Bouton Ajouter Musique */}
         <button 
           onClick={() => setShowMusicMenu(true)}
           className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full text-sm font-semibold border border-white/20"
@@ -195,7 +176,6 @@ export default function RecordVideoPage() {
         <div className="w-10" />
       </header>
 
-      {/* Zone Vidéo */}
       <div className="relative flex-1 flex items-center justify-center overflow-hidden">
         <video
           ref={videoRef}
@@ -213,10 +193,7 @@ export default function RecordVideoPage() {
         )}
       </div>
 
-      {/* Contrôles (Filtres + Bouton Enregistrer) */}
       <div className="z-20 p-6 bg-gradient-to-t from-black/80 to-transparent">
-        
-        {/* Sélecteur de filtres */}
         <div className="flex gap-3 overflow-x-auto pb-4 justify-center hide-scrollbar">
           <button onClick={() => setFilter("none")} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap ${filter === "none" ? "bg-white text-black" : "bg-gray-800 text-white"}`}>
             Normal
@@ -232,7 +209,6 @@ export default function RecordVideoPage() {
           </button>
         </div>
 
-        {/* Bouton d'enregistrement central */}
         <div className="flex justify-center items-center h-20">
           {!isRecording ? (
             <button
@@ -252,7 +228,6 @@ export default function RecordVideoPage() {
         </div>
       </div>
 
-      {/* MODALE : Choix de la musique */}
       {showMusicMenu && (
         <div className="fixed inset-0 z-50 bg-black/90 flex flex-col justify-end">
           <div className="bg-[#1A1A1A] rounded-t-3xl p-6 h-2/3 flex flex-col">
