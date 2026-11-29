@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Video,
+  Crown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,6 +19,7 @@ interface Props {
   liveId: string;
   currentUserId: string | null;
   isHost: boolean;
+  isModerator?: boolean;
 }
 
 interface GuestProfile {
@@ -37,8 +39,10 @@ export default function LiveGuestManager({
   liveId,
   currentUserId,
   isHost,
+  isModerator = false,
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
+  const canManage = isHost || isModerator;
 
   const [isOpen, setIsOpen] = useState(false);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -50,7 +54,7 @@ export default function LiveGuestManager({
 
   const loadGuests = useCallback(
     async (silent = false) => {
-      if (!liveId || !currentUserId || !isHost) return;
+      if (!liveId || !currentUserId || !canManage) return;
 
       if (silent) setRefreshing(true);
       else setLoading(true);
@@ -58,21 +62,44 @@ export default function LiveGuestManager({
       setError("");
 
       try {
+        // L'API des rôles donne accès au rôle et à l'identité de l'hôte.
+        const roleResponse = await fetch(
+          `/api/live/moderators?liveId=${encodeURIComponent(liveId)}`,
+          { cache: "no-store" }
+        );
+
+        const roleResult = await roleResponse.json().catch(() => ({}));
+
+        if (!roleResponse.ok) {
+          throw new Error(
+            roleResult.error || "Impossible de vérifier les autorisations."
+          );
+        }
+
+        if (!roleResult.isHost && !roleResult.isModerator) {
+          throw new Error("Accès réservé à l'hôte et aux modérateurs.");
+        }
+
+        const hostId = roleResult.hostId;
+
+        if (!hostId) {
+          throw new Error("Impossible d'identifier l'hôte du live.");
+        }
+
         const { data: invitations, error: invitationsError } =
           await supabase
             .from("live_invitations")
             .select("id, invitee_id")
             .eq("live_id", liveId)
-            .eq("inviter_id", currentUserId)
+            .eq("inviter_id", hostId)
+            .eq("invitation_type", "guest")
             .eq("status", "accepted")
             .order("responded_at", { ascending: true });
 
         if (invitationsError) throw invitationsError;
 
         const rows = invitations || [];
-        const guestIds = [
-          ...new Set(rows.map((item) => item.invitee_id)),
-        ];
+        const guestIds = [...new Set(rows.map((item) => item.invitee_id))];
 
         let profiles: GuestProfile[] = [];
 
@@ -86,15 +113,30 @@ export default function LiveGuestManager({
           profiles = (data || []) as GuestProfile[];
         }
 
+        // Les modérateurs ne doivent jamais apparaître comme invités ordinaires.
+        const { data: moderators, error: moderatorsError } = await supabase
+          .from("live_moderators")
+          .select("moderator_id")
+          .eq("live_id", liveId)
+          .eq("host_id", hostId);
+
+        if (moderatorsError) throw moderatorsError;
+
+        const moderatorIds = new Set(
+          (moderators || []).map((item) => item.moderator_id)
+        );
+
         setGuests(
-          rows.map((invitation) => ({
-            invitationId: invitation.id,
-            userId: invitation.invitee_id,
-            profile:
-              profiles.find(
-                (profile) => profile.id === invitation.invitee_id
-              ) || null,
-          }))
+          rows
+            .filter((item) => !moderatorIds.has(item.invitee_id))
+            .map((invitation) => ({
+              invitationId: invitation.id,
+              userId: invitation.invitee_id,
+              profile:
+                profiles.find(
+                  (profile) => profile.id === invitation.invitee_id
+                ) || null,
+            }))
         );
       } catch (err) {
         console.error("Chargement des invités :", err);
@@ -108,11 +150,11 @@ export default function LiveGuestManager({
         setRefreshing(false);
       }
     },
-    [currentUserId, isHost, liveId, supabase]
+    [currentUserId, canManage, liveId, supabase]
   );
 
   useEffect(() => {
-    if (!isOpen || !isHost) return;
+    if (!isOpen || !canManage) return;
 
     void loadGuests();
 
@@ -126,21 +168,20 @@ export default function LiveGuestManager({
           table: "live_invitations",
           filter: `live_id=eq.${liveId}`,
         },
-        () => {
-          void loadGuests(true);
-        }
+        () => void loadGuests(true)
       )
       .subscribe();
 
-    const interval = window.setInterval(() => {
-      void loadGuests(true);
-    }, 10000);
+    const interval = window.setInterval(
+      () => void loadGuests(true),
+      10000
+    );
 
     return () => {
       window.clearInterval(interval);
       void supabase.removeChannel(channel);
     };
-  }, [isOpen, isHost, liveId, loadGuests, supabase]);
+  }, [isOpen, canManage, liveId, loadGuests, supabase]);
 
   const removeGuest = async (guest: Guest) => {
     if (removingId) return;
@@ -151,7 +192,7 @@ export default function LiveGuestManager({
       "cet invité";
 
     const confirmed = window.confirm(
-      `Retirer ${name} de ce live ? Il sera immédiatement déconnecté.`
+      `Retirer ${name} de ce live pendant 30 minutes ?`
     );
 
     if (!confirmed) return;
@@ -163,24 +204,16 @@ export default function LiveGuestManager({
     try {
       const response = await fetch("/api/livekit/kick", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           live_id: liveId,
           guest_id: guest.userId,
         }),
       });
 
-      const result = await response.json().catch(() => null);
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        if (result?.invitationRevoked) {
-          setGuests((previous) =>
-            previous.filter((item) => item.userId !== guest.userId)
-          );
-        }
-
         throw new Error(
           result?.error || "Impossible de retirer cet invité."
         );
@@ -190,7 +223,7 @@ export default function LiveGuestManager({
         previous.filter((item) => item.userId !== guest.userId)
       );
 
-      setSuccess(`${name} a été retiré du live.`);
+      setSuccess(`${name} a été retiré pour 30 minutes.`);
     } catch (err) {
       setError(
         err instanceof Error
@@ -198,14 +231,13 @@ export default function LiveGuestManager({
           : "Erreur lors du retrait de l'invité."
       );
 
-      // Recharger pour refléter l'état réel de l'invitation.
       void loadGuests(true);
     } finally {
       setRemovingId("");
     }
   };
 
-  if (!currentUserId || !isHost) return null;
+  if (!currentUserId || !canManage) return null;
 
   return (
     <>
@@ -243,8 +275,16 @@ export default function LiveGuestManager({
                     Invités du live
                   </h2>
                 </div>
-                <p className="mt-1 text-xs text-white/50">
-                  {guests.length} invité(s) avec accès accepté
+
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-white/50">
+                  {isHost ? (
+                    <Crown size={12} className="text-yellow-300" />
+                  ) : (
+                    <ShieldCheck size={12} className="text-violet-300" />
+                  )}
+                  {isHost ? "Gestion par l'hôte" : "Gestion par le modérateur"}
+                  {" · "}
+                  {guests.length} invité(s)
                 </p>
               </div>
 
@@ -295,15 +335,12 @@ export default function LiveGuestManager({
                 </div>
               ) : guests.length === 0 ? (
                 <div className="py-10 text-center">
-                  <Video
-                    size={34}
-                    className="mx-auto text-white/25"
-                  />
+                  <Video size={34} className="mx-auto text-white/25" />
                   <p className="mt-3 text-sm font-semibold text-white/80">
                     Aucun invité pour le moment
                   </p>
                   <p className="mt-1 text-xs text-white/45">
-                    Les personnes qui acceptent tes invitations apparaîtront ici.
+                    Les personnes qui acceptent les invitations apparaîtront ici.
                   </p>
                 </div>
               ) : (
@@ -339,11 +376,13 @@ export default function LiveGuestManager({
                           <p className="truncate text-sm font-bold text-white">
                             {name}
                           </p>
+
                           {guest.profile?.username && (
                             <p className="truncate text-xs text-white/45">
                               @{guest.profile.username}
                             </p>
                           )}
+
                           <p className="mt-1 flex items-center gap-1 text-[10px] text-green-300">
                             <ShieldCheck size={12} />
                             Invitation acceptée
@@ -357,10 +396,7 @@ export default function LiveGuestManager({
                           className="flex shrink-0 items-center gap-1.5 rounded-full bg-red-500/15 px-3 py-2.5 text-xs font-bold text-red-300 disabled:opacity-40"
                         >
                           {removingId === guest.userId ? (
-                            <Loader2
-                              size={15}
-                              className="animate-spin"
-                            />
+                            <Loader2 size={15} className="animate-spin" />
                           ) : (
                             <UserMinus size={15} />
                           )}
@@ -373,8 +409,8 @@ export default function LiveGuestManager({
               )}
 
               <p className="mt-4 text-center text-[10px] leading-relaxed text-white/35">
-                Le retrait révoque l'accès invité et demande à LiveKit de
-                déconnecter immédiatement cette personne.
+                Le retrait déconnecte l'invité et bloque son retour pendant
+                30 minutes.
               </p>
             </div>
           </section>
