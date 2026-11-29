@@ -1,5 +1,5 @@
 
-import { Crown, ShieldCheck } from "lucide-react";
+import { Crown, ShieldCheck, UserRound } from "lucide-react";
 
 type Props = {
   role: "host" | "moderator" | "participant";
@@ -10,23 +10,38 @@ export default function LiveRoleBadge({
   role,
   compact = false,
 }: Props) {
-  if (role === "host") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-2 py-1 text-[10px] font-extrabold text-yellow-300">
-        <Crown size={12} />
-        {!compact && "HÔTE"}
-      </span>
-    );
-  }
+  const config = {
+    host: {
+      label: "HÔTE",
+      icon: Crown,
+      style:
+        "border-yellow-400/30 bg-yellow-400/10 text-yellow-300",
+    },
+    moderator: {
+      label: "MODÉRATEUR",
+      icon: ShieldCheck,
+      style:
+        "border-violet-400/40 bg-violet-500/15 text-violet-200",
+    },
+    participant: {
+      label: "PARTICIPANT",
+      icon: UserRound,
+      style:
+        "border-white/15 bg-white/10 text-white/75",
+    },
+  }[role];
 
-  if (role === "moderator") {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-500/15 px-2 py-1 text-[10px] font-extrabold text-violet-200">
-        <ShieldCheck size={12} />
-        {!compact && "MODÉRATEUR"}
-      </span>
-    );
-  }
+  const Icon = config.icon;
 
-  return null;
+  return (
+    <span
+      role="status"
+      aria-label={config.label}
+      title={config.label}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-extrabold ${config.style}`}
+    >
+      <Icon size={12} />
+      {!compact && config.label}
+    </span>
+  );
 }
