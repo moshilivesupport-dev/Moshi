@@ -1,4 +1,3 @@
-
 import { NextResponse } from "next/server";
 import { AccessToken, TrackSource } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +21,7 @@ export async function GET(request: Request) {
     }
 
     const supabase = await createClient();
+
     const {
       data: { user },
       error: authError,
@@ -51,10 +51,10 @@ export async function GET(request: Request) {
     }
 
     const isHost = live.host_id === user.id;
+    const now = new Date().toISOString();
 
+    // Vérifier les exclusions temporaires avant de générer le token.
     if (!isHost) {
-      const now = new Date().toISOString();
-
       const { data: timeout, error: timeoutError } = await admin
         .from("live_timeouts")
         .select("expires_at")
@@ -64,9 +64,15 @@ export async function GET(request: Request) {
         .maybeSingle();
 
       if (timeoutError) {
-        console.error("Live timeout verification:", timeoutError);
+        console.error(
+          "Live timeout verification:",
+          timeoutError
+        );
+
         return NextResponse.json(
-          { error: "Impossible de vérifier les autorisations du live." },
+          {
+            error: "Impossible de vérifier les autorisations du live.",
+          },
           { status: 500 }
         );
       }
@@ -82,7 +88,7 @@ export async function GET(request: Request) {
         );
       }
 
-      // Nettoyage facultatif de l'exclusion expirée.
+      // Supprimer une exclusion arrivée à expiration.
       await admin
         .from("live_timeouts")
         .delete()
@@ -91,15 +97,47 @@ export async function GET(request: Request) {
         .lte("expires_at", now);
     }
 
+    // Charger tous les modérateurs pour que chaque participant
+    // puisse afficher les badges correspondant aux vrais rôles.
+    const { data: moderatorRows, error: moderatorsError } =
+      await admin
+        .from("live_moderators")
+        .select("moderator_id")
+        .eq("live_id", liveId)
+        .eq("host_id", live.host_id);
+
+    if (moderatorsError) {
+      console.error(
+        "Live moderators lookup:",
+        moderatorsError
+      );
+
+      return NextResponse.json(
+        { error: "Impossible de vérifier les modérateurs." },
+        { status: 500 }
+      );
+    }
+
+    const moderatorIds = [
+      ...new Set(
+        (moderatorRows || [])
+          .map((item) => item.moderator_id)
+          .filter(
+            (id): id is string =>
+              typeof id === "string" && id.length > 0
+          )
+      ),
+    ];
+
+    const isModerator =
+      !isHost && moderatorIds.includes(user.id);
+
+    // Vérifier si l'utilisateur possède une invitation guest acceptée.
     let isAcceptedGuest = false;
-    let isModerator = false;
 
     if (!isHost) {
-      const [
-        { data: invitation, error: invitationError },
-        { data: moderator, error: moderatorError },
-      ] = await Promise.all([
-        admin
+      const { data: invitation, error: invitationError } =
+        await admin
           .from("live_invitations")
           .select("id")
           .eq("live_id", liveId)
@@ -108,35 +146,27 @@ export async function GET(request: Request) {
           .eq("invitation_type", "guest")
           .eq("status", "accepted")
           .limit(1)
-          .maybeSingle(),
+          .maybeSingle();
 
-        admin
-          .from("live_moderators")
-          .select("id")
-          .eq("live_id", liveId)
-          .eq("host_id", live.host_id)
-          .eq("moderator_id", user.id)
-          .maybeSingle(),
-      ]);
-
-      if (invitationError || moderatorError) {
-        console.error("Live role verification:", {
-          invitationError,
-          moderatorError,
-        });
+      if (invitationError) {
+        console.error(
+          "Live guest invitation lookup:",
+          invitationError
+        );
 
         return NextResponse.json(
-          { error: "Impossible de vérifier tes autorisations." },
+          {
+            error: "Impossible de vérifier ton invitation.",
+          },
           { status: 500 }
         );
       }
 
       isAcceptedGuest = !!invitation;
-      isModerator = !!moderator;
     }
 
-    // Un modérateur reste spectateur tant qu'il n'est pas
-    // également un invité accepté.
+    // Un modérateur reste spectateur tant qu'il n'a pas
+    // également accepté une invitation guest.
     const canPublish =
       !viewerOnly && (isHost || isAcceptedGuest);
 
@@ -191,6 +221,7 @@ export async function GET(request: Request) {
         canPublish,
         livekitUrl,
         hostId: live.host_id,
+        moderatorIds,
       },
       {
         headers: {
@@ -200,6 +231,7 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     console.error("LiveKit token error:", error);
+
     return NextResponse.json(
       { error: "Impossible de générer le token LiveKit." },
       { status: 500 }
