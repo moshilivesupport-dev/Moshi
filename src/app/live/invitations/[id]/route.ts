@@ -39,8 +39,6 @@ export async function PATCH(
       );
     }
 
-    // Vérifier que l'invitation appartient bien à l'utilisateur
-    // et qu'elle est encore en attente.
     const { data: invitation, error: lookupError } = await supabase
       .from("live_invitations")
       .select(
@@ -67,7 +65,6 @@ export async function PATCH(
       );
     }
 
-    // Refuser une invitation : même traitement pour guest et match.
     if (status === "declined") {
       const { data: declined, error } = await supabase
         .from("live_invitations")
@@ -103,8 +100,6 @@ export async function PATCH(
       });
     }
 
-    // Vérifier que le live est toujours actif et que l'inviteur
-    // est toujours bien l'hôte de ce live.
     const { data: live, error: liveError } = await supabase
       .from("lives")
       .select("id, status, host_id")
@@ -131,9 +126,6 @@ export async function PATCH(
       );
     }
 
-    // INVITATION GUEST :
-    // Utiliser la fonction SQL atomique qui verrouille le live
-    // et limite le nombre d'invités acceptés à 4.
     if (invitation.invitation_type === "guest") {
       const { data: result, error: acceptError } = await supabase.rpc(
         "accept_live_invitation",
@@ -152,10 +144,19 @@ export async function PATCH(
         );
       }
 
-      // La fonction SQL retourne "ok" et "code",
-      // et non "success" et "error".
       if (!result?.ok) {
         const code = result?.code;
+
+        if (code === "timeout_active") {
+          return NextResponse.json(
+            {
+              error:
+                "Tu ne peux pas rejoindre ce live avant la fin de ton exclusion temporaire.",
+              code,
+            },
+            { status: 403 }
+          );
+        }
 
         if (code === "guest_limit_reached") {
           return NextResponse.json(
@@ -197,6 +198,13 @@ export async function PATCH(
           );
         }
 
+        if (code === "not_authenticated") {
+          return NextResponse.json(
+            { error: "Connexion requise.", code },
+            { status: 401 }
+          );
+        }
+
         return NextResponse.json(
           {
             error: "L'invitation n'a pas pu être acceptée.",
@@ -214,9 +222,6 @@ export async function PATCH(
       });
     }
 
-    // INVITATION MATCH :
-    // Elle conserve son traitement direct.
-    // La fonction SQL accept_live_invitation est réservée aux guests.
     if (invitation.invitation_type === "match") {
       const { data: accepted, error: acceptError } = await supabase
         .from("live_invitations")
