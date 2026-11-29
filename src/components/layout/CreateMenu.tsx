@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -12,6 +11,7 @@ import {
   ShoppingBag,
   Loader2,
   ShieldCheck,
+  Camera,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -219,7 +219,7 @@ export default function CreateMenu({
             ) : role ? (
               <div className="grid grid-cols-2 gap-3">
 
-                {/* PUBLICATION DE CONTENU CLASSIQUE */}
+                {/* ENREGISTRER UNE VIDÉO (Caméra) */}
                 <button
                   type="button"
                   onClick={() =>
@@ -242,7 +242,7 @@ export default function CreateMenu({
                   </div>
                 </button>
 
-                {/* PUBLICATION DEPUIS LA GALERIE */}
+                {/* CHOISIR UNE VIDÉO (Galerie) */}
                 <button
                   type="button"
                   onClick={() =>
@@ -261,6 +261,29 @@ export default function CreateMenu({
 
                     <p className="text-[10px] text-gray-500 mt-0.5">
                       Choisir une vidéo
+                    </p>
+                  </div>
+                </button>
+
+                {/* STORY (NOUVEAU) */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleAction("/create?mode=story")
+                  }
+                  className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-100 active:scale-95 transition"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white shadow-lg">
+                    <Camera size={26} />
+                  </div>
+
+                  <div className="text-center">
+                    <p className="font-bold text-moshi-text text-sm">
+                      Story
+                    </p>
+
+                    <p className="text-[10px] text-gray-500 mt-0.5">
+                      Publier une story
                     </p>
                   </div>
                 </button>
