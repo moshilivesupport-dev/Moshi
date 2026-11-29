@@ -1,9 +1,6 @@
-"use client";
-
 import { Suspense } from "react";
 import CreatePageContent from "./CreatePageContent";
 
-// Ce composant "enveloppe" permet de satisfaire la règle de Suspense de Next.js
 export default function CreatePage() {
   return (
     <Suspense fallback={
