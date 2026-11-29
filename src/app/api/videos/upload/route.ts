@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const PART_SIZE = 8 * 1024 * 1024;
 const MAX_PARTS = 100;
+const MAX_DURATION = 45;
 
 const ALLOWED_TYPES = new Set([
   "video/mp4",
@@ -32,7 +33,7 @@ type UploadSession = {
   file_size: number;
   mime_type: string;
   expected_parts: number;
-  status: "initiated" | "completed" | "aborted";
+  status: string;
   expires_at: string;
 };
 
@@ -43,10 +44,6 @@ type R2Multipart = {
   ): Promise<UploadedPart>;
   complete(parts: UploadedPart[]): Promise<unknown>;
   abort(): Promise<void>;
-};
-
-type R2ObjectMetadata = {
-  size: number;
 };
 
 type R2Bucket = {
@@ -67,7 +64,7 @@ type R2Bucket = {
     uploadId: string
   ): R2Multipart;
 
-  head(key: string): Promise<R2ObjectMetadata | null>;
+  head(key: string): Promise<{ size: number } | null>;
   delete(key: string): Promise<void>;
 };
 
@@ -97,9 +94,12 @@ function getServices() {
 async function authenticate(request: NextRequest) {
   const authorization = request.headers.get("authorization");
 
-  if (!authorization?.startsWith("Bearer ")) return null;
+  if (!authorization?.startsWith("Bearer ")) {
+    return null;
+  }
 
   const token = authorization.slice(7).trim();
+
   if (!token) return null;
 
   const { supabaseUrl, anonKey } = getServices();
@@ -116,6 +116,35 @@ async function authenticate(request: NextRequest) {
   if (error || !data.user) return null;
 
   return data.user;
+}
+
+async function getBucket(): Promise<R2Bucket> {
+  const context = await getCloudflareContext({ async: true });
+
+  const bucket = (
+    context.env as unknown as {
+      MOSHI_MEDIA?: R2Bucket;
+    }
+  ).MOSHI_MEDIA;
+
+  if (!bucket) {
+    throw new Error("Le bucket R2 MOSHI_MEDIA est indisponible.");
+  }
+
+  return bucket;
+}
+
+function validUuid(value: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
+function isValidSession(session: UploadSession) {
+  return (
+    session.status === "initiated" &&
+    new Date(session.expires_at).getTime() > Date.now()
+  );
 }
 
 async function getSession(
@@ -138,35 +167,23 @@ async function getSession(
   return data as UploadSession;
 }
 
-// Accès au binding R2 MOSHI_MEDIA.
-async function getBucket(): Promise<R2Bucket> {
-  const context = await getCloudflareContext({ async: true });
+async function markSession(
+  sessionId: string,
+  userId: string,
+  status: "completed" | "aborted"
+) {
+  const { admin } = getServices();
 
-  const bucket = (
-    context.env as unknown as {
-      MOSHI_MEDIA?: R2Bucket;
-    }
-  ).MOSHI_MEDIA;
+  const { error } = await admin
+    .from("video_upload_sessions")
+    .update({ status })
+    .eq("id", sessionId)
+    .eq("user_id", userId);
 
-  if (!bucket) {
-    throw new Error("Le bucket R2 MOSHI_MEDIA est indisponible.");
+  if (error) {
+    console.error("Mise à jour session impossible.");
+    throw new Error("Impossible de mettre à jour la session.");
   }
-
-  return bucket;
-}
-
-function isUnexpired(session: UploadSession) {
-  return new Date(session.expires_at).getTime() > Date.now();
-}
-
-function isValidSession(session: UploadSession) {
-  return session.status === "initiated" && isUnexpired(session);
-}
-
-function validUuid(value: string) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    value
-  );
 }
 
 async function findExistingVideo(
@@ -184,59 +201,27 @@ async function findExistingVideo(
     .maybeSingle();
 
   if (error) {
-    console.error("Vérification de vidéo existante impossible.");
+    console.error("Recherche vidéo existante impossible.");
     throw new Error("Impossible de vérifier la vidéo.");
   }
 
   return data?.id ?? null;
 }
 
-async function markSession(
-  sessionId: string,
-  userId: string,
-  status: "completed" | "aborted"
-) {
-  const { admin } = getServices();
-
-  const { error } = await admin
-    .from("video_upload_sessions")
-    .update({ status })
-    .eq("id", sessionId)
-    .eq("user_id", userId);
-
-  if (error) {
-    console.error("Mise à jour de session impossible.");
-    throw new Error("Impossible de mettre à jour la session.");
-  }
-}
-
-async function abortMultipart(
-  bucket: R2Bucket,
-  session: UploadSession
-) {
-  try {
-    await bucket
-      .resumeMultipartUpload(session.object_key, session.upload_id)
-      .abort();
-  } catch {
-    // Le multipart peut déjà être terminé ou annulé.
-  }
-}
-
 function normalizeParts(
-  parts: unknown,
+  input: unknown,
   expectedParts: number
 ): UploadedPart[] | null {
-  if (!Array.isArray(parts) || parts.length !== expectedParts) {
+  if (!Array.isArray(input) || input.length !== expectedParts) {
     return null;
   }
 
-  const normalized: UploadedPart[] = [];
+  const parts: UploadedPart[] = [];
   const seen = new Set<number>();
 
-  for (const part of parts) {
-    const partNumber = Number(part?.partNumber);
-    const etag = String(part?.etag || "");
+  for (const item of input) {
+    const partNumber = Number(item?.partNumber);
+    const etag = String(item?.etag || "");
 
     if (
       !Number.isInteger(partNumber) ||
@@ -250,29 +235,18 @@ function normalizeParts(
     }
 
     seen.add(partNumber);
-    normalized.push({ partNumber, etag });
+    parts.push({ partNumber, etag });
   }
 
-  normalized.sort((a, b) => a.partNumber - b.partNumber);
+  parts.sort((a, b) => a.partNumber - b.partNumber);
 
-  for (let index = 0; index < normalized.length; index++) {
-    if (normalized[index].partNumber !== index + 1) {
+  for (let index = 0; index < parts.length; index++) {
+    if (parts[index].partNumber !== index + 1) {
       return null;
     }
   }
 
-  return normalized;
-}
-
-async function readFinalObject(
-  bucket: R2Bucket,
-  key: string
-): Promise<R2ObjectMetadata | null> {
-  try {
-    return await bucket.head(key);
-  } catch {
-    throw new Error("Impossible de vérifier le fichier dans R2.");
-  }
+  return parts;
 }
 
 async function saveVideo(
@@ -283,7 +257,7 @@ async function saveVideo(
 ): Promise<string> {
   const { admin } = getServices();
 
-  const { data: video, error } = await admin
+  const { data, error } = await admin
     .from("videos")
     .insert({
       user_id: userId,
@@ -298,8 +272,11 @@ async function saveVideo(
     .select("id")
     .single();
 
-  if (!error && video) return video.id;
+  if (!error && data) {
+    return data.id;
+  }
 
+  // Évite de créer un doublon si la requête a été répétée.
   const existingId = await findExistingVideo(
     session.object_key,
     userId
@@ -308,18 +285,32 @@ async function saveVideo(
   if (existingId) return existingId;
 
   console.error(
-    "Enregistrement de la vidéo dans Supabase impossible."
+    "Insertion vidéo impossible :",
+    error?.message
   );
 
   throw new Error(
-    "Vidéo envoyée, mais son enregistrement a échoué. Réessaie la finalisation."
+    "Vidéo envoyée, mais son enregistrement a échoué."
   );
 }
 
-// ======================================================
-// POST : CRÉER UNE SESSION OU FINALISER UNE VIDÉO
-// ======================================================
+async function abortMultipart(
+  bucket: R2Bucket,
+  session: UploadSession
+) {
+  try {
+    await bucket
+      .resumeMultipartUpload(
+        session.object_key,
+        session.upload_id
+      )
+      .abort();
+  } catch {
+    // Le multipart peut déjà être terminé.
+  }
+}
 
+// POST : création et finalisation.
 export async function POST(request: NextRequest) {
   try {
     const user = await authenticate(request);
@@ -336,7 +327,7 @@ export async function POST(request: NextRequest) {
 
     const { admin } = getServices();
 
-    // CRÉATION DE SESSION
+    // CRÉER UNE SESSION.
     if (body.action === "create") {
       const fileSize = Number(body.fileSize);
       const mimeType = String(body.mimeType || "");
@@ -357,10 +348,10 @@ export async function POST(request: NextRequest) {
       if (
         !Number.isFinite(duration) ||
         duration <= 0 ||
-        duration > 120
+        duration > MAX_DURATION
       ) {
         return jsonError(
-          "Durée vidéo invalide (maximum 120 secondes)."
+          "Durée vidéo invalide (maximum 45 secondes)."
         );
       }
 
@@ -391,16 +382,29 @@ export async function POST(request: NextRequest) {
         }
       );
 
+      const expiresAt = new Date(
+        Date.now() + 2 * 60 * 60 * 1000
+      ).toISOString();
+
       const { data: session, error: insertError } = await admin
         .from("video_upload_sessions")
         .insert({
           user_id: user.id,
+          object_path: objectKey,
           object_key: objectKey,
           upload_id: multipart.uploadId,
           file_size: fileSize,
           mime_type: mimeType,
           expected_parts: expectedParts,
+          metadata: {
+            object_key: objectKey,
+            upload_id: multipart.uploadId,
+            file_size: fileSize,
+            mime_type: mimeType,
+            expected_parts: expectedParts,
+          },
           status: "initiated",
+          expires_at: expiresAt,
         })
         .select("id,expected_parts")
         .single();
@@ -408,11 +412,19 @@ export async function POST(request: NextRequest) {
       if (insertError || !session) {
         try {
           await bucket
-            .resumeMultipartUpload(objectKey, multipart.uploadId)
+            .resumeMultipartUpload(
+              objectKey,
+              multipart.uploadId
+            )
             .abort();
         } catch {
-          console.error("Nettoyage de la session R2 impossible.");
+          console.error("Nettoyage multipart impossible.");
         }
+
+        console.error(
+          "Création session Supabase impossible :",
+          insertError?.message
+        );
 
         return jsonError(
           "Impossible de créer la session d'upload.",
@@ -421,13 +433,14 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json({
+        success: true,
         sessionId: session.id,
         partSize: PART_SIZE,
         expectedParts: session.expected_parts,
       });
     }
 
-    // FINALISATION
+    // FINALISER UNE SESSION.
     if (body.action === "complete") {
       const sessionId = String(body.sessionId || "");
 
@@ -445,7 +458,7 @@ export async function POST(request: NextRequest) {
       if (
         !Number.isFinite(duration) ||
         duration <= 0 ||
-        duration > 120
+        duration > MAX_DURATION
       ) {
         return jsonError("Durée vidéo invalide.");
       }
@@ -453,64 +466,55 @@ export async function POST(request: NextRequest) {
       const session = await getSession(sessionId, user.id);
 
       if (!session) {
-        return jsonError("Session expirée ou introuvable.", 404);
+        return jsonError(
+          "Session expirée ou introuvable.",
+          404
+        );
       }
 
       if (session.status === "aborted") {
         return jsonError("Cette session a été annulée.", 409);
       }
 
-      // Vérifier si la vidéo est déjà enregistrée.
-      const existingVideoId = await findExistingVideo(
+      // Déjà enregistrée : renvoyer le même identifiant.
+      const existingId = await findExistingVideo(
         session.object_key,
         user.id
       );
 
-      if (existingVideoId) {
+      if (existingId) {
         if (session.status !== "completed") {
-          await markSession(session.id, user.id, "completed");
+          await markSession(
+            session.id,
+            user.id,
+            "completed"
+          );
         }
 
         return NextResponse.json({
           success: true,
-          videoId: existingVideoId,
+          videoId: existingId,
         });
       }
 
       const bucket = await getBucket();
 
-      // Vérifier R2 avant de demander les parties au client.
-      let metadata = await readFinalObject(
-        bucket,
-        session.object_key
-      );
+      let metadata = await bucket.head(session.object_key);
 
-      if (metadata) {
-        if (metadata.size !== session.file_size) {
-          try {
-            await bucket.delete(session.object_key);
-          } catch {
-            console.error("Nettoyage du fichier R2 invalide impossible.");
-          }
-
-          await markSession(session.id, user.id, "aborted");
-
+      if (!metadata) {
+        if (!isValidSession(session)) {
           return jsonError(
-            "La taille du fichier reçu ne correspond pas à celle annoncée.",
-            400
+            "Session expirée ou introuvable.",
+            404
           );
         }
-      } else {
-        if (!isValidSession(session)) {
-          return jsonError("Session expirée ou introuvable.", 404);
-        }
 
-        const normalizedParts = normalizeParts(
+        const parts = normalizeParts(
           body.parts,
           session.expected_parts
         );
 
-        if (!normalizedParts) {
+        if (!parts) {
           return jsonError(
             "Les parties envoyées sont absentes ou invalides."
           );
@@ -522,12 +526,9 @@ export async function POST(request: NextRequest) {
         );
 
         try {
-          await multipart.complete(normalizedParts);
+          await multipart.complete(parts);
         } catch {
-          metadata = await readFinalObject(
-            bucket,
-            session.object_key
-          );
+          metadata = await bucket.head(session.object_key);
 
           if (!metadata) {
             return jsonError(
@@ -538,36 +539,36 @@ export async function POST(request: NextRequest) {
         }
 
         if (!metadata) {
-          metadata = await readFinalObject(
-            bucket,
-            session.object_key
-          );
+          metadata = await bucket.head(session.object_key);
         }
 
         if (!metadata) {
           return jsonError(
-            "R2 ne confirme pas encore la disponibilité de la vidéo. Réessaie.",
+            "R2 ne confirme pas encore la disponibilité de la vidéo.",
             503
-          );
-        }
-
-        if (metadata.size !== session.file_size) {
-          try {
-            await bucket.delete(session.object_key);
-          } catch {
-            console.error("Suppression du fichier R2 invalide impossible.");
-          }
-
-          await markSession(session.id, user.id, "aborted");
-
-          return jsonError(
-            "La taille du fichier reçu ne correspond pas à celle annoncée.",
-            400
           );
         }
       }
 
-      // Enregistrer la vidéo dans Supabase.
+      if (metadata.size !== session.file_size) {
+        try {
+          await bucket.delete(session.object_key);
+        } catch {
+          console.error("Nettoyage du fichier invalide impossible.");
+        }
+
+        await markSession(
+          session.id,
+          user.id,
+          "aborted"
+        );
+
+        return jsonError(
+          "La taille du fichier reçu est incorrecte.",
+          400
+        );
+      }
+
       const videoId = await saveVideo(
         session,
         user.id,
@@ -575,7 +576,11 @@ export async function POST(request: NextRequest) {
         duration
       );
 
-      await markSession(session.id, user.id, "completed");
+      await markSession(
+        session.id,
+        user.id,
+        "completed"
+      );
 
       return NextResponse.json({
         success: true,
@@ -586,32 +591,35 @@ export async function POST(request: NextRequest) {
     return jsonError("Action POST inconnue.");
   } catch (error) {
     console.error(
-      "Erreur API upload vidéo.",
+      "Erreur API upload vidéo :",
       error instanceof Error ? error.message : "Erreur inconnue"
     );
 
     const message =
       error instanceof Error ? error.message : "";
 
-    if (message.includes("son enregistrement a échoué")) {
-      return jsonError(message, 500);
+    if (message.includes("Configuration Supabase")) {
+      return jsonError(
+        "Configuration serveur Supabase manquante.",
+        500
+      );
     }
 
-    if (message.includes("vérifier le fichier dans R2")) {
-      return jsonError(message, 503);
+    if (message.includes("bucket R2")) {
+      return jsonError(
+        "Le stockage vidéo R2 est indisponible.",
+        503
+      );
     }
 
     return jsonError(
-      "Service d'upload temporairement indisponible.",
+      message || "Service d'upload temporairement indisponible.",
       500
     );
   }
 }
 
-// ======================================================
-// PUT : ENVOYER UNE PARTIE DU FICHIER
-// ======================================================
-
+// PUT : envoyer une partie du fichier.
 export async function PUT(request: NextRequest) {
   try {
     const user = await authenticate(request);
@@ -640,7 +648,10 @@ export async function PUT(request: NextRequest) {
     const session = await getSession(sessionId, user.id);
 
     if (!session || !isValidSession(session)) {
-      return jsonError("Session expirée ou introuvable.", 404);
+      return jsonError(
+        "Session expirée ou introuvable.",
+        404
+      );
     }
 
     if (partNumber > session.expected_parts) {
@@ -652,20 +663,6 @@ export async function PUT(request: NextRequest) {
         ? PART_SIZE
         : session.file_size -
           PART_SIZE * (session.expected_parts - 1);
-
-    const contentLengthHeader =
-      request.headers.get("content-length");
-
-    if (contentLengthHeader !== null) {
-      const declaredSize = Number(contentLengthHeader);
-
-      if (
-        !Number.isSafeInteger(declaredSize) ||
-        declaredSize !== expectedSize
-      ) {
-        return jsonError("Taille de partie incorrecte.");
-      }
-    }
 
     const data = await request.arrayBuffer();
 
@@ -696,18 +693,18 @@ export async function PUT(request: NextRequest) {
     });
   } catch (error) {
     console.error(
-      "Erreur pendant l'envoi d'une partie R2.",
+      "Erreur partie R2 :",
       error instanceof Error ? error.message : "Erreur inconnue"
     );
 
-    return jsonError("Échec de l'envoi de cette partie.", 502);
+    return jsonError(
+      "Échec de l'envoi de cette partie.",
+      502
+    );
   }
 }
 
-// ======================================================
-// DELETE : ANNULER UNE SESSION
-// ======================================================
-
+// DELETE : annuler une session.
 export async function DELETE(request: NextRequest) {
   try {
     const user = await authenticate(request);
@@ -736,15 +733,23 @@ export async function DELETE(request: NextRequest) {
     const bucket = await getBucket();
 
     await abortMultipart(bucket, session);
-    await markSession(session.id, user.id, "aborted");
+
+    await markSession(
+      session.id,
+      user.id,
+      "aborted"
+    );
 
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error(
-      "Erreur annulation upload vidéo.",
+      "Erreur annulation upload :",
       error instanceof Error ? error.message : "Erreur inconnue"
     );
 
-    return jsonError("Impossible d'annuler l'upload.", 500);
+    return jsonError(
+      "Impossible d'annuler l'upload.",
+      500
+    );
   }
 }
