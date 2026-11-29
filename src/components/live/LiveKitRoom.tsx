@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -18,6 +17,8 @@ import {
   MicOff,
   CameraOff,
   UserRound,
+  Crown,
+  ShieldCheck,
 } from "lucide-react";
 
 export type LiveMediaControls = {
@@ -39,10 +40,12 @@ type TokenResponse = {
   token: string;
   roomName: string;
   isHost: boolean;
+  isModerator: boolean;
   isGuest: boolean;
   canPublish: boolean;
   livekitUrl: string;
   hostId: string;
+  moderatorIds: string[];
   error?: string;
 };
 
@@ -57,7 +60,6 @@ export default function LiveKitRoomComponent({
   const [error, setError] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
 
-  // Renouvellement du token lorsqu'une invitation guest est acceptée.
   useEffect(() => {
     const handleTokenRefresh = (event: Event) => {
       const customEvent = event as CustomEvent<{ liveId?: string }>;
@@ -113,7 +115,12 @@ export default function LiveKitRoomComponent({
           );
         }
 
-        if (!data.token || !data.livekitUrl || !data.hostId) {
+        if (
+          !data.token ||
+          !data.livekitUrl ||
+          !data.hostId ||
+          !Array.isArray(data.moderatorIds)
+        ) {
           throw new Error("Réponse LiveKit incomplète.");
         }
 
@@ -189,6 +196,7 @@ export default function LiveKitRoomComponent({
 
       <LiveVideoLayout
         hostId={tokenData.hostId}
+        moderatorIds={tokenData.moderatorIds}
         canPublish={tokenData.canPublish}
         onControlsReady={onControlsReady}
         onViewerCountChange={onViewerCountChange}
@@ -225,13 +233,37 @@ function AvatarPlaceholder({
   );
 }
 
+function RoleLabel({
+  role,
+}: {
+  role: "host" | "moderator";
+}) {
+  if (role === "host") {
+    return (
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[9px] font-extrabold text-yellow-200">
+        <Crown size={10} />
+        HÔTE
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-violet-200">
+      <ShieldCheck size={10} />
+      MODÉRATEUR
+    </span>
+  );
+}
+
 function LiveVideoLayout({
   hostId,
+  moderatorIds,
   canPublish,
   onControlsReady,
   onViewerCountChange,
 }: {
   hostId: string;
+  moderatorIds: string[];
   canPublish: boolean;
   onControlsReady?: (controls: LiveMediaControls | null) => void;
   onViewerCountChange?: (count: number) => void;
@@ -259,9 +291,7 @@ function LiveVideoLayout({
   );
 
   const guestParticipants = participants
-    .filter(
-      (participant) => participant.identity !== hostId
-    )
+    .filter((participant) => participant.identity !== hostId)
     .sort((a, b) => a.identity.localeCompare(b.identity));
 
   const [cameraEnabled, setCameraEnabled] = useState(
@@ -272,8 +302,6 @@ function LiveVideoLayout({
     localParticipant.isMicrophoneEnabled
   );
 
-  // Nombre de participants réellement connectés à la salle.
-  // On retire l'hôte pour afficher le nombre de spectateurs et invités.
   useEffect(() => {
     const count = participants.filter(
       (participant) => participant.identity !== hostId
@@ -350,9 +378,14 @@ function LiveVideoLayout({
           </div>
         )}
 
-        <div className="absolute bottom-28 left-4 z-10 flex items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur">
-          <span className="h-2 w-2 rounded-full bg-red-500" />
-          {hostParticipant?.name || "Hôte"}
+        <div className="absolute bottom-28 left-4 z-10 flex max-w-[90%] items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
+
+          <span className="max-w-[150px] truncate">
+            {hostParticipant?.name || "Hôte"}
+          </span>
+
+          <RoleLabel role="host" />
         </div>
       </div>
 
@@ -362,6 +395,9 @@ function LiveVideoLayout({
             const track = findCameraTrack(participant.identity);
             const cameraActive =
               participant.isCameraEnabled && !!track;
+            const isModerator = moderatorIds.includes(
+              participant.identity
+            );
 
             return (
               <div
@@ -379,13 +415,20 @@ function LiveVideoLayout({
                   />
                 )}
 
-                <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-1 bg-black/70 px-1 py-1">
-                  <span className="max-w-[48px] truncate text-[9px] text-white">
+                <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-1 bg-black/75 px-1 py-1">
+                  <span className="max-w-full truncate text-[9px] text-white">
                     {participant.name || "Invité"}
                   </span>
 
+                  {isModerator && (
+                    <RoleLabel role="moderator" />
+                  )}
+
                   {!participant.isMicrophoneEnabled && (
-                    <MicOff size={10} className="shrink-0 text-red-400" />
+                    <MicOff
+                      size={10}
+                      className="shrink-0 text-red-400"
+                    />
                   )}
                 </div>
 
