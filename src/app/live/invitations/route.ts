@@ -1,34 +1,23 @@
 
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getLiveAccess } from "@/lib/live/permissions";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
+    const body = await request.json().catch(() => null);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json(
-        { error: "Tu dois être connecté." },
-        { status: 401 }
-      );
-    }
-
-    const body = await request.json();
-
-    const { live_id, invitee_id } = body;
-
-    // Par défaut, une invitation classique est une invitation guest.
-    const invitation_type = body.invitation_type ?? "guest";
+    const liveId = body?.live_id;
+    const inviteeId = body?.invitee_id;
+    const invitationType = body?.invitation_type ?? "guest";
 
     if (
-      typeof live_id !== "string" ||
-      typeof invitee_id !== "string" ||
-      !live_id ||
-      !invitee_id
+      typeof liveId !== "string" ||
+      typeof inviteeId !== "string" ||
+      !liveId ||
+      !inviteeId
     ) {
       return NextResponse.json(
         { error: "Informations d'invitation invalides." },
@@ -36,53 +25,89 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!["guest", "match"].includes(invitation_type)) {
+    if (!["guest", "match"].includes(invitationType)) {
       return NextResponse.json(
         { error: "Type d'invitation invalide." },
         { status: 400 }
       );
     }
 
-    if (invitee_id === user.id) {
+    const access = await getLiveAccess(liveId);
+
+    if (!access.ok) {
       return NextResponse.json(
-        { error: "Tu ne peux pas t'inviter toi-même." },
-        { status: 400 }
+        { error: access.error },
+        { status: access.status }
       );
     }
 
-    // Vérifier que le live existe et est actif.
-    const { data: live, error: liveError } = await supabase
-      .from("lives")
-      .select("id, host_id, status")
-      .eq("id", live_id)
-      .maybeSingle();
-
-    if (liveError || !live || live.status !== "live") {
+    if (access.live.status !== "live") {
       return NextResponse.json(
-        { error: "Ce live n'est pas disponible." },
+        { error: "Ce live n'est plus disponible." },
         { status: 404 }
       );
     }
 
-    if (live.host_id !== user.id) {
+    if (!access.canManageGuests) {
       return NextResponse.json(
-        { error: "Seul l'hôte peut envoyer une invitation." },
+        { error: "Seul l'hôte ou un modérateur peut inviter un participant." },
         { status: 403 }
       );
     }
 
-    // Éviter les invitations actives en double.
-    const { data: existing, error: existingError } = await supabase
+    if (invitationType === "match" && !access.isHost) {
+      return NextResponse.json(
+        { error: "Seul l'hôte peut envoyer une invitation Match." },
+        { status: 403 }
+      );
+    }
+
+    if (inviteeId === access.user.id || inviteeId === access.live.host_id) {
+      return NextResponse.json(
+        { error: "Cette invitation n'est pas autorisée." },
+        { status: 400 }
+      );
+    }
+
+    const { data: target, error: targetError } = await access.admin
+      .from("profiles")
+      .select("id")
+      .eq("id", inviteeId)
+      .maybeSingle();
+
+    if (targetError || !target) {
+      return NextResponse.json(
+        { error: "Utilisateur Moshi introuvable." },
+        { status: 404 }
+      );
+    }
+
+    const { data: timeout } = await access.admin
+      .from("live_timeouts")
+      .select("expires_at")
+      .eq("live_id", liveId)
+      .eq("user_id", inviteeId)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+
+    if (timeout) {
+      return NextResponse.json(
+        { error: "Cet utilisateur est temporairement exclu de ce live." },
+        { status: 409 }
+      );
+    }
+
+    const { data: existing, error: existingError } = await access.admin
       .from("live_invitations")
       .select("id, status")
-      .eq("live_id", live_id)
-      .eq("invitee_id", invitee_id)
+      .eq("live_id", liveId)
+      .eq("invitee_id", inviteeId)
+      .eq("invitation_type", invitationType)
       .in("status", ["pending", "accepted"])
       .maybeSingle();
 
     if (existingError) {
-      console.error("Invitation lookup error:", existingError);
-
+      console.error("Invitation lookup:", existingError);
       return NextResponse.json(
         { error: "Impossible de vérifier les invitations existantes." },
         { status: 500 }
@@ -91,42 +116,36 @@ export async function POST(request: Request) {
 
     if (existing) {
       return NextResponse.json(
-        {
-          error: "Cet utilisateur possède déjà une invitation active.",
-        },
+        { error: "Cet utilisateur possède déjà une invitation active." },
         { status: 409 }
       );
     }
 
-    // Créer l'invitation avec son type.
-    const { data: invitation, error } = await supabase
+    // L'hôte reste l'inviter_id pour préserver les contrôles
+    // existants et la validation de l'acceptation côté serveur.
+    const { data: invitation, error: insertError } = await access.admin
       .from("live_invitations")
       .insert({
-        live_id,
-        inviter_id: user.id,
-        invitee_id,
-        invitation_type,
+        live_id: liveId,
+        inviter_id: access.live.host_id,
+        invitee_id: inviteeId,
+        invitation_type: invitationType,
         status: "pending",
       })
       .select()
       .single();
 
-    if (error) {
-      console.error("Invitation error:", error);
-
+    if (insertError || !invitation) {
+      console.error("Invitation creation:", insertError);
       return NextResponse.json(
         { error: "Impossible d'envoyer l'invitation." },
         { status: 500 }
       );
     }
 
-    return NextResponse.json(
-      { invitation },
-      { status: 201 }
-    );
+    return NextResponse.json({ invitation }, { status: 201 });
   } catch (error) {
     console.error("Invitation API error:", error);
-
     return NextResponse.json(
       { error: "Une erreur est survenue." },
       { status: 500 }
