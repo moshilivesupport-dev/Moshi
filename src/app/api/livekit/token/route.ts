@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { AccessToken, TrackSource } from "livekit-server-sdk";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-
     const room = searchParams.get("room");
     const name = searchParams.get("name");
     const viewerOnly = searchParams.get("viewer") === "1";
@@ -22,7 +22,6 @@ export async function GET(request: Request) {
     }
 
     const supabase = await createClient();
-
     const {
       data: { user },
       error: authError,
@@ -36,8 +35,9 @@ export async function GET(request: Request) {
     }
 
     const liveId = room.slice("live-".length);
+    const admin = createAdminClient();
 
-    const { data: live, error: liveError } = await supabase
+    const { data: live, error: liveError } = await admin
       .from("lives")
       .select("id, host_id, status")
       .eq("id", liveId)
@@ -51,38 +51,92 @@ export async function GET(request: Request) {
     }
 
     const isHost = live.host_id === user.id;
-    let isAcceptedGuest = false;
 
     if (!isHost) {
-      const { data: invitation, error: invitationError } =
-        await supabase
+      const now = new Date().toISOString();
+
+      const { data: timeout, error: timeoutError } = await admin
+        .from("live_timeouts")
+        .select("expires_at")
+        .eq("live_id", liveId)
+        .eq("user_id", user.id)
+        .gt("expires_at", now)
+        .maybeSingle();
+
+      if (timeoutError) {
+        console.error("Live timeout verification:", timeoutError);
+        return NextResponse.json(
+          { error: "Impossible de vérifier les autorisations du live." },
+          { status: 500 }
+        );
+      }
+
+      if (timeout) {
+        return NextResponse.json(
+          {
+            error: "Tu as été temporairement retiré de ce live.",
+            code: "LIVE_TEMPORARY_TIMEOUT",
+            expiresAt: timeout.expires_at,
+          },
+          { status: 403 }
+        );
+      }
+
+      // Nettoyage facultatif de l'exclusion expirée.
+      await admin
+        .from("live_timeouts")
+        .delete()
+        .eq("live_id", liveId)
+        .eq("user_id", user.id)
+        .lte("expires_at", now);
+    }
+
+    let isAcceptedGuest = false;
+    let isModerator = false;
+
+    if (!isHost) {
+      const [
+        { data: invitation, error: invitationError },
+        { data: moderator, error: moderatorError },
+      ] = await Promise.all([
+        admin
           .from("live_invitations")
           .select("id")
-          .eq("live_id", live.id)
+          .eq("live_id", liveId)
           .eq("inviter_id", live.host_id)
           .eq("invitee_id", user.id)
           .eq("invitation_type", "guest")
           .eq("status", "accepted")
           .limit(1)
-          .maybeSingle();
+          .maybeSingle(),
 
-      if (invitationError) {
-        console.error(
-          "LiveKit guest invitation verification error:",
-          invitationError
-        );
+        admin
+          .from("live_moderators")
+          .select("id")
+          .eq("live_id", liveId)
+          .eq("host_id", live.host_id)
+          .eq("moderator_id", user.id)
+          .maybeSingle(),
+      ]);
+
+      if (invitationError || moderatorError) {
+        console.error("Live role verification:", {
+          invitationError,
+          moderatorError,
+        });
 
         return NextResponse.json(
-          { error: "Impossible de vérifier votre invitation." },
+          { error: "Impossible de vérifier tes autorisations." },
           { status: 500 }
         );
       }
 
       isAcceptedGuest = !!invitation;
+      isModerator = !!moderator;
     }
 
-    // Un spectateur ne publie jamais.
-    // Un participant à un match ne devient pas automatiquement guest.
+    // Un modérateur reste spectateur tant qu'il n'est pas
+    // également un invité accepté.
     const canPublish =
       !viewerOnly && (isHost || isAcceptedGuest);
 
@@ -132,6 +186,7 @@ export async function GET(request: Request) {
         token: jwt,
         roomName: room,
         isHost: viewerOnly ? false : isHost,
+        isModerator: viewerOnly ? false : isModerator,
         isGuest: viewerOnly ? false : isAcceptedGuest,
         canPublish,
         livekitUrl,
@@ -145,7 +200,6 @@ export async function GET(request: Request) {
     );
   } catch (error) {
     console.error("LiveKit token error:", error);
-
     return NextResponse.json(
       { error: "Impossible de générer le token LiveKit." },
       { status: 500 }
