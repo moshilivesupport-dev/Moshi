@@ -5,39 +5,55 @@ import { getLiveAccess } from "@/lib/live/permissions";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function error(message: string, status = 400) {
+function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
 export async function GET(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const liveId = searchParams.get("liveId");
+    const liveId = new URL(request.url).searchParams.get("liveId")?.trim();
 
-    if (!liveId) return error("Identifiant du live manquant.");
+    if (!liveId) return fail("Identifiant du live manquant.");
 
     const access = await getLiveAccess(liveId);
 
-    if (!access.ok) {
-      return error(access.error, access.status);
+    if (!access.ok) return fail(access.error, access.status);
+
+    const result: {
+      isHost: boolean;
+      isModerator: boolean;
+      currentUserId: string;
+      moderators?: Array<{
+        id: string;
+        moderator_id: string;
+        created_at: string;
+        profile: {
+          id: string;
+          username: string | null;
+          full_name: string | null;
+          avatar_url: string | null;
+        } | null;
+      }>;
+    } = {
+      isHost: access.isHost,
+      isModerator: access.isModerator,
+      currentUserId: access.user.id,
+    };
+
+    if (!access.canManageGuests) {
+      return NextResponse.json(result);
     }
 
-    const { admin, live, isHost, isModerator, user } = access;
-
-    if (!isHost && !isModerator) {
-      return error("Accès refusé.", 403);
-    }
-
-    const { data: moderators, error: queryError } = await admin
+    const { data: moderators, error } = await access.admin
       .from("live_moderators")
       .select("id, moderator_id, created_at")
       .eq("live_id", liveId)
-      .eq("host_id", live.host_id)
+      .eq("host_id", access.live.host_id)
       .order("created_at", { ascending: true });
 
-    if (queryError) {
-      console.error(queryError);
-      return error("Impossible de charger les modérateurs.", 500);
+    if (error) {
+      console.error("Moderator list:", error);
+      return fail("Impossible de charger les modérateurs.", 500);
     }
 
     const ids = (moderators || []).map((item) => item.moderator_id);
@@ -50,31 +66,27 @@ export async function GET(request: Request) {
     }> = [];
 
     if (ids.length) {
-      const { data, error: profileError } = await admin
+      const { data, error: profileError } = await access.admin
         .from("profiles")
         .select("id, username, full_name, avatar_url")
         .in("id", ids);
 
       if (profileError) {
-        return error("Impossible de charger les profils.", 500);
+        return fail("Impossible de charger les profils.", 500);
       }
 
       profiles = data || [];
     }
 
-    return NextResponse.json({
-      isHost,
-      isModerator,
-      currentUserId: user.id,
-      moderators: (moderators || []).map((item) => ({
-        ...item,
-        profile:
-          profiles.find((p) => p.id === item.moderator_id) || null,
-      })),
-    });
-  } catch (e) {
-    console.error("GET live moderators:", e);
-    return error("Erreur serveur.", 500);
+    result.moderators = (moderators || []).map((item) => ({
+      ...item,
+      profile: profiles.find((profile) => profile.id === item.moderator_id) || null,
+    }));
+
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("GET live moderators:", error);
+    return fail("Erreur serveur.", 500);
   }
 }
 
@@ -90,25 +102,23 @@ export async function POST(request: Request) {
       !liveId ||
       !moderatorId
     ) {
-      return error("Informations invalides.");
+      return fail("Informations invalides.");
     }
 
     const access = await getLiveAccess(liveId);
 
-    if (!access.ok) {
-      return error(access.error, access.status);
-    }
+    if (!access.ok) return fail(access.error, access.status);
 
     if (!access.isHost) {
-      return error("Seul l'hôte peut nommer un modérateur.", 403);
+      return fail("Seul l'hôte peut nommer un modérateur.", 403);
     }
 
     if (access.live.status !== "live") {
-      return error("Ce live n'est plus actif.", 409);
+      return fail("Ce live n'est plus actif.", 409);
     }
 
     if (moderatorId === access.user.id) {
-      return error("L'hôte ne peut pas se nommer lui-même.");
+      return fail("L'hôte ne peut pas se nommer lui-même.");
     }
 
     const { data: target, error: targetError } = await access.admin
@@ -118,7 +128,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (targetError || !target) {
-      return error("Utilisateur Moshi introuvable.", 404);
+      return fail("Utilisateur Moshi introuvable.", 404);
     }
 
     const { data: existing } = await access.admin
@@ -129,10 +139,10 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (existing) {
-      return error("Cet utilisateur est déjà modérateur.", 409);
+      return fail("Cet utilisateur est déjà modérateur.", 409);
     }
 
-    const { data: moderator, error: insertError } = await access.admin
+    const { data: moderator, error } = await access.admin
       .from("live_moderators")
       .insert({
         live_id: liveId,
@@ -142,18 +152,15 @@ export async function POST(request: Request) {
       .select("id, live_id, moderator_id, created_at")
       .single();
 
-    if (insertError || !moderator) {
-      console.error("Nomination modérateur:", insertError);
-      return error("Impossible de nommer ce modérateur.", 500);
+    if (error || !moderator) {
+      console.error("Nomination modérateur:", error);
+      return fail("Impossible de nommer ce modérateur.", 500);
     }
 
-    return NextResponse.json({
-      success: true,
-      moderator,
-    }, { status: 201 });
-  } catch (e) {
-    console.error("POST live moderators:", e);
-    return error("Erreur serveur.", 500);
+    return NextResponse.json({ success: true, moderator }, { status: 201 });
+  } catch (error) {
+    console.error("POST live moderators:", error);
+    return fail("Erreur serveur.", 500);
   }
 }
 
@@ -169,20 +176,18 @@ export async function DELETE(request: Request) {
       !liveId ||
       !moderatorId
     ) {
-      return error("Informations invalides.");
+      return fail("Informations invalides.");
     }
 
     const access = await getLiveAccess(liveId);
 
-    if (!access.ok) {
-      return error(access.error, access.status);
-    }
+    if (!access.ok) return fail(access.error, access.status);
 
     if (!access.isHost) {
-      return error("Seul l'hôte peut retirer un modérateur.", 403);
+      return fail("Seul l'hôte peut retirer un modérateur.", 403);
     }
 
-    const { data: removed, error: deleteError } = await access.admin
+    const { data: removed, error } = await access.admin
       .from("live_moderators")
       .delete()
       .eq("live_id", liveId)
@@ -191,18 +196,16 @@ export async function DELETE(request: Request) {
       .select("id")
       .maybeSingle();
 
-    if (deleteError) {
-      console.error("Retrait modérateur:", deleteError);
-      return error("Impossible de retirer ce modérateur.", 500);
+    if (error) {
+      console.error("Retrait modérateur:", error);
+      return fail("Impossible de retirer ce modérateur.", 500);
     }
 
-    if (!removed) {
-      return error("Modérateur introuvable.", 404);
-    }
+    if (!removed) return fail("Modérateur introuvable.", 404);
 
     return NextResponse.json({ success: true });
-  } catch (e) {
-    console.error("DELETE live moderators:", e);
-    return error("Erreur serveur.", 500);
+  } catch (error) {
+    console.error("DELETE live moderators:", error);
+    return fail("Erreur serveur.", 500);
   }
 }
