@@ -10,6 +10,8 @@ import {
   Loader2,
   RefreshCw,
   Video,
+  ShieldCheck,
+  Crown,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -31,14 +33,18 @@ type Props = {
   liveId: string;
   currentUserId: string | null;
   isHost: boolean;
+  isModerator?: boolean;
 };
 
 export default function LiveGuestRequestsPanel({
   liveId,
   currentUserId,
   isHost,
+  isModerator = false,
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
+  const canManage = isHost || isModerator;
+
   const [isOpen, setIsOpen] = useState(false);
   const [requests, setRequests] = useState<GuestRequest[]>([]);
   const [loading, setLoading] = useState(false);
@@ -47,7 +53,7 @@ export default function LiveGuestRequestsPanel({
   const [success, setSuccess] = useState("");
 
   const loadRequests = useCallback(async (silent = false) => {
-    if (!liveId || !currentUserId || !isHost) return;
+    if (!liveId || !currentUserId || !canManage) return;
 
     if (!silent) setLoading(true);
     setError("");
@@ -72,10 +78,10 @@ export default function LiveGuestRequestsPanel({
     } finally {
       setLoading(false);
     }
-  }, [liveId, currentUserId, isHost]);
+  }, [liveId, currentUserId, canManage]);
 
   useEffect(() => {
-    if (!isOpen || !isHost) return;
+    if (!isOpen || !canManage) return;
 
     void loadRequests();
 
@@ -93,7 +99,6 @@ export default function LiveGuestRequestsPanel({
       )
       .subscribe();
 
-    // Repli utile si le canal Realtime est momentanément indisponible.
     const interval = window.setInterval(
       () => void loadRequests(true),
       12000
@@ -103,7 +108,7 @@ export default function LiveGuestRequestsPanel({
       window.clearInterval(interval);
       void supabase.removeChannel(channel);
     };
-  }, [isOpen, isHost, liveId, loadRequests, supabase]);
+  }, [isOpen, canManage, liveId, loadRequests, supabase]);
 
   const respond = async (
     item: GuestRequest,
@@ -128,7 +133,9 @@ export default function LiveGuestRequestsPanel({
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(result.error || "Impossible de traiter la demande.");
+        throw new Error(
+          result.error || "Impossible de traiter la demande."
+        );
       }
 
       setRequests((previous) =>
@@ -150,7 +157,7 @@ export default function LiveGuestRequestsPanel({
     }
   };
 
-  if (!currentUserId || !isHost) return null;
+  if (!currentUserId || !canManage) return null;
 
   return (
     <>
@@ -186,9 +193,19 @@ export default function LiveGuestRequestsPanel({
                   <Users size={19} className="text-pink-400" />
                   Demandes pour rejoindre
                 </h2>
-                <p className="mt-1 text-xs text-white/50">
-                  {requests.length} demande(s) en attente
-                </p>
+
+                <div className="mt-1 flex items-center gap-1.5">
+                  {isHost ? (
+                    <Crown size={12} className="text-yellow-300" />
+                  ) : (
+                    <ShieldCheck size={12} className="text-violet-300" />
+                  )}
+                  <p className="text-xs text-white/50">
+                    {isHost ? "Gestion par l'hôte" : "Gestion par le modérateur"}
+                    {" · "}
+                    {requests.length} en attente
+                  </p>
+                </div>
               </div>
 
               <div className="flex items-center gap-2">
@@ -204,6 +221,7 @@ export default function LiveGuestRequestsPanel({
                     className={loading ? "animate-spin" : ""}
                   />
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
@@ -276,11 +294,13 @@ export default function LiveGuestRequestsPanel({
                           <p className="truncate text-sm font-bold text-white">
                             {name}
                           </p>
+
                           {profile?.username && (
                             <p className="truncate text-xs text-white/45">
                               @{profile.username}
                             </p>
                           )}
+
                           <p className="mt-1 text-[10px] text-white/40">
                             Souhaite rejoindre ton live
                           </p>
