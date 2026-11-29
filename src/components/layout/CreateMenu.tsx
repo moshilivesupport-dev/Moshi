@@ -52,9 +52,7 @@ export default function CreateMenu({
         if (!user) {
           if (!cancelled) {
             setRole(null);
-            setError(
-              "Connecte-toi pour utiliser cette fonctionnalité."
-            );
+            setError("Connecte-toi pour utiliser cette fonctionnalité.");
           }
           return;
         }
@@ -73,10 +71,7 @@ export default function CreateMenu({
 
         let normalizedRole: UserRole = "acheteur";
 
-        if (
-          rawRole === "admin" ||
-          metadataRole === "admin"
-        ) {
+        if (rawRole === "admin" || metadataRole === "admin") {
           normalizedRole = "admin";
         } else if (
           rawRole === "vendeur" ||
@@ -92,16 +87,10 @@ export default function CreateMenu({
           setRole(normalizedRole);
         }
       } catch (err) {
-        console.error(
-          "Erreur récupération rôle utilisateur :",
-          err
-        );
-
+        console.error("Erreur récupération rôle utilisateur :", err);
         if (!cancelled) {
           setRole(null);
-          setError(
-            "Impossible de charger les autorisations du compte."
-          );
+          setError("Impossible de charger les autorisations du compte.");
         }
       } finally {
         if (!cancelled) {
@@ -149,34 +138,30 @@ export default function CreateMenu({
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{
-              type: "spring",
-              damping: 25,
-              stiffness: 200,
-            }}
-            className="fixed bottom-0 left-0 right-0 z-[70] bg-white rounded-t-[32px] p-6 pb-safe"
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            className="fixed bottom-0 left-0 right-0 z-[70] bg-white rounded-t-[32px] p-5 pb-safe max-h-[90vh] overflow-y-auto"
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-xl font-extrabold text-moshi-text">
+                <h2 className="text-lg font-extrabold text-moshi-text">
                   Créer
                 </h2>
 
                 {role === "admin" && (
-                  <div className="mt-1 flex items-center gap-1 text-xs font-semibold text-purple-600">
-                    <ShieldCheck size={14} />
+                  <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-purple-600">
+                    <ShieldCheck size={12} />
                     Administrateur Moshi
                   </div>
                 )}
 
                 {role === "acheteur" && (
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-0.5 text-[11px] text-gray-500">
                     Partage ton contenu avec la communauté
                   </p>
                 )}
 
                 {role === "vendeur" && (
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-0.5 text-[11px] text-gray-500">
                     Publie et développe ta boutique
                   </p>
                 )}
@@ -186,22 +171,19 @@ export default function CreateMenu({
                 type="button"
                 onClick={onClose}
                 aria-label="Fermer"
-                className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center"
+                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
             {loading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-8 h-8 text-moshi-purple animate-spin" />
+              <div className="flex justify-center py-6">
+                <Loader2 className="w-6 h-6 text-moshi-purple animate-spin" />
               </div>
             ) : error ? (
-              <div className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
-                <p className="text-sm text-red-600">
-                  {error}
-                </p>
-
+              <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-center">
+                <p className="text-xs text-red-600">{error}</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -210,152 +192,131 @@ export default function CreateMenu({
                     setLoading(true);
                     router.refresh();
                   }}
-                  className="mt-3 text-sm font-bold text-moshi-purple"
+                  className="mt-2 text-xs font-bold text-moshi-purple"
                 >
                   Actualiser
                 </button>
               </div>
             ) : role ? (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="flex flex-col gap-2">
+                
+                {/* LIGNE 1 : Vidéos (Grille de 2) */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleAction("/create?mode=camera")}
+                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
+                  >
+                    <div className="w-10 h-10 rounded-xl moshi-gradient flex items-center justify-center text-white shadow-sm">
+                      <Video size={18} />
+                    </div>
+                    <div className="text-center">
+                      <p className="font-bold text-moshi-text text-xs">
+                        Enregistrer
+                      </p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">
+                        Caméra
+                      </p>
+                    </div>
+                  </button>
 
-                {/* ENREGISTRER UNE VIDÉO (Caméra) */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAction("/create?mode=camera")
-                  }
-                  className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-pink-50 to-purple-50 border border-purple-100 active:scale-95 transition"
-                >
-                  <div className="w-14 h-14 rounded-2xl moshi-gradient flex items-center justify-center text-white shadow-lg">
-                    <Video size={26} />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleAction("/create?mode=gallery")}
+                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center text-white shadow-sm">
+                      <Upload size={18} />
+                    </div>
+                    <div className="text-center">
+                      <p className="font-bold text-moshi-text text-xs">
+                        Galerie
+                      </p>
+                      <p className="text-[10px] text-gray-500 mt-0.5">
+                        Choisir une vidéo
+                      </p>
+                    </div>
+                  </button>
+                </div>
 
-                  <div className="text-center">
-                    <p className="font-bold text-moshi-text text-sm">
-                      Enregistrer
-                    </p>
+                {/* LIGNE 2 : Actions Vendeur / Admin */}
+                {(role === "vendeur" || role === "admin") && (
+                  <div className="grid grid-cols-2 gap-2">
+                    {role === "vendeur" && (
+                      <button
+                        type="button"
+                        onClick={() => handleAction("/live/start")}
+                        className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-sm">
+                          <Radio size={18} />
+                        </div>
+                        <div className="text-center">
+                          <p className="font-bold text-moshi-text text-xs">
+                            Live
+                          </p>
+                          <p className="text-[10px] text-gray-500 mt-0.5">
+                            Vendre en direct
+                          </p>
+                        </div>
+                      </button>
+                    )}
 
-                    <p className="text-[10px] text-gray-500 mt-0.5">
-                      Filmer avec la caméra
-                    </p>
-                  </div>
-                </button>
-
-                {/* CHOISIR UNE VIDÉO (Galerie) */}
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleAction("/create?mode=gallery")
-                  }
-                  className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-100 active:scale-95 transition"
-                >
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center text-white shadow-lg">
-                    <Upload size={26} />
-                  </div>
-
-                  <div className="text-center">
-                    <p className="font-bold text-moshi-text text-sm">
-                      Galerie
-                    </p>
-
-                    <p className="text-[10px] text-gray-500 mt-0.5">
-                      Choisir une vidéo
-                    </p>
-                  </div>
-                </button>
-
-                {/* FONCTIONNALITÉS RÉSERVÉES AUX VENDEURS */}
-                {role === "vendeur" && (
-                  <>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleAction("/live/start")
-                      }
-                      className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-red-50 to-orange-50 border border-red-100 active:scale-95 transition"
+                      onClick={() => handleAction("/seller")}
+                      className={`flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition ${
+                        role === "admin" ? "col-span-2" : ""
+                      }`}
                     >
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-lg">
-                        <Radio size={26} />
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white shadow-sm">
+                        <ShoppingBag size={18} />
                       </div>
-
                       <div className="text-center">
-                        <p className="font-bold text-moshi-text text-sm">
-                          Live vendeur
-                        </p>
-
-                        <p className="text-[10px] text-gray-500 mt-0.5">
-                          Vendre en direct
-                        </p>
-                      </div>
-                    </button>
-
-                    {/* LE BOUTON PRODUIT DEMANDÉ */}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleAction("/seller")
-                      }
-                      className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-yellow-50 to-orange-50 border border-yellow-100 active:scale-95 transition"
-                    >
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white shadow-lg">
-                        <ShoppingBag size={26} />
-                      </div>
-
-                      <div className="text-center">
-                        <p className="font-bold text-moshi-text text-sm">
+                        <p className="font-bold text-moshi-text text-xs">
                           Ajouter un produit
                         </p>
-
                         <p className="text-[10px] text-gray-500 mt-0.5">
                           Publier dans ma boutique
                         </p>
                       </div>
                     </button>
-                  </>
+                  </div>
                 )}
 
-                {/* LIVE CLASSIQUE ACHETEUR ET ADMIN */}
-                {(role === "acheteur" || role === "admin") && (
+                {/* LIGNE 3 : Live classique (Acheteur/Admin) */}
+                {role !== "vendeur" && (
                   <button
                     type="button"
                     onClick={handleLive}
-                    className="col-span-2 flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-gradient-to-br from-red-50 to-pink-50 border border-red-100 active:scale-95 transition"
+                    className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-gray-50 active:scale-95 transition border border-gray-100"
                   >
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-lg">
-                      <Radio size={26} />
+                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-sm">
+                      <Radio size={16} />
                     </div>
-
-                    <div className="text-center">
-                      <p className="font-bold text-moshi-text text-sm">
-                        {role === "admin"
-                          ? "Passer en live"
-                          : "Lancer un Live"}
-                      </p>
-
-                      <p className="text-[10px] text-gray-500 mt-0.5">
-                        {role === "admin"
-                          ? "Démarrer un direct sur Moshi"
-                          : "Discuter avec ta communauté"}
+                    <div className="text-left flex-1">
+                      <p className="font-bold text-moshi-text text-xs">
+                        {role === "admin" ? "Passer en live" : "Lancer un Live"}
                       </p>
                     </div>
                   </button>
                 )}
 
-                {/* ADMINISTRATION */}
+                {/* LIGNE 4 : Administration */}
                 {role === "admin" && (
                   <button
                     type="button"
                     onClick={() => handleAction("/admin")}
-                    className="col-span-2 flex items-center justify-center gap-3 rounded-2xl border border-purple-200 bg-purple-50 p-4 text-sm font-bold text-purple-700 active:scale-95 transition"
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-purple-100 bg-purple-50 p-3 text-xs font-bold text-purple-700 active:scale-95 transition mt-1"
                   >
-                    <ShieldCheck size={20} />
+                    <ShieldCheck size={16} />
                     Administration Moshi
                   </button>
                 )}
               </div>
             ) : null}
 
-            <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-between text-xs">
+            <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px]">
               <button
                 type="button"
                 onClick={onClose}
@@ -363,7 +324,6 @@ export default function CreateMenu({
               >
                 Annuler
               </button>
-
               <button
                 type="button"
                 onClick={() => handleAction("/create")}
