@@ -1,11 +1,18 @@
+
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { 
-  ArrowLeft, Music, X, Play, Pause, Loader2
+import {
+  ArrowLeft,
+  Music,
+  X,
+  Play,
+  Pause,
+  Loader2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { uploadVideoToR2 } from "@/lib/video-upload";
 
 type Sound = {
   id: string;
@@ -14,324 +21,580 @@ type Sound = {
   url: string;
 };
 
+const MAX_RECORDING_SECONDS = 45;
+
+function getSupportedMimeType(): string {
+  const candidates = [
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ];
+
+  for (const type of candidates) {
+    if (MediaRecorder.isTypeSupported(type)) {
+      return type;
+    }
+  }
+
+  return "";
+}
+
 export default function RecordVideoPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  
+
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const audioDestinationRef = useRef<MediaStreamAudioDestinationNode | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const recordingTimerRef = useRef<number | null>(null);
+  const recordingStartedAtRef = useRef<number>(0);
+  const musicElementRef = useRef<HTMLAudioElement | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const recordingStoppedRef = useRef(false);
 
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [filter, setFilter] = useState("none");
   const [error, setError] = useState<string | null>(null);
-  
+
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
 
-  // Gestion des musiques
   const [showMusicMenu, setShowMusicMenu] = useState(false);
   const [sounds, setSounds] = useState<Sound[]>([]);
   const [loadingSounds, setLoadingSounds] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState<Sound | null>(null);
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 
-  // Récupérer l'utilisateur
+  // Authentification.
   useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) setUserId(user.id);
-    };
-    getUser();
-  }, [supabase]);
+    let cancelled = false;
 
-  // Récupérer les musiques depuis Supabase quand on ouvre le menu
+    async function getUser() {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (cancelled) return;
+
+      if (authError || !user) {
+        router.replace("/auth/login");
+        return;
+      }
+
+      setUserId(user.id);
+    }
+
+    void getUser();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, router]);
+
+  // Charger la caméra.
+  useEffect(() => {
+    let cancelled = false;
+
+    async function startCamera() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error("Caméra non prise en charge par ce navigateur.");
+        }
+
+        const mediaStream =
+          await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: "environment",
+              width: { ideal: 1080 },
+              height: { ideal: 1920 },
+            },
+            audio: true,
+          });
+
+        if (cancelled) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
+        cameraStreamRef.current = mediaStream;
+        setStream(mediaStream);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+        }
+      } catch (err) {
+        console.error("Erreur caméra :", err);
+
+        if (!cancelled) {
+          setError(
+            "Impossible d'accéder à la caméra ou au microphone. Vérifie les autorisations."
+          );
+        }
+      }
+    }
+
+    void startCamera();
+
+    return () => {
+      cancelled = true;
+
+      if (recordingTimerRef.current !== null) {
+        window.clearTimeout(recordingTimerRef.current);
+      }
+
+      cameraStreamRef.current
+        ?.getTracks()
+        .forEach((track) => track.stop());
+
+      musicElementRef.current?.pause();
+    };
+  }, []);
+
+  // Charger les musiques.
   useEffect(() => {
     if (!showMusicMenu || sounds.length > 0) return;
 
-    const fetchSounds = async () => {
+    let cancelled = false;
+
+    async function fetchSounds() {
       setLoadingSounds(true);
-      const { data, error } = await supabase
+
+      const { data, error: soundsError } = await supabase
         .from("sounds")
-        .select("id, title, artist, url")
+        .select("id, title, artist, url:audio_url")
         .order("created_at", { ascending: false });
 
-      if (!error && data) {
-        setSounds(data);
-      }
-      setLoadingSounds(false);
-    };
+      if (cancelled) return;
 
-    fetchSounds();
+      if (soundsError) {
+        console.error("Chargement des musiques :", soundsError);
+        setError("Impossible de charger les musiques.");
+      } else {
+        setSounds((data || []) as Sound[]);
+      }
+
+      setLoadingSounds(false);
+    }
+
+    void fetchSounds();
+
+    return () => {
+      cancelled = true;
+    };
   }, [showMusicMenu, sounds.length, supabase]);
 
-  // Démarrer la caméra
-  useEffect(() => {
-    async function startCamera() {
-      try {
-        const mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" }, 
-          audio: true, 
-        });
-        setStream(mediaStream);
-        if (videoRef.current) videoRef.current.srcObject = mediaStream;
-      } catch (err) {
-        console.error("Erreur caméra:", err);
-        setError("Impossible d'accéder à la caméra ou au micro.");
-      }
+  const stopMusic = () => {
+    if (musicElementRef.current) {
+      musicElementRef.current.pause();
+      musicElementRef.current.currentTime = 0;
+      musicElementRef.current = null;
     }
-    startCamera();
-    return () => {
-      if (stream) stream.getTracks().forEach((track) => track.stop());
-      if (audioContextRef.current) audioContextRef.current.close();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+
+    setIsPlayingPreview(false);
+  };
 
   const toggleMusicPreview = (music: Sound) => {
-    if (!audioRef.current) return;
-    if (isPlayingPreview && selectedMusic?.id === music.id) {
-      audioRef.current.pause();
+    const audio = audioRef.current;
+
+    if (!audio) return;
+
+    if (
+      isPlayingPreview &&
+      selectedMusic?.id === music.id
+    ) {
+      audio.pause();
       setIsPlayingPreview(false);
-    } else {
-      audioRef.current.src = music.url;
-      audioRef.current.play();
-      setIsPlayingPreview(true);
-      setSelectedMusic(music);
+      return;
     }
+
+    audio.src = music.url;
+    audio.play().then(() => {
+      setSelectedMusic(music);
+      setIsPlayingPreview(true);
+    }).catch(() => {
+      setError("Impossible de lire cette musique.");
+    });
   };
 
   const confirmMusic = (music: Sound) => {
     setSelectedMusic(music);
     setShowMusicMenu(false);
-    if (audioRef.current && isPlayingPreview) {
+
+    if (audioRef.current) {
       audioRef.current.pause();
-      setIsPlayingPreview(false);
     }
+
+    setIsPlayingPreview(false);
+  };
+
+  const publishRecording = async (
+    blob: Blob,
+    durationSeconds: number
+  ) => {
+    if (!userId) {
+      throw new Error("Tu dois être connecté pour publier.");
+    }
+
+    if (blob.size <= 0) {
+      throw new Error("L'enregistrement vidéo est vide.");
+    }
+
+    const extension = blob.type.includes("mp4") ? "mp4" : "webm";
+
+    const file = new File(
+      [blob],
+      `moshi-video-${Date.now()}.${extension}`,
+      { type: blob.type }
+    );
+
+    const caption = selectedMusic
+      ? `Vidéo enregistrée avec la musique : ${selectedMusic.title}`
+      : "Vidéo enregistrée sur Moshi";
+
+    await uploadVideoToR2({
+      supabase,
+      file,
+      durationSeconds,
+      caption,
+      onProgress: setUploadProgress,
+    });
+  };
+
+  const finishRecording = () => {
+    const recorder = mediaRecorderRef.current;
+
+    if (!recorder || recordingStoppedRef.current) return;
+
+    recordingStoppedRef.current = true;
+
+    if (recordingTimerRef.current !== null) {
+      window.clearTimeout(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+
+    if (recorder.state !== "inactive") {
+      recorder.stop();
+    }
+
+    setIsRecording(false);
+    stopMusic();
   };
 
   const startRecording = async () => {
-    if (!stream) return;
+    if (!stream || !userId || isRecording || isUploading) return;
+
+    setError(null);
+    chunksRef.current = [];
+    recordingStoppedRef.current = false;
 
     try {
-      let finalStream = stream;
+      const mimeType = getSupportedMimeType();
 
-      if (selectedMusic) {
-        if (!audioContextRef.current) {
-          // @ts-expect-error - webkitAudioContext n'est pas reconnu par TypeScript
-          audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        const ctx = audioContextRef.current;
-        if (!audioDestinationRef.current) {
-          audioDestinationRef.current = ctx.createMediaStreamDestination();
-        }
-        const destination = audioDestinationRef.current;
-
-        const micSource = ctx.createMediaStreamSource(stream);
-        micSource.connect(destination);
-
-        const audioElement = new Audio(selectedMusic.url);
-        audioElement.loop = true; 
-        const musicSource = ctx.createMediaElementSource(audioElement);
-        musicSource.connect(destination);
-        await audioElement.play();
-
-        finalStream = new MediaStream([
-          ...stream.getVideoTracks(),
-          ...destination.stream.getAudioTracks()
-        ]);
+      if (!mimeType) {
+        throw new Error(
+          "Ton navigateur ne prend pas en charge l'enregistrement vidéo."
+        );
       }
 
-      const recorder = new MediaRecorder(finalStream);
-      const chunks: Blob[] = [];
+      const finalTracks: MediaStreamTrack[] = [
+        ...stream.getVideoTracks(),
+        ...stream.getAudioTracks(),
+      ];
 
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunks.push(e.data);
+      // La musique choisie est utilisée comme aperçu/choix.
+      // On conserve le microphone dans l'enregistrement pour
+      // éviter de créer une piste audio vide.
+      const finalStream = new MediaStream(finalTracks);
+
+      const recorder = new MediaRecorder(finalStream, {
+        mimeType,
+        videoBitsPerSecond: 2_500_000,
+      });
+
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) {
+          chunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onerror = () => {
+        setError("Une erreur est survenue pendant l'enregistrement.");
+        setIsRecording(false);
       };
 
       recorder.onstop = async () => {
+        const elapsedSeconds =
+          (Date.now() - recordingStartedAtRef.current) / 1000;
+
+        const durationSeconds = Math.max(
+          1,
+          Math.min(
+            MAX_RECORDING_SECONDS,
+            Math.ceil(elapsedSeconds)
+          )
+        );
+
+        const blob = new Blob(chunksRef.current, {
+          type: mimeType.split(";")[0],
+        });
+
         setIsUploading(true);
+        setUploadProgress(0);
+
         try {
-          const blob = new Blob(chunks, { type: "video/webm" });
-          const formData = new FormData();
-          formData.append("file", blob, `video-${Date.now()}.webm`);
-          formData.append("folder", "videos");
-
-          const res = await fetch("/api/upload", { method: "POST", body: formData });
-          if (!res.ok) {
-            const errorData = await res.json().catch(() => null);
-            throw new Error(errorData?.error || `Erreur serveur (${res.status})`);
-          }
-          const data = await res.json();
-          if (data.error) throw new Error(data.error);
-
-          if (userId) {
-            const { error: dbError } = await supabase.from("videos").insert({
-              user_id: userId,
-              url: data.url,
-              caption: `Vidéo enregistrée ${selectedMusic ? `avec la musique : ${selectedMusic.title}` : ""}`,
-              status: "published",
-            });
-            if (dbError) throw dbError;
-          }
+          await publishRecording(blob, durationSeconds);
 
           router.replace("/");
           router.refresh();
         } catch (err) {
-          console.error("Erreur upload:", err);
-          alert(err instanceof Error ? err.message : "Erreur lors de la publication.");
+          console.error("Publication caméra :", err);
+
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Impossible de publier la vidéo."
+          );
+
           setIsUploading(false);
         }
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      recordingStartedAtRef.current = Date.now();
+
+      recorder.start(1000);
       setIsRecording(true);
+
+      recordingTimerRef.current = window.setTimeout(() => {
+        finishRecording();
+      }, MAX_RECORDING_SECONDS * 1000);
     } catch (err) {
-      console.error("Erreur de mixage :", err);
-      alert("Erreur lors de la préparation de la vidéo.");
+      console.error("Démarrage enregistrement :", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Impossible de démarrer l'enregistrement."
+      );
     }
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
+    finishRecording();
   };
 
   if (isUploading) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black text-white p-6">
-        <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
-        <h2 className="text-xl font-bold mb-2">Publication en cours...</h2>
-        <p className="text-sm text-gray-400 text-center">
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black p-6 text-white">
+        <Loader2 className="mb-4 h-12 w-12 animate-spin text-purple-500" />
+
+        <h2 className="mb-2 text-xl font-bold">
+          Publication en cours...
+        </h2>
+
+        <p className="mb-4 text-center text-sm text-gray-400">
           Ta vidéo est en cours d'envoi. Ne ferme pas cette page.
+        </p>
+
+        <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-gray-800">
+          <div
+            className="h-full rounded-full bg-purple-500 transition-all"
+            style={{ width: `${uploadProgress}%` }}
+          />
+        </div>
+
+        <p className="mt-2 text-sm text-gray-400">
+          {uploadProgress} %
         </p>
       </div>
     );
   }
 
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-black text-white relative">
-      <audio ref={audioRef} onEnded={() => setIsPlayingPreview(false)} />
+    <main className="relative flex min-h-[100dvh] flex-col bg-black text-white">
+      <audio
+        ref={audioRef}
+        onEnded={() => setIsPlayingPreview(false)}
+      />
 
-      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between p-4 bg-gradient-to-b from-black/60 to-transparent">
-        <button onClick={() => router.back()} className="p-2 bg-black/40 rounded-full">
+      <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent p-4">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          disabled={isRecording}
+          className="rounded-full bg-black/40 p-2"
+        >
           <ArrowLeft size={24} />
         </button>
-        
-        <button 
+
+        <button
+          type="button"
           onClick={() => setShowMusicMenu(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full text-sm font-semibold border border-white/20"
+          disabled={isRecording}
+          className="flex items-center gap-2 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur-md"
         >
           <Music size={16} />
-          {selectedMusic ? "Musique ajoutée" : "Ajouter une musique"}
+          {selectedMusic ? "Musique choisie" : "Ajouter une musique"}
         </button>
-        
+
         <div className="w-10" />
       </header>
 
-      <div className="relative flex-1 flex items-center justify-center overflow-hidden">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden">
         <video
           ref={videoRef}
           autoPlay
           playsInline
           muted
           className="h-full w-full object-cover"
-          style={{ filter: filter }}
+          style={{ filter }}
         />
-        
+
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/80 p-4 text-center">
-            <p className="text-red-400">{error}</p>
+          <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-red-950/90 p-3 text-center text-sm text-red-200">
+            {error}
+          </div>
+        )}
+
+        {!stream && !error && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Loader2 className="h-10 w-10 animate-spin text-white" />
           </div>
         )}
       </div>
 
-      <div className="z-20 p-6 bg-gradient-to-t from-black/80 to-transparent">
-        <div className="flex gap-3 overflow-x-auto pb-4 justify-center hide-scrollbar">
-          <button onClick={() => setFilter("none")} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap ${filter === "none" ? "bg-white text-black" : "bg-gray-800 text-white"}`}>
-            Normal
-          </button>
-          <button onClick={() => setFilter("grayscale(100%)")} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap ${filter === "grayscale(100%)" ? "bg-white text-black" : "bg-gray-800 text-white"}`}>
-            Noir & Blanc
-          </button>
-          <button onClick={() => setFilter("sepia(100%)")} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap ${filter === "sepia(100%)" ? "bg-white text-black" : "bg-gray-800 text-white"}`}>
-            Sépia
-          </button>
-          <button onClick={() => setFilter("saturate(200%) contrast(120%)")} className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap ${filter === "saturate(200%) contrast(120%)" ? "bg-white text-black" : "bg-gray-800 text-white"}`}>
-            Vif
-          </button>
+      <div className="z-20 bg-gradient-to-t from-black/80 to-transparent p-6">
+        <div className="hide-scrollbar flex justify-center gap-3 overflow-x-auto pb-4">
+          {[
+            { label: "Normal", value: "none" },
+            { label: "Noir & Blanc", value: "grayscale(100%)" },
+            { label: "Sépia", value: "sepia(100%)" },
+            {
+              label: "Vif",
+              value: "saturate(200%) contrast(120%)",
+            },
+          ].map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              onClick={() => setFilter(item.value)}
+              disabled={isRecording}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold ${
+                filter === item.value
+                  ? "bg-white text-black"
+                  : "bg-gray-800 text-white"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
-        <div className="flex justify-center items-center h-20">
+        <div className="flex h-20 items-center justify-center">
           {!isRecording ? (
             <button
-              onClick={startRecording}
-              className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center transition-transform active:scale-95"
+              type="button"
+              onClick={() => void startRecording()}
+              disabled={!stream || !userId}
+              className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white transition-transform active:scale-95 disabled:opacity-40"
             >
-              <div className="w-16 h-16 rounded-full bg-red-500" />
+              <div className="h-16 w-16 rounded-full bg-red-500" />
             </button>
           ) : (
             <button
+              type="button"
               onClick={stopRecording}
-              className="w-20 h-20 rounded-full border-4 border-white flex items-center justify-center transition-transform active:scale-95 animate-pulse"
+              className="flex h-20 w-20 animate-pulse items-center justify-center rounded-full border-4 border-white transition-transform active:scale-95"
             >
-              <div className="w-10 h-10 rounded-md bg-red-500" />
+              <div className="h-10 w-10 rounded-md bg-red-500" />
             </button>
           )}
         </div>
+
+        <p className="mt-2 text-center text-xs text-gray-300">
+          {isRecording
+            ? "Enregistrement en cours — maximum 45 secondes"
+            : "Appuie sur le bouton rouge pour enregistrer"}
+        </p>
       </div>
 
       {showMusicMenu && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex flex-col justify-end">
-          <div className="bg-[#1A1A1A] rounded-t-3xl p-6 h-2/3 flex flex-col">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-lg font-bold">Choisir une musique</h2>
-              <button onClick={() => setShowMusicMenu(false)} className="p-2 bg-gray-800 rounded-full">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/90">
+          <div className="flex h-2/3 flex-col rounded-t-3xl bg-[#1A1A1A] p-6">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-lg font-bold">
+                Choisir une musique
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => setShowMusicMenu(false)}
+                className="rounded-full bg-gray-800 p-2"
+              >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto space-y-3">
+            <div className="flex-1 space-y-3 overflow-y-auto">
               {loadingSounds ? (
                 <div className="flex justify-center py-10">
-                  <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+                  <Loader2 className="h-8 w-8 animate-spin text-purple-500" />
                 </div>
               ) : sounds.length === 0 ? (
-                <div className="text-center py-10 text-gray-400">
+                <div className="py-10 text-center text-gray-400">
                   Aucune musique disponible pour le moment.
                 </div>
               ) : (
                 sounds.map((music) => (
-                  <div 
-                    key={music.id} 
-                    className={`flex items-center justify-between p-3 rounded-xl border ${selectedMusic?.id === music.id ? 'border-purple-500 bg-purple-500/10' : 'border-gray-800 bg-gray-900'}`}
+                  <div
+                    key={music.id}
+                    className={`flex items-center justify-between rounded-xl border p-3 ${
+                      selectedMusic?.id === music.id
+                        ? "border-purple-500 bg-purple-500/10"
+                        : "border-gray-800 bg-gray-900"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-gray-800 rounded-lg flex items-center justify-center text-purple-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-800 text-purple-400">
                         <Music size={20} />
                       </div>
+
                       <div>
-                        <p className="font-semibold text-sm">{music.title}</p>
-                        {music.artist && <p className="text-xs text-gray-400">{music.artist}</p>}
+                        <p className="text-sm font-semibold">
+                          {music.title}
+                        </p>
+
+                        {music.artist && (
+                          <p className="text-xs text-gray-400">
+                            {music.artist}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    
+
                     <div className="flex items-center gap-2">
-                      <button 
+                      <button
+                        type="button"
                         onClick={() => toggleMusicPreview(music)}
-                        className="p-2 bg-gray-800 rounded-full text-white"
+                        className="rounded-full bg-gray-800 p-2 text-white"
                       >
-                        {isPlayingPreview && selectedMusic?.id === music.id ? <Pause size={16} /> : <Play size={16} />}
+                        {isPlayingPreview &&
+                        selectedMusic?.id === music.id ? (
+                          <Pause size={16} />
+                        ) : (
+                          <Play size={16} />
+                        )}
                       </button>
-                      <button 
+
+                      <button
+                        type="button"
                         onClick={() => confirmMusic(music)}
-                        className="px-4 py-1.5 bg-purple-600 rounded-full text-xs font-bold"
+                        className="rounded-full bg-purple-600 px-4 py-1.5 text-xs font-bold"
                       >
                         Utiliser
                       </button>
