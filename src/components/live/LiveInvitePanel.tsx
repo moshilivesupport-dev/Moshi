@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -13,6 +12,7 @@ import {
   Radio,
   RefreshCw,
   Users,
+  ShieldCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,6 +20,7 @@ interface Props {
   liveId: string;
   currentUserId: string | null;
   isHost: boolean;
+  isModerator?: boolean;
 }
 
 interface Profile {
@@ -46,8 +47,10 @@ export default function LiveInvitePanel({
   liveId,
   currentUserId,
   isHost,
+  isModerator = false,
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
+  const canInvite = isHost || isModerator;
 
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -98,7 +101,10 @@ export default function LiveInvitePanel({
         .in("id", ids);
 
       if (profilesError) {
-        console.error("Chargement des profils présents :", profilesError);
+        console.error(
+          "Chargement des profils présents :",
+          profilesError
+        );
         return;
       }
 
@@ -141,7 +147,7 @@ export default function LiveInvitePanel({
     };
   }, [currentUserId, liveId, supabase]);
 
-  // Charger les autres diffuseurs actuellement en direct.
+  // Seul l'hôte peut inviter un autre diffuseur.
   const loadLiveCandidates = useCallback(
     async (silent = false) => {
       if (!currentUserId || !isHost) return;
@@ -196,7 +202,10 @@ export default function LiveInvitePanel({
           }))
         );
       } catch (err) {
-        console.error("Chargement des lives disponibles :", err);
+        console.error(
+          "Chargement des lives disponibles :",
+          err
+        );
 
         setError(
           err instanceof Error
@@ -211,10 +220,10 @@ export default function LiveInvitePanel({
     [currentUserId, isHost, liveId, supabase]
   );
 
-  // Ouvrir le panneau depuis le bouton Inviter du live.
+  // Ouverture depuis le bouton d'invitation du live.
   useEffect(() => {
     const openHandler = () => {
-      if (!isHost) return;
+      if (!canInvite) return;
 
       setError("");
       setSuccess("");
@@ -228,9 +237,9 @@ export default function LiveInvitePanel({
     return () => {
       window.removeEventListener("moshi-open-invite", openHandler);
     };
-  }, [isHost]);
+  }, [canInvite]);
 
-  // Actualisation des diffuseurs disponibles.
+  // Actualisation des diffuseurs : hôte uniquement.
   useEffect(() => {
     if (!isOpen || !isHost) return;
 
@@ -261,13 +270,24 @@ export default function LiveInvitePanel({
     };
   }, [isOpen, isHost, liveId, loadLiveCandidates, supabase]);
 
-  // Envoyer une invitation à un utilisateur.
+  const openPanel = () => {
+    if (!canInvite) return;
+
+    setError("");
+    setSuccess("");
+    setSearch("");
+    setSelectedViewer(null);
+    setIsOpen(true);
+  };
+
   const sendInvitation = async (
     userId: string,
-    displayName: string
+    name: string,
+    invitationType: "guest" | "match" = "guest"
   ) => {
     if (
       !currentUserId ||
+      !canInvite ||
       sendingId ||
       sentIds.includes(userId)
     ) {
@@ -283,14 +303,16 @@ export default function LiveInvitePanel({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           live_id: liveId,
           invitee_id: userId,
+          invitation_type: invitationType,
         }),
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
@@ -298,8 +320,13 @@ export default function LiveInvitePanel({
         );
       }
 
-      setSentIds((previous) => [...previous, userId]);
-      setSuccess(`Invitation envoyée à ${displayName}.`);
+      setSentIds((previous) =>
+        previous.includes(userId)
+          ? previous
+          : [...previous, userId]
+      );
+
+      setSuccess(`Invitation envoyée à ${name}.`);
     } catch (err) {
       setError(
         err instanceof Error
@@ -333,10 +360,24 @@ export default function LiveInvitePanel({
     ].some((value) => value.toLowerCase().includes(term))
   );
 
-  if (!currentUserId || !isHost) return null;
+  if (!currentUserId || !canInvite) return null;
 
   return (
     <>
+      {/* Bouton propre aux modérateurs.
+          Le bouton de l'hôte existant continue d'utiliser l'événement
+          moshi-open-invite. */}
+      {isModerator && !isHost && (
+        <button
+          type="button"
+          onClick={openPanel}
+          className="fixed right-4 top-[38%] z-[80] flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#160D25]/95 px-4 py-3 text-xs font-bold text-white shadow-xl backdrop-blur-xl"
+        >
+          <UserPlus size={17} className="text-violet-300" />
+          Inviter
+        </button>
+      )}
+
       {isOpen && (
         <div
           className="fixed inset-0 z-[160] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
@@ -346,7 +387,6 @@ export default function LiveInvitePanel({
             className="max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
-            {/* En-tête */}
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
@@ -357,12 +397,23 @@ export default function LiveInvitePanel({
                   </h2>
                 </div>
 
-                <p className="mt-1 text-xs text-white/50">
-                  Invite un spectateur ou un autre diffuseur
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-white/50">
+                  {isHost ? (
+                    <>
+                      <Users size={13} />
+                      Invite des spectateurs et des diffuseurs
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck size={13} className="text-violet-300" />
+                      Invite un spectateur à rejoindre le live
+                    </>
+                  )}
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white"
                 aria-label="Fermer"
@@ -372,7 +423,6 @@ export default function LiveInvitePanel({
             </div>
 
             <div className="max-h-[calc(86dvh-76px)] overflow-y-auto p-4">
-              {/* Recherche */}
               <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
                 <Search size={18} className="text-white/40" />
 
@@ -384,7 +434,12 @@ export default function LiveInvitePanel({
                 />
 
                 <button
-                  onClick={() => void loadLiveCandidates(true)}
+                  type="button"
+                  onClick={() => {
+                    if (isHost) {
+                      void loadLiveCandidates(true);
+                    }
+                  }}
                   disabled={refreshing}
                   className="flex h-9 w-9 items-center justify-center rounded-full text-white/60"
                   aria-label="Actualiser"
@@ -409,7 +464,6 @@ export default function LiveInvitePanel({
                 </p>
               )}
 
-              {/* Spectateurs présents */}
               <div className="mt-5 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold text-white/80">
                   <Users size={16} className="text-green-400" />
@@ -436,7 +490,6 @@ export default function LiveInvitePanel({
                         key={viewer.user_id}
                         className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.05] p-3"
                       >
-                        {/* Cliquer sur la photo ouvre le profil dans le panneau */}
                         <button
                           type="button"
                           onClick={() => setSelectedViewer(viewer)}
@@ -481,9 +534,13 @@ export default function LiveInvitePanel({
                         </button>
 
                         <button
+                          type="button"
                           disabled={sent || !!sendingId}
                           onClick={() =>
-                            void sendInvitation(viewer.user_id, name)
+                            void sendInvitation(
+                              viewer.user_id,
+                              name
+                            )
                           }
                           className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
                         >
@@ -506,104 +563,110 @@ export default function LiveInvitePanel({
                 )}
               </div>
 
-              {/* Autres diffuseurs en direct */}
-              <div className="mt-6 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-white/80">
-                  <Radio size={15} className="text-red-400" />
-                  Autres diffuseurs en direct
-                </div>
+              {isHost && (
+                <>
+                  <div className="mt-6 flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold text-white/80">
+                      <Radio size={15} className="text-red-400" />
+                      Autres diffuseurs en direct
+                    </div>
 
-                <span className="text-[11px] text-white/40">
-                  {candidates.length} disponible(s)
-                </span>
-              </div>
-
-              <div className="mt-3 space-y-2">
-                {loading ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="animate-spin text-white" />
+                    <span className="text-[11px] text-white/40">
+                      {candidates.length} disponible(s)
+                    </span>
                   </div>
-                ) : filteredCandidates.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-white/45">
-                    Aucun autre diffuseur correspondant.
-                  </p>
-                ) : (
-                  filteredCandidates.map((candidate) => {
-                    const profile = candidate.profile;
-                    const name = displayName(profile);
-                    const sent = sentIds.includes(candidate.host_id);
 
-                    return (
-                      <div
-                        key={candidate.id}
-                        className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.05] p-3"
-                      >
-                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/10">
-                          {profile?.avatar_url ? (
-                            <Image
-                              src={profile.avatar_url}
-                              alt={name}
-                              fill
-                              className="object-cover"
-                              unoptimized
-                            />
-                          ) : (
-                            <span className="flex h-full items-center justify-center font-bold text-white">
-                              {name.charAt(0).toUpperCase()}
-                            </span>
-                          )}
-
-                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#160D25] bg-red-500" />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-white">
-                            {name}
-                          </p>
-
-                          {profile?.username && (
-                            <p className="truncate text-xs text-white/45">
-                              @{profile.username}
-                            </p>
-                          )}
-
-                          <p className="mt-1 text-[10px] text-white/50">
-                            {candidate.title || "En direct"} ·{" "}
-                            {Number(candidate.viewer_count || 0)} spectateur(s)
-                          </p>
-                        </div>
-
-                        <button
-                          disabled={sent || !!sendingId}
-                          onClick={() =>
-                            void sendInvitation(candidate.host_id, name)
-                          }
-                          className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
-                        >
-                          {sendingId === candidate.host_id ? (
-                            <Loader2
-                              size={15}
-                              className="animate-spin"
-                            />
-                          ) : sent ? (
-                            <Check size={15} />
-                          ) : (
-                            <UserPlus size={15} />
-                          )}
-
-                          {sent ? "Envoyée" : "Inviter"}
-                        </button>
+                  <div className="mt-3 space-y-2">
+                    {loading ? (
+                      <div className="flex justify-center py-8">
+                        <Loader2 className="animate-spin text-white" />
                       </div>
-                    );
-                  })
-                )}
-              </div>
+                    ) : filteredCandidates.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-white/45">
+                        Aucun autre diffuseur correspondant.
+                      </p>
+                    ) : (
+                      filteredCandidates.map((candidate) => {
+                        const profile = candidate.profile;
+                        const name = displayName(profile);
+                        const sent = sentIds.includes(candidate.host_id);
+
+                        return (
+                          <div
+                            key={candidate.id}
+                            className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.05] p-3"
+                          >
+                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white/10">
+                              {profile?.avatar_url ? (
+                                <Image
+                                  src={profile.avatar_url}
+                                  alt={name}
+                                  fill
+                                  className="object-cover"
+                                  unoptimized
+                                />
+                              ) : (
+                                <span className="flex h-full items-center justify-center font-bold text-white">
+                                  {name.charAt(0).toUpperCase()}
+                                </span>
+                              )}
+
+                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#160D25] bg-red-500" />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-bold text-white">
+                                {name}
+                              </p>
+
+                              {profile?.username && (
+                                <p className="truncate text-xs text-white/45">
+                                  @{profile.username}
+                                </p>
+                              )}
+
+                              <p className="mt-1 text-[10px] text-white/50">
+                                {candidate.title || "En direct"} ·{" "}
+                                {Number(candidate.viewer_count || 0)} spectateur(s)
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={sent || !!sendingId}
+                              onClick={() =>
+                                void sendInvitation(
+                                  candidate.host_id,
+                                  name
+                                )
+                              }
+                              className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
+                            >
+                              {sendingId === candidate.host_id ? (
+                                <Loader2
+                                  size={15}
+                                  className="animate-spin"
+                                />
+                              ) : sent ? (
+                                <Check size={15} />
+                              ) : (
+                                <UserPlus size={15} />
+                              )}
+
+                              {sent ? "Envoyée" : "Inviter"}
+                            </button>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* Fiche profil du spectateur sélectionné */}
       {selectedViewer && (
         <div
           className="fixed inset-0 z-[180] flex items-center justify-center bg-black/80 p-5 backdrop-blur-sm"
@@ -614,6 +677,7 @@ export default function LiveInvitePanel({
             onClick={(event) => event.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setSelectedViewer(null)}
               className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-white/10"
               aria-label="Fermer le profil"
@@ -654,6 +718,7 @@ export default function LiveInvitePanel({
             </p>
 
             <button
+              type="button"
               disabled={
                 !!sendingId ||
                 sentIds.includes(selectedViewer.user_id)
