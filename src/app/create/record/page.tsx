@@ -112,7 +112,7 @@ export default function RecordVideoPage() {
 
       if (selectedMusic) {
         if (!audioContextRef.current) {
-          // @ts-ignore
+          // @ts-expect-error - webkitAudioContext n'est pas reconnu par TypeScript mais existe sur Safari
           audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
         }
         const ctx = audioContextRef.current;
