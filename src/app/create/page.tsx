@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -43,11 +42,6 @@ const ALLOWED_TYPES = [
   "video/x-m4v",
 ];
 
-type UploadedPart = {
-  partNumber: number;
-  etag: string;
-};
-
 function extractHashtags(text: string): string[] {
   const matches = text.match(/#[\p{L}\p{N}_]+/gu) || [];
 
@@ -56,24 +50,6 @@ function extractHashtags(text: string): string[] {
       matches.map((tag) => tag.slice(1).toLocaleLowerCase())
     ),
   ];
-}
-
-async function readApiResponse(response: Response) {
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(
-      data?.error ||
-        data?.message ||
-        `Erreur serveur (${response.status}).`
-    );
-  }
-
-  if (!data) {
-    throw new Error("Réponse invalide du serveur.");
-  }
-
-  return data;
 }
 
 function getVideoDuration(file: File): Promise<number> {
@@ -283,177 +259,41 @@ export default function CreatePage() {
     setProgress(0);
     setError(null);
 
-    let sessionId: string | null = null;
-
-    // Dès que la finalisation commence, on ne doit plus
-    // annuler automatiquement la session R2.
-    let finalizationStarted = false;
-
     try {
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
+      // 1. Upload vers R2 via notre API
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "videos");
 
-      if (sessionError || !session?.access_token) {
-        throw new Error(
-          "Ta session a expiré. Reconnecte-toi puis réessaie."
-        );
+      const res = await fetch("/api/upload", { 
+        method: "POST", 
+        body: formData 
+      });
+      
+      if (!res.ok) {
+        throw new Error("Erreur lors de l'envoi vers le serveur.");
       }
 
-      const authorization = {
-        Authorization: `Bearer ${session.access_token}`,
-      };
+      setProgress(70);
+      const data = await res.json();
+      
+      if (data.error) throw new Error(data.error);
 
-      // 1. Création de la session multipart R2.
-      const createResponse = await fetch("/api/videos/upload", {
-        method: "POST",
-        headers: {
-          ...authorization,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "create",
-          fileSize: file.size,
-          mimeType: file.type,
-          durationSeconds: duration,
-        }),
+      // 2. Enregistrer dans Supabase
+      const { error: dbError } = await supabase.from("videos").insert({
+        user_id: userId,
+        url: data.url,
+        caption: caption.trim(),
+        status: "published",
       });
 
-      const uploadSession = await readApiResponse(createResponse);
-
-      sessionId = uploadSession.sessionId;
-
-      if (!sessionId || !uploadSession.partSize) {
-        throw new Error(
-          "Le serveur n'a pas correctement créé la session d'envoi."
-        );
-      }
-
-      const partSize = Number(uploadSession.partSize);
-      const expectedParts = Number(uploadSession.expectedParts);
-
-      if (
-        !Number.isFinite(partSize) ||
-        partSize <= 0 ||
-        !Number.isInteger(expectedParts) ||
-        expectedParts <= 0
-      ) {
-        throw new Error("Paramètres d'envoi invalides.");
-      }
-
-      // 2. Envoi séquentiel des morceaux vers R2.
-      // Un seul morceau à la fois pour limiter la mémoire
-      // utilisée sur les téléphones.
-      const uploadedParts: UploadedPart[] = [];
-
-      for (
-        let partNumber = 1;
-        partNumber <= expectedParts;
-        partNumber++
-      ) {
-        const start = (partNumber - 1) * partSize;
-        const end = Math.min(start + partSize, file.size);
-        const chunk = file.slice(start, end);
-
-        const partResponse = await fetch(
-          `/api/videos/upload?sessionId=${encodeURIComponent(
-            sessionId
-          )}&partNumber=${partNumber}`,
-          {
-            method: "PUT",
-            headers: {
-              ...authorization,
-              "Content-Type": "application/octet-stream",
-            },
-            body: chunk,
-          }
-        );
-
-        const partResult = await readApiResponse(partResponse);
-
-        if (!partResult.etag) {
-          throw new Error(
-            `Le morceau ${partNumber} n'a pas été confirmé par le serveur.`
-          );
-        }
-
-        uploadedParts.push({
-          partNumber,
-          etag: partResult.etag,
-        });
-
-        setProgress(
-          Math.round((partNumber / expectedParts) * 90)
-        );
-      }
-
-      // 3. Finalisation R2 et création de la vidéo Supabase.
-      // À partir d'ici, on conserve la session en cas d'erreur.
-      finalizationStarted = true;
-
-      const completeResponse = await fetch("/api/videos/upload", {
-        method: "POST",
-        headers: {
-          ...authorization,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          action: "complete",
-          sessionId,
-          parts: uploadedParts,
-          caption: caption.trim(),
-          durationSeconds: duration,
-        }),
-      });
-
-      const completeResult = await readApiResponse(
-        completeResponse
-      );
-
-      if (!completeResult.success || !completeResult.videoId) {
-        throw new Error(
-          "La vidéo a été envoyée, mais sa publication n'a pas été confirmée."
-        );
-      }
+      if (dbError) throw dbError;
 
       setProgress(100);
-
       router.replace("/");
       router.refresh();
     } catch (err) {
       console.error("Erreur publication vidéo :", err);
-
-      // Avant la finalisation, on peut annuler le multipart.
-      // Après le début de la finalisation, on conserve la session :
-      // R2 peut déjà avoir terminé et Supabase peut encore être réessayé.
-      if (sessionId && !finalizationStarted) {
-        try {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-
-          if (session?.access_token) {
-            await fetch(
-              `/api/videos/upload?sessionId=${encodeURIComponent(
-                sessionId
-              )}`,
-              {
-                method: "DELETE",
-                headers: {
-                  Authorization: `Bearer ${session.access_token}`,
-                },
-              }
-            );
-          }
-        } catch (cleanupError) {
-          console.error(
-            "Erreur annulation de l'envoi R2 :",
-            cleanupError
-          );
-        }
-      }
-
       setError(
         err instanceof Error
           ? err.message
