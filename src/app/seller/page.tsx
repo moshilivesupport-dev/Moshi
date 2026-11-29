@@ -150,9 +150,10 @@ export default function SellerDashboardPage() {
 
         if (profileError) throw profileError;
 
+        // CORRECTION ICI : On autorise aussi le rôle "admin"
         if (
           !profile ||
-          !["vendeur", "seller"].includes(profile.role)
+          !["vendeur", "seller", "admin"].includes(profile.role)
         ) {
           window.alert(
             t("Ce compte n'est pas enregistré comme vendeur.")
@@ -162,7 +163,12 @@ export default function SellerDashboardPage() {
           return;
         }
 
-        if (profile.seller_status !== "approved") {
+        // On bypasse la vérification "seller_status" si c'est un admin
+        // (car un admin n'a pas forcément fait de demande de vendeur)
+        if (
+          profile.role !== "admin" &&
+          profile.seller_status !== "approved"
+        ) {
           window.alert(
             t(
               "Ta demande vendeur doit être approuvée avant de publier des produits."
@@ -177,6 +183,8 @@ export default function SellerDashboardPage() {
 
         setSellerCountry(profile.country || "Togo");
 
+        // Si c'est un admin, on charge quand même ses produits (s'il en a)
+        // ou on pourrait charger tous les produits. Ici on garde la logique actuelle.
         await loadProducts(user.id);
 
         if (!mounted) return;
@@ -372,6 +380,7 @@ export default function SellerDashboardPage() {
       return false;
     }
 
+    // RÈGLE DES 2 PHOTOS MINIMUM (déjà présente dans ton code !)
     if (photos.length < 2) {
       window.alert(
         t("Ajoute au minimum deux photos du produit.")
