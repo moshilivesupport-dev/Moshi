@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -397,170 +396,171 @@ export default function StoryViewerPage() {
   }
 
   return (
-    <main className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-black text-white">
-      <div className="relative flex h-full w-full max-w-3xl flex-col justify-center">
-        <div className="absolute left-0 right-0 top-0 z-30 px-3 pt-[max(env(safe-area-inset-top),12px)]">
-          <div className="mb-3 flex gap-1">
-            {stories.map((story, storyIndex) => (
+    <main className="fixed inset-0 z-[100] flex flex-col bg-black text-white">
+      
+      {/* HEADER (Barres de progression, profil, boutons) */}
+      <div className="absolute left-0 right-0 top-0 z-30 px-3 pt-[max(env(safe-area-inset-top),12px)]">
+        <div className="mb-3 flex gap-1">
+          {stories.map((story, storyIndex) => (
+            <div
+              key={story.id}
+              className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"
+            >
               <div
-                key={story.id}
-                className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"
-              >
-                <div
-                  className="h-full rounded-full bg-white"
-                  style={{
-                    width:
-                      storyIndex < index
-                        ? "100%"
-                        : storyIndex === index
-                        ? `${progress}%`
-                        : "0%",
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="relative h-10 w-10 overflow-hidden rounded-full border border-white/50">
-                <Image
-                  src={avatar}
-                  alt="Profil"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              </div>
-
-              <div>
-                <p className="text-sm font-bold">
-                  {profile?.username || "Utilisateur"}
-                </p>
-                <p className="text-[11px] text-white/70">
-                  {index + 1} / {stories.length}
-                </p>
-              </div>
+                className="h-full rounded-full bg-white"
+                style={{
+                  width:
+                    storyIndex < index
+                      ? "100%"
+                      : storyIndex === index
+                      ? `${progress}%`
+                      : "0%",
+                }}
+              />
             </div>
-
-            <div className="flex items-center gap-3">
-              {isOwner && (
-                <>
-                  <button
-                    type="button"
-                    onClick={openViewers}
-                    className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-2 text-sm transition hover:bg-white/20"
-                    aria-label="Voir les spectateurs"
-                  >
-                    <Eye size={17} />
-                    <span>{viewsCount}</span>
-                    <Users size={16} />
-                  </button>
-
-                  <button
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    aria-label="Supprimer la story"
-                    className="rounded-full bg-black/30 p-2"
-                  >
-                    {deleting ? (
-                      <Loader2 size={19} className="animate-spin" />
-                    ) : (
-                      <Trash2 size={19} />
-                    )}
-                  </button>
-                </>
-              )}
-
-              <button
-                onClick={goBack}
-                aria-label="Fermer"
-                className="rounded-full bg-black/30 p-2"
-              >
-                <X size={22} />
-              </button>
-            </div>
-          </div>
+          ))}
         </div>
 
-        <div className="relative mx-auto aspect-video w-full overflow-hidden bg-black">
-          {isVideo ? (
-            <video
-              key={currentStory.id}
-              ref={videoRef}
-              src={currentStory.media_url}
-              className="h-full w-full object-contain"
-              autoPlay
-              playsInline
-              onTimeUpdate={(event) => {
-                const video = event.currentTarget;
-
-                if (video.duration > 0) {
-                  const value =
-                    (video.currentTime / video.duration) * 100;
-
-                  progressRef.current = value;
-                  setProgress(value);
-                }
-              }}
-              onEnded={nextStory}
-              onClick={() => setPaused((value) => !value)}
-            />
-          ) : (
-            <Image
-              src={currentStory.media_url}
-              alt="Story"
-              fill
-              unoptimized
-              priority
-              className="object-contain"
-            />
-          )}
-
-          <button
-            aria-label="Story précédente"
-            onClick={previousStory}
-            className="absolute bottom-0 left-0 top-0 z-10 w-1/4"
-          />
-
-          <button
-            aria-label="Story suivante"
-            onClick={nextStory}
-            className="absolute bottom-0 right-0 top-0 z-10 w-1/4"
-          />
-
-          <button
-            aria-label={paused ? "Reprendre" : "Mettre en pause"}
-            onClick={() => setPaused((value) => !value)}
-            className="absolute bottom-0 left-1/4 right-1/4 top-0 z-20"
-          />
-
-          {paused && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20">
-              <div className="rounded-full bg-black/50 px-4 py-2 text-sm font-bold">
-                En pause
-              </div>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="relative h-10 w-10 overflow-hidden rounded-full border border-white/50">
+              <Image
+                src={avatar}
+                alt="Profil"
+                fill
+                unoptimized
+                className="object-cover"
+              />
             </div>
-          )}
 
-          {currentStory.caption && (
-            <div className="pointer-events-none absolute bottom-4 left-4 right-4 z-30 rounded-xl bg-black/40 px-4 py-3 text-center text-sm">
-              {currentStory.caption}
+            <div>
+              <p className="text-sm font-bold">
+                {profile?.username || "Utilisateur"}
+              </p>
+              <p className="text-[11px] text-white/70">
+                {index + 1} / {stories.length}
+              </p>
             </div>
-          )}
-        </div>
+          </div>
 
-        <div className="absolute bottom-5 left-0 right-0 z-30 flex justify-center px-4">
-          <button
-            onClick={goBack}
-            className="rounded-full border border-white/20 bg-black/50 px-5 py-2 text-sm font-semibold backdrop-blur"
-          >
-            <ArrowLeft className="mr-2 inline" size={16} />
-            Retour
-          </button>
+          <div className="flex items-center gap-3">
+            {isOwner && (
+              <>
+                <button
+                  type="button"
+                  onClick={openViewers}
+                  className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-2 text-sm transition hover:bg-white/20"
+                  aria-label="Voir les spectateurs"
+                >
+                  <Eye size={17} />
+                  <span>{viewsCount}</span>
+                  <Users size={16} />
+                </button>
+
+                <button
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  aria-label="Supprimer la story"
+                  className="rounded-full bg-black/30 p-2"
+                >
+                  {deleting ? (
+                    <Loader2 size={19} className="animate-spin" />
+                  ) : (
+                    <Trash2 size={19} />
+                  )}
+                </button>
+              </>
+            )}
+
+            <button
+              onClick={goBack}
+              aria-label="Fermer"
+              className="rounded-full bg-black/30 p-2"
+            >
+              <X size={22} />
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* CONTENU DE LA STORY (PLEIN ÉCRAN) */}
+      <div className="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
+        {isVideo ? (
+          <video
+            key={currentStory.id}
+            ref={videoRef}
+            src={currentStory.media_url}
+            className="w-full h-full object-contain"
+            autoPlay
+            playsInline
+            onTimeUpdate={(event) => {
+              const video = event.currentTarget;
+              if (video.duration > 0) {
+                const value = (video.currentTime / video.duration) * 100;
+                progressRef.current = value;
+                setProgress(value);
+              }
+            }}
+            onEnded={nextStory}
+            onClick={() => setPaused((value) => !value)}
+          />
+        ) : (
+          <Image
+            src={currentStory.media_url}
+            alt="Story"
+            fill
+            unoptimized
+            priority
+            className="object-contain"
+          />
+        )}
+
+        {/* Zones de navigation cliquables */}
+        <button
+          aria-label="Story précédente"
+          onClick={previousStory}
+          className="absolute bottom-0 left-0 top-0 z-10 w-1/4"
+        />
+        <button
+          aria-label="Story suivante"
+          onClick={nextStory}
+          className="absolute bottom-0 right-0 top-0 z-10 w-1/4"
+        />
+        <button
+          aria-label={paused ? "Reprendre" : "Mettre en pause"}
+          onClick={() => setPaused((value) => !value)}
+          className="absolute bottom-0 left-1/4 right-1/4 top-0 z-20"
+        />
+
+        {/* Indicateur de pause */}
+        {paused && (
+          <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/20">
+            <div className="rounded-full bg-black/50 px-4 py-2 text-sm font-bold">
+              En pause
+            </div>
+          </div>
+        )}
+
+        {/* Légende */}
+        {currentStory.caption && (
+          <div className="pointer-events-none absolute bottom-20 left-4 right-4 z-30 rounded-xl bg-black/40 px-4 py-3 text-center text-sm">
+            {currentStory.caption}
+          </div>
+        )}
+      </div>
+
+      {/* BOUTON RETOUR (en bas) */}
+      <div className="absolute bottom-5 left-0 right-0 z-30 flex justify-center px-4 pb-safe">
+        <button
+          onClick={goBack}
+          className="rounded-full border border-white/20 bg-black/50 px-5 py-2 text-sm font-semibold backdrop-blur"
+        >
+          <ArrowLeft className="mr-2 inline" size={16} />
+          Retour
+        </button>
+      </div>
+
+      {/* MODALE DES SPECTATEURS */}
       {viewersOpen && isOwner && (
         <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center">
           <div className="flex max-h-[75vh] w-full max-w-lg flex-col rounded-t-3xl border border-white/10 bg-[#151515] sm:rounded-3xl">
