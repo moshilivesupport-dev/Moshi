@@ -15,6 +15,7 @@ import {
   Hash,
   CheckCircle2,
   Clock3,
+  Camera,
 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -44,7 +45,6 @@ const ALLOWED_TYPES = [
 
 function extractHashtags(text: string): string[] {
   const matches = text.match(/#[\p{L}\p{N}_]+/gu) || [];
-
   return [
     ...new Set(
       matches.map((tag) => tag.slice(1).toLocaleLowerCase())
@@ -76,9 +76,7 @@ function getVideoDuration(file: File): Promise<number> {
     const timeout = window.setTimeout(() => {
       finish(() =>
         reject(
-          new Error(
-            "Impossible de lire les informations de cette vidéo."
-          )
+          new Error("Impossible de lire les informations de cette vidéo.")
         )
       );
     }, 15000);
@@ -87,26 +85,16 @@ function getVideoDuration(file: File): Promise<number> {
 
     video.onloadedmetadata = () => {
       const duration = video.duration;
-
       if (!Number.isFinite(duration) || duration <= 0) {
-        finish(() =>
-          reject(
-            new Error("La durée de cette vidéo est invalide.")
-          )
-        );
+        finish(() => reject(new Error("La durée de cette vidéo est invalide.")));
         return;
       }
-
       finish(() => resolve(duration));
     };
 
     video.onerror = () => {
       finish(() =>
-        reject(
-          new Error(
-            "Impossible de lire cette vidéo. Vérifie son format."
-          )
-        )
+        reject(new Error("Impossible de lire cette vidéo. Vérifie son format."))
       );
     };
 
@@ -117,7 +105,10 @@ function getVideoDuration(file: File): Promise<number> {
 export default function CreatePage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // 2 Refs : une pour la galerie, une pour la caméra
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -148,7 +139,6 @@ export default function CreatePage() {
         router.push("/auth/login");
         return;
       }
-
       setUserId(user.id);
     };
 
@@ -171,15 +161,12 @@ export default function CreatePage() {
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const selectedFile = event.target.files?.[0];
-
     if (!selectedFile) return;
 
     setError(null);
 
     if (!ALLOWED_TYPES.includes(selectedFile.type)) {
-      setError(
-        "Format non accepté. Utilise MP4, MOV, WebM ou M4V."
-      );
+      setError("Format non accepté. Utilise MP4, MOV, WebM ou M4V.");
       event.target.value = "";
       return;
     }
@@ -200,9 +187,7 @@ export default function CreatePage() {
       const videoDuration = await getVideoDuration(selectedFile);
 
       if (videoDuration > MAX_DURATION) {
-        setError(
-          "La vidéo ne doit pas dépasser 2 minutes (120 secondes)."
-        );
+        setError("La vidéo ne doit pas dépasser 2 minutes (120 secondes).");
         event.target.value = "";
         return;
       }
@@ -215,9 +200,7 @@ export default function CreatePage() {
       setProgress(0);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Impossible de vérifier cette vidéo."
+        err instanceof Error ? err.message : "Impossible de vérifier cette vidéo."
       );
       event.target.value = "";
     }
@@ -229,21 +212,16 @@ export default function CreatePage() {
     setDuration(null);
     setProgress(0);
     setError(null);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
+    if (galleryInputRef.current) galleryInputRef.current.value = "";
+    if (cameraInputRef.current) cameraInputRef.current.value = "";
   };
 
   const insertHashtag = (tag: string) => {
     const cleanTag = tag.replace(/^#/, "").replace(/\s+/g, "");
-
     if (!cleanTag) return;
 
     const addition = `#${cleanTag}`;
-    const separator =
-      caption.length > 0 && !caption.endsWith(" ") ? " " : "";
-
+    const separator = caption.length > 0 && !caption.endsWith(" ") ? " " : "";
     setCaption((previous) => `${previous}${separator}${addition} `);
   };
 
@@ -256,7 +234,7 @@ export default function CreatePage() {
     }
 
     setUploading(true);
-    setProgress(0);
+    setProgress(10); // On démarre à 10% visuellement
     setError(null);
 
     try {
@@ -270,11 +248,13 @@ export default function CreatePage() {
         body: formData 
       });
       
+      // Récupérer le message d'erreur exact du serveur
       if (!res.ok) {
-        throw new Error("Erreur lors de l'envoi vers le serveur.");
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.error || `Erreur serveur (${res.status})`);
       }
 
-      setProgress(70);
+      setProgress(80);
       const data = await res.json();
       
       if (data.error) throw new Error(data.error);
@@ -290,8 +270,13 @@ export default function CreatePage() {
       if (dbError) throw dbError;
 
       setProgress(100);
-      router.replace("/");
-      router.refresh();
+      
+      // Petit délai pour voir le 100%
+      setTimeout(() => {
+        router.replace("/");
+        router.refresh();
+      }, 500);
+
     } catch (err) {
       console.error("Erreur publication vidéo :", err);
       setError(
@@ -326,30 +311,40 @@ export default function CreatePage() {
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-5">
         {!file ? (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-            className="flex aspect-[9/16] max-h-[55vh] w-full flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-gray-300 bg-white shadow-sm transition hover:border-purple-400"
-          >
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-purple-50 text-purple-600">
-              <UploadCloud size={32} />
+          <div className="flex aspect-[9/16] max-h-[55vh] w-full flex-col items-center justify-center gap-6 rounded-3xl border-2 border-dashed border-gray-300 bg-white shadow-sm p-6">
+            
+            <p className="font-bold text-gray-900 text-center">
+              Comment veux-tu ajouter ta vidéo ?
+            </p>
+
+            <div className="flex w-full flex-col gap-3">
+              {/* BOUTON CAMÉRA */}
+              <button
+                type="button"
+                onClick={() => cameraInputRef.current?.click()}
+                disabled={uploading}
+                className="flex w-full items-center justify-center gap-3 rounded-2xl bg-purple-100 p-4 text-purple-700 font-semibold transition hover:bg-purple-200"
+              >
+                <Camera size={24} />
+                Filmer avec la caméra
+              </button>
+
+              {/* BOUTON GALERIE */}
+              <button
+                type="button"
+                onClick={() => galleryInputRef.current?.click()}
+                disabled={uploading}
+                className="flex w-full items-center justify-center gap-3 rounded-2xl bg-gray-100 p-4 text-gray-700 font-semibold transition hover:bg-gray-200"
+              >
+                <UploadCloud size={24} />
+                Choisir dans la galerie
+              </button>
             </div>
 
-            <div className="text-center">
-              <p className="font-bold text-gray-900">
-                Sélectionner une vidéo
-              </p>
-
-              <p className="mt-1 text-xs text-gray-500">
-                MP4, MOV, WebM ou M4V
-              </p>
-
-              <p className="mt-1 text-xs text-gray-400">
-                Maximum 500 Mo · 2 minutes
-              </p>
-            </div>
-          </button>
+            <p className="text-xs text-gray-400 text-center mt-2">
+              MP4, MOV, WebM ou M4V<br/>Maximum 500 Mo · 2 minutes
+            </p>
+          </div>
         ) : (
           <div className="relative mx-auto aspect-[9/16] max-h-[55vh] w-full overflow-hidden rounded-3xl bg-black shadow-lg">
             {previewUrl && (
@@ -373,10 +368,22 @@ export default function CreatePage() {
           </div>
         )}
 
+        {/* INPUT GALERIE (classique) */}
         <input
-          ref={fileInputRef}
+          ref={galleryInputRef}
           type="file"
           accept="video/mp4,video/quicktime,video/webm,video/x-m4v"
+          onChange={(event) => void handleFileSelect(event)}
+          disabled={uploading}
+          className="hidden"
+        />
+
+        {/* INPUT CAMÉRA (force l'ouverture de l'appareil photo sur mobile) */}
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="video/*"
+          capture="environment"
           onChange={(event) => void handleFileSelect(event)}
           disabled={uploading}
           className="hidden"
@@ -386,24 +393,17 @@ export default function CreatePage() {
           <div className="mt-3 flex items-center justify-center gap-2 text-xs font-medium text-gray-500">
             <Clock3 size={15} />
             <span>
-              Durée : {Math.floor(duration / 60)} min{" "}
-              {duration % 60} s
+              Durée : {Math.floor(duration / 60)} min {duration % 60} s
             </span>
             <span>·</span>
-            <span>
-              {(file.size / (1024 * 1024)).toFixed(1)} Mo
-            </span>
+            <span>{(file.size / (1024 * 1024)).toFixed(1)} Mo</span>
           </div>
         )}
 
         <section className="mt-6">
-          <label
-            htmlFor="video-caption"
-            className="ml-1 text-sm font-bold text-gray-900"
-          >
+          <label htmlFor="video-caption" className="ml-1 text-sm font-bold text-gray-900">
             Description de la vidéo
           </label>
-
           <textarea
             id="video-caption"
             value={caption}
@@ -414,7 +414,6 @@ export default function CreatePage() {
             disabled={uploading}
             className="mt-2 w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-900 outline-none transition focus:border-purple-500 disabled:opacity-60"
           />
-
           <div className="mt-1 flex justify-between px-1 text-xs text-gray-400">
             <span>{hashtags.length} hashtag(s)</span>
             <span>{caption.length}/2200</span>
@@ -424,18 +423,11 @@ export default function CreatePage() {
         <section className="mt-5">
           <div className="mb-3 flex items-center gap-2">
             <Hash size={18} className="text-purple-600" />
-
-            <h2 className="text-sm font-bold text-gray-900">
-              Hashtags populaires
-            </h2>
+            <h2 className="text-sm font-bold text-gray-900">Hashtags populaires</h2>
           </div>
-
           <div className="flex flex-wrap gap-2">
             {POPULAR_HASHTAGS.map((tag) => {
-              const alreadyAdded = hashtags.includes(
-                tag.toLocaleLowerCase()
-              );
-
+              const alreadyAdded = hashtags.includes(tag.toLocaleLowerCase());
               return (
                 <button
                   key={tag}
@@ -457,10 +449,7 @@ export default function CreatePage() {
 
         {hashtags.length > 0 && (
           <section className="mt-5 rounded-2xl border border-purple-100 bg-purple-50 p-4">
-            <p className="mb-2 text-xs font-bold text-purple-800">
-              Aperçu des hashtags
-            </p>
-
+            <p className="mb-2 text-xs font-bold text-purple-800">Aperçu des hashtags</p>
             <div className="flex flex-wrap gap-2">
               {hashtags.map((tag) => (
                 <Link
@@ -488,7 +477,6 @@ export default function CreatePage() {
                 <span>Envoi de ta vidéo vers Moshi...</span>
                 <span>{progress}%</span>
               </div>
-
               <div className="h-2 overflow-hidden rounded-full bg-gray-200">
                 <div
                   className="h-full rounded-full bg-purple-600 transition-all duration-300"
