@@ -6,7 +6,7 @@ import {
   useEffect,
   useMemo,
 } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation"; // Ajout de useSearchParams
 import {
   ArrowLeft,
   UploadCloud,
@@ -104,9 +104,9 @@ function getVideoDuration(file: File): Promise<number> {
 
 export default function CreatePage() {
   const router = useRouter();
+  const searchParams = useSearchParams(); // Récupération des paramètres URL
   const supabase = useMemo(() => createClient(), []);
   
-  // 2 Refs : une pour la galerie, une pour la caméra
   const galleryInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -123,6 +123,19 @@ export default function CreatePage() {
     () => extractHashtags(caption),
     [caption]
   );
+
+  // 1. Vérifier si l'URL demande d'ouvrir la galerie directement
+  useEffect(() => {
+    const mode = searchParams.get("mode");
+    
+    // On attend un tout petit peu que la page soit montée pour déclencher le clic
+    if (mode === "gallery") {
+      const timer = setTimeout(() => {
+        galleryInputRef.current?.click();
+      }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -234,11 +247,10 @@ export default function CreatePage() {
     }
 
     setUploading(true);
-    setProgress(10); // On démarre à 10% visuellement
+    setProgress(10);
     setError(null);
 
     try {
-      // 1. Upload vers R2 via notre API
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", "videos");
@@ -248,7 +260,6 @@ export default function CreatePage() {
         body: formData 
       });
       
-      // Récupérer le message d'erreur exact du serveur
       if (!res.ok) {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.error || `Erreur serveur (${res.status})`);
@@ -259,7 +270,6 @@ export default function CreatePage() {
       
       if (data.error) throw new Error(data.error);
 
-      // 2. Enregistrer dans Supabase
       const { error: dbError } = await supabase.from("videos").insert({
         user_id: userId,
         url: data.url,
@@ -271,7 +281,6 @@ export default function CreatePage() {
 
       setProgress(100);
       
-      // Petit délai pour voir le 100%
       setTimeout(() => {
         router.replace("/");
         router.refresh();
@@ -318,7 +327,6 @@ export default function CreatePage() {
             </p>
 
             <div className="flex w-full flex-col gap-3">
-              {/* BOUTON CAMÉRA */}
               <button
                 type="button"
                 onClick={() => cameraInputRef.current?.click()}
@@ -329,7 +337,6 @@ export default function CreatePage() {
                 Filmer avec la caméra
               </button>
 
-              {/* BOUTON GALERIE */}
               <button
                 type="button"
                 onClick={() => galleryInputRef.current?.click()}
@@ -368,7 +375,6 @@ export default function CreatePage() {
           </div>
         )}
 
-        {/* INPUT GALERIE (classique) */}
         <input
           ref={galleryInputRef}
           type="file"
@@ -378,7 +384,6 @@ export default function CreatePage() {
           className="hidden"
         />
 
-        {/* INPUT CAMÉRA (force l'ouverture de l'appareil photo sur mobile) */}
         <input
           ref={cameraInputRef}
           type="file"
