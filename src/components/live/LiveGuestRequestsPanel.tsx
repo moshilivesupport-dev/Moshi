@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/client";
 type GuestRequest = {
   id: string;
   live_id: string;
-  requester_id: string;
+  user_id: string;
   status: string;
   created_at: string;
   profile: {
@@ -52,33 +52,38 @@ export default function LiveGuestRequestsPanel({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadRequests = useCallback(async (silent = false) => {
-    if (!liveId || !currentUserId || !canManage) return;
+  const loadRequests = useCallback(
+    async (silent = false) => {
+      if (!liveId || !currentUserId || !canManage) return;
 
-    if (!silent) setLoading(true);
-    setError("");
+      if (!silent) setLoading(true);
+      setError("");
 
-    try {
-      const response = await fetch(
-        `/api/live/guest-requests?liveId=${encodeURIComponent(liveId)}`,
-        { cache: "no-store" }
-      );
+      try {
+        const response = await fetch(
+          `/api/live/guest-requests?liveId=${encodeURIComponent(liveId)}`,
+          { cache: "no-store" }
+        );
 
-      const result = await response.json().catch(() => ({}));
+        const result = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        throw new Error(result.error || "Chargement impossible.");
+        if (!response.ok) {
+          throw new Error(result.error || "Chargement impossible.");
+        }
+
+        setRequests(
+          Array.isArray(result.requests) ? result.requests : []
+        );
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Erreur de chargement."
+        );
+      } finally {
+        setLoading(false);
       }
-
-      setRequests(Array.isArray(result.requests) ? result.requests : []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Erreur de chargement."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [liveId, currentUserId, canManage]);
+    },
+    [liveId, currentUserId, canManage]
+  );
 
   useEffect(() => {
     if (!isOpen || !canManage) return;
@@ -144,7 +149,7 @@ export default function LiveGuestRequestsPanel({
 
       setSuccess(
         action === "accept"
-          ? "Demande acceptée. L'invitation a été envoyée."
+          ? "Demande acceptée. L'invitation a été créée."
           : "Demande refusée."
       );
     } catch (err) {
@@ -201,7 +206,9 @@ export default function LiveGuestRequestsPanel({
                     <ShieldCheck size={12} className="text-violet-300" />
                   )}
                   <p className="text-xs text-white/50">
-                    {isHost ? "Gestion par l'hôte" : "Gestion par le modérateur"}
+                    {isHost
+                      ? "Gestion par l'hôte"
+                      : "Gestion par le modérateur"}
                     {" · "}
                     {requests.length} en attente
                   </p>
@@ -248,11 +255,17 @@ export default function LiveGuestRequestsPanel({
 
               {loading && requests.length === 0 ? (
                 <div className="flex justify-center py-10">
-                  <Loader2 className="animate-spin text-pink-400" size={25} />
+                  <Loader2
+                    className="animate-spin text-pink-400"
+                    size={25}
+                  />
                 </div>
               ) : requests.length === 0 ? (
                 <div className="py-10 text-center">
-                  <Video size={34} className="mx-auto text-white/25" />
+                  <Video
+                    size={34}
+                    className="mx-auto text-white/25"
+                  />
                   <p className="mt-3 text-sm font-semibold text-white/80">
                     Aucune demande pour le moment
                   </p>
@@ -315,7 +328,10 @@ export default function LiveGuestRequestsPanel({
                             aria-label={`Accepter ${name}`}
                           >
                             {busyId === item.id ? (
-                              <Loader2 size={16} className="animate-spin" />
+                              <Loader2
+                                size={16}
+                                className="animate-spin"
+                              />
                             ) : (
                               <Check size={17} />
                             )}
