@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -31,7 +31,8 @@ type PaymentResponse = {
   created_at: string;
 };
 
-export default function CheckoutResultPage() {
+// --- COMPOSANT INTERNE (utilise useSearchParams) ---
+function CheckoutResultContent() {
   const searchParams = useSearchParams();
 
   const reference =
@@ -230,5 +231,20 @@ export default function CheckoutResultPage() {
         )}
       </section>
     </main>
+  );
+}
+
+// --- COMPOSANT EXPORTÉ (enveloppe le Suspense) ---
+export default function CheckoutResultPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[100dvh] items-center justify-center bg-moshi-bg">
+          <Loader2 className="h-10 w-10 animate-spin text-moshi-purple" />
+        </div>
+      }
+    >
+      <CheckoutResultContent />
+    </Suspense>
   );
 }
