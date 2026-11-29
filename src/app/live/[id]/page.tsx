@@ -16,6 +16,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 
 import { createClient } from "@/lib/supabase/client";
+import LiveModeratorManager from "@/components/live/LiveModeratorManager";
 
 import {
   Eye,
