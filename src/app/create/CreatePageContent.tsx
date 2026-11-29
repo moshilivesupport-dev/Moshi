@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { uploadVideoToR2 } from "@/lib/video-upload";
 
 const POPULAR_HASHTAGS = [
   "Moshi", "Togo", "Afrique", "Musique", "Danse", 
