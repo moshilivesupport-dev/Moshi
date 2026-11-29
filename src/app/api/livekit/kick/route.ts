@@ -1,29 +1,13 @@
 
 import { NextResponse } from "next/server";
 import { RoomServiceClient } from "livekit-server-sdk";
-import { createClient } from "@/lib/supabase/server";
+import { getLiveAccess } from "@/lib/live/permissions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-
-    // 1. Vérifier l'utilisateur connecté.
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json(
-        { error: "Authentification requise." },
-        { status: 401 }
-      );
-    }
-
-    // 2. Lire les paramètres.
     const body = await request.json().catch(() => null);
     const liveId = body?.live_id;
     const guestId = body?.guest_id;
@@ -32,8 +16,7 @@ export async function POST(request: Request) {
       typeof liveId !== "string" ||
       typeof guestId !== "string" ||
       !liveId ||
-      !guestId ||
-      guestId === user.id
+      !guestId
     ) {
       return NextResponse.json(
         { error: "Paramètres invalides." },
@@ -41,94 +24,113 @@ export async function POST(request: Request) {
       );
     }
 
-    // 3. Vérifier que l'utilisateur est bien l'hôte du live.
-    const { data: live, error: liveError } = await supabase
-      .from("lives")
-      .select("id, host_id, status")
-      .eq("id", liveId)
-      .maybeSingle();
+    const access = await getLiveAccess(liveId);
 
-    if (liveError) {
-      console.error("Erreur vérification live :", liveError);
+    if (!access.ok) {
       return NextResponse.json(
-        { error: "Impossible de vérifier le live." },
-        { status: 500 }
+        { error: access.error },
+        { status: access.status }
       );
     }
 
-    if (!live || live.host_id !== user.id || live.status !== "live") {
+    if (!access.canManageGuests || access.live.status !== "live") {
       return NextResponse.json(
         { error: "Tu n'es pas autorisé à gérer les invités de ce live." },
         { status: 403 }
       );
     }
 
-    // 4. Vérifier que la personne est un invité accepté de CE live.
-    const { data: invitation, error: invitationError } = await supabase
+    if (guestId === access.live.host_id || guestId === access.user.id) {
+      return NextResponse.json(
+        { error: "Cette personne ne peut pas être retirée." },
+        { status: 403 }
+      );
+    }
+
+    const { data: targetModerator, error: moderatorError } =
+      await access.admin
+        .from("live_moderators")
+        .select("id")
+        .eq("live_id", liveId)
+        .eq("host_id", access.live.host_id)
+        .eq("moderator_id", guestId)
+        .maybeSingle();
+
+    if (moderatorError) {
+      console.error("Target moderator lookup:", moderatorError);
+      return NextResponse.json(
+        { error: "Impossible de vérifier le rôle de cette personne." },
+        { status: 500 }
+      );
+    }
+
+    if (targetModerator && !access.isHost) {
+      return NextResponse.json(
+        { error: "Un modérateur ne peut pas retirer un autre modérateur." },
+        { status: 403 }
+      );
+    }
+
+    const { data: invitation, error: invitationError } = await access.admin
       .from("live_invitations")
       .select("id")
       .eq("live_id", liveId)
+      .eq("inviter_id", access.live.host_id)
       .eq("invitee_id", guestId)
-      .eq("inviter_id", user.id)
+      .eq("invitation_type", "guest")
       .eq("status", "accepted")
       .maybeSingle();
 
     if (invitationError) {
-      console.error("Erreur vérification invitation :", invitationError);
+      console.error("Guest invitation lookup:", invitationError);
       return NextResponse.json(
-        { error: "Impossible de vérifier cette invitation." },
+        { error: "Impossible de vérifier cet invité." },
         { status: 500 }
       );
     }
 
     if (!invitation) {
       return NextResponse.json(
-        { error: "Cet utilisateur n'est pas un invité accepté de ce live." },
+        { error: "Cette personne n'est pas un invité accepté de ce live." },
         { status: 404 }
       );
     }
 
-    // 5. Révoquer d'abord l'invitation.
-    // Cela empêche l'invité d'obtenir un nouveau token de publication.
-    const { data: revoked, error: revokeError } = await supabase
-      .from("live_invitations")
-      .update({
-        status: "declined",
-        responded_at: new Date().toISOString(),
-      })
-      .eq("id", invitation.id)
-      .eq("status", "accepted")
-      .select("id")
-      .maybeSingle();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 30 * 60 * 1000);
 
-    if (revokeError) {
-      console.error("Erreur révocation invitation :", revokeError);
+    const { error: timeoutError } = await access.admin
+      .from("live_timeouts")
+      .upsert(
+        {
+          live_id: liveId,
+          user_id: guestId,
+          created_by: access.user.id,
+          reason: "Retrait temporaire du live",
+          created_at: now.toISOString(),
+          expires_at: expiresAt.toISOString(),
+        },
+        { onConflict: "live_id,user_id" }
+      );
+
+    if (timeoutError) {
+      console.error("Create live timeout:", timeoutError);
       return NextResponse.json(
-        { error: "Impossible de révoquer l'invitation." },
+        { error: "Impossible d'enregistrer l'exclusion temporaire." },
         { status: 500 }
       );
     }
 
-    if (!revoked) {
-      return NextResponse.json(
-        { error: "Cette invitation a déjà été modifiée." },
-        { status: 409 }
-      );
-    }
-
-    // 6. Déconnecter immédiatement l'invité de LiveKit.
     const apiKey = process.env.LIVEKIT_API_KEY;
     const apiSecret = process.env.LIVEKIT_API_SECRET;
     const livekitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
 
     if (!apiKey || !apiSecret || !livekitUrl) {
-      console.error("Configuration LiveKit manquante après révocation.");
       return NextResponse.json(
         {
-          error:
-            "Invitation révoquée, mais la déconnexion LiveKit n'a pas pu être effectuée. Vérifie la configuration LiveKit.",
-          invitationRevoked: true,
-          disconnected: false,
+          error: "Configuration LiveKit manquante.",
+          timeoutCreated: true,
+          expiresAt: expiresAt.toISOString(),
         },
         { status: 503 }
       );
@@ -143,16 +145,13 @@ export async function POST(request: Request) {
     try {
       await roomService.removeParticipant(`live-${liveId}`, guestId);
     } catch (kickError) {
-      // La révocation est déjà faite : l'invité ne pourra pas
-      // récupérer un nouveau token de publication.
-      console.error("Erreur déconnexion LiveKit :", kickError);
+      console.error("LiveKit remove participant:", kickError);
 
       return NextResponse.json(
         {
-          error:
-            "Invitation révoquée, mais LiveKit n'a pas confirmé la déconnexion.",
-          invitationRevoked: true,
-          disconnected: false,
+          error: "L'exclusion est enregistrée, mais LiveKit n'a pas confirmé la déconnexion.",
+          timeoutCreated: true,
+          expiresAt: expiresAt.toISOString(),
         },
         { status: 502 }
       );
@@ -160,15 +159,15 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      invitationRevoked: true,
       disconnected: true,
-      message: "L'invité a été retiré du live.",
+      timeoutMinutes: 30,
+      expiresAt: expiresAt.toISOString(),
+      message: "La personne a été retirée pour 30 minutes.",
     });
   } catch (error) {
-    console.error("LiveKit kick error :", error);
-
+    console.error("LiveKit kick error:", error);
     return NextResponse.json(
-      { error: "Une erreur est survenue lors du retrait de l'invité." },
+      { error: "Erreur lors du retrait de l'invité." },
       { status: 500 }
     );
   }
