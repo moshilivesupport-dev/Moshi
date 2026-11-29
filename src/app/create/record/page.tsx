@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { 
   ArrowLeft, 
@@ -10,6 +10,7 @@ import {
   Pause,
   Loader2
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 const DEMO_MUSICS = [
   { id: "1", title: "Afrobeat Vibes", url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
@@ -19,6 +20,7 @@ const DEMO_MUSICS = [
 
 export default function RecordVideoPage() {
   const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -32,12 +34,21 @@ export default function RecordVideoPage() {
   const [filter, setFilter] = useState("none");
   const [error, setError] = useState<string | null>(null);
   
-  // État pour l'upload
   const [isUploading, setIsUploading] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   const [showMusicMenu, setShowMusicMenu] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState<string | null>(null);
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
+
+  // Récupérer l'utilisateur au chargement
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) setUserId(user.id);
+    };
+    getUser();
+  }, [supabase]);
 
   // Démarrer la caméra
   useEffect(() => {
@@ -92,6 +103,7 @@ export default function RecordVideoPage() {
     }
   };
 
+  // --- LOGIQUE D'ENREGISTREMENT ET D'UPLOAD ---
   const startRecording = async () => {
     if (!stream) return;
 
@@ -136,17 +148,17 @@ export default function RecordVideoPage() {
 
       // --- QUAND L'ENREGISTREMENT S'ARRÊTE ---
       recorder.onstop = async () => {
-        setIsUploading(true); // On affiche le loader
+        setIsUploading(true);
         
         try {
           const blob = new Blob(chunks, { type: "video/webm" });
           
-          // 1. Préparation du fichier pour l'envoi vers R2 UNIQUEMENT
+          // 1. Préparation du fichier pour l'envoi vers R2
           const formData = new FormData();
           formData.append("file", blob, `video-${Date.now()}.webm`);
           formData.append("folder", "videos");
 
-          // 2. Envoi vers ton API R2
+          // 2. Envoi vers l'API R2
           const res = await fetch("/api/upload", { 
             method: "POST", 
             body: formData 
@@ -160,17 +172,25 @@ export default function RecordVideoPage() {
           const data = await res.json();
           if (data.error) throw new Error(data.error);
 
-          // On récupère l'URL de R2
-          console.log("URL de la vidéo sur R2 :", data.url);
+          // 3. Enregistrement du LIEN dans Supabase (pas le fichier !)
+          if (userId) {
+            const { error: dbError } = await supabase.from("videos").insert({
+              user_id: userId,
+              url: data.url, // Seul le lien est stocké
+              caption: "Vidéo enregistrée avec la caméra",
+              status: "published",
+            });
 
-          // 3. Redirection (Pas d'insertion Supabase)
-          alert("Vidéo uploadée sur R2 avec succès !");
+            if (dbError) throw dbError;
+          }
+
+          // 4. Succès
           router.replace("/");
           router.refresh();
 
         } catch (err) {
           console.error("Erreur upload:", err);
-          alert(err instanceof Error ? err.message : "Erreur lors de l'envoi vers R2.");
+          alert(err instanceof Error ? err.message : "Erreur lors de la publication.");
           setIsUploading(false);
         }
       };
@@ -192,12 +212,11 @@ export default function RecordVideoPage() {
     }
   };
 
-  // Écran de chargement pendant l'upload
   if (isUploading) {
     return (
       <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black text-white p-6">
         <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
-        <h2 className="text-xl font-bold mb-2">Envoi vers R2...</h2>
+        <h2 className="text-xl font-bold mb-2">Publication en cours...</h2>
         <p className="text-sm text-gray-400 text-center">
           Ta vidéo est en cours d'envoi. Ne ferme pas cette page.
         </p>
