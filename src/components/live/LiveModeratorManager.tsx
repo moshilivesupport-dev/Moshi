@@ -1,7 +1,11 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   ShieldCheck,
   Crown,
@@ -41,7 +45,7 @@ export default function LiveModeratorManager({
   currentUserId,
   isHost,
 }: Props) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [open, setOpen] = useState(false);
   const [moderators, setModerators] = useState<Moderator[]>([]);
@@ -61,19 +65,32 @@ export default function LiveModeratorManager({
     try {
       const response = await fetch(
         `/api/live/moderators?liveId=${encodeURIComponent(liveId)}`,
-        { cache: "no-store" }
+        {
+          cache: "no-store",
+          headers: {
+            Accept: "application/json",
+          },
+        }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(data.error || "Chargement impossible.");
+        throw new Error(
+          data.error || "Chargement impossible."
+        );
       }
 
-      setModerators(data.moderators || []);
+      setModerators(
+        Array.isArray(data.moderators)
+          ? data.moderators
+          : []
+      );
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Erreur serveur."
+        e instanceof Error
+          ? e.message
+          : "Erreur serveur."
       );
     } finally {
       setLoading(false);
@@ -81,7 +98,9 @@ export default function LiveModeratorManager({
   }, [liveId, isHost]);
 
   useEffect(() => {
-    if (open) void loadModerators();
+    if (open) {
+      void loadModerators();
+    }
   }, [open, loadModerators]);
 
   const searchUsers = async () => {
@@ -89,11 +108,13 @@ export default function LiveModeratorManager({
 
     if (term.length < 2) {
       setResults([]);
+      setError("Saisis au moins deux caractères.");
       return;
     }
 
     setLoading(true);
     setError("");
+    setResults([]);
 
     try {
       const [byUsername, byName] = await Promise.all([
@@ -116,24 +137,34 @@ export default function LiveModeratorManager({
       const combined = [
         ...(byUsername.data || []),
         ...(byName.data || []),
-      ];
+      ] as Profile[];
 
       const existingIds = new Set(
-        moderators.map((m) => m.moderator_id)
+        moderators.map((moderator) => moderator.moderator_id)
       );
 
       const unique = Array.from(
-        new Map(combined.map((p) => [p.id, p])).values()
+        new Map(
+          combined.map((profile) => [profile.id, profile])
+        ).values()
       ).filter(
-        (p) =>
-          p.id !== currentUserId &&
-          !existingIds.has(p.id)
+        (profile) =>
+          profile.id !== currentUserId &&
+          !existingIds.has(profile.id)
       );
 
       setResults(unique);
+
+      if (unique.length === 0) {
+        setError("Aucun utilisateur disponible.");
+      }
     } catch (e) {
+      console.error("Recherche utilisateur :", e);
+
       setError(
-        e instanceof Error ? e.message : "Recherche impossible."
+        e instanceof Error
+          ? e.message
+          : "Recherche impossible."
       );
     } finally {
       setLoading(false);
@@ -152,6 +183,7 @@ export default function LiveModeratorManager({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           liveId,
@@ -159,7 +191,7 @@ export default function LiveModeratorManager({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
@@ -168,17 +200,23 @@ export default function LiveModeratorManager({
       }
 
       setSuccess(
-        `${user.full_name || user.username || "Utilisateur"} est maintenant modérateur.`
+        `${
+          user.full_name ||
+          user.username ||
+          "Utilisateur"
+        } est maintenant modérateur.`
       );
 
       setResults((previous) =>
-        previous.filter((p) => p.id !== user.id)
+        previous.filter((profile) => profile.id !== user.id)
       );
 
       await loadModerators();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Erreur serveur."
+        e instanceof Error
+          ? e.message
+          : "Erreur serveur."
       );
     } finally {
       setSaving("");
@@ -206,6 +244,7 @@ export default function LiveModeratorManager({
         method: "DELETE",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           liveId,
@@ -213,7 +252,7 @@ export default function LiveModeratorManager({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
@@ -225,7 +264,9 @@ export default function LiveModeratorManager({
       await loadModerators();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Erreur serveur."
+        e instanceof Error
+          ? e.message
+          : "Erreur serveur."
       );
     } finally {
       setSaving("");
@@ -238,11 +279,20 @@ export default function LiveModeratorManager({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        className="fixed right-4 top-[53%] z-[80] flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#160D25]/95 px-4 py-3 text-xs font-bold text-white shadow-xl"
+        onClick={() => {
+          setError("");
+          setSuccess("");
+          setOpen(true);
+        }}
+        className="fixed right-4 top-[53%] z-[80] flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#160D25]/95 px-4 py-3 text-xs font-bold text-white shadow-xl backdrop-blur-xl"
       >
-        <ShieldCheck size={17} className="text-violet-300" />
+        <ShieldCheck
+          size={17}
+          className="text-violet-300"
+        />
+
         Modérateurs
+
         <span className="rounded-full bg-violet-500/20 px-2 py-1">
           {moderators.length}
         </span>
@@ -255,20 +305,25 @@ export default function LiveModeratorManager({
         >
           <section
             className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-[#160D25] p-5 text-white sm:rounded-3xl"
-            onClick={(e) => e.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
           >
             <header className="mb-5 flex items-center justify-between">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold">
-                  <Crown className="text-yellow-300" size={20} />
+                  <Crown
+                    className="text-yellow-300"
+                    size={20}
+                  />
                   Gestion des modérateurs
                 </h2>
+
                 <p className="mt-1 text-xs text-white/50">
                   Seul l'hôte peut modifier les rôles.
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => setOpen(false)}
                 className="rounded-full bg-white/10 p-2"
                 aria-label="Fermer"
@@ -302,34 +357,40 @@ export default function LiveModeratorManager({
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {moderators.map((m) => {
+                  {moderators.map((moderator) => {
                     const name =
-                      m.profile?.full_name ||
-                      m.profile?.username ||
+                      moderator.profile?.full_name ||
+                      moderator.profile?.username ||
                       "Utilisateur Moshi";
 
                     return (
                       <div
-                        key={m.id}
+                        key={moderator.id}
                         className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold">
                             {name}
                           </p>
+
                           <LiveRoleBadge role="moderator" />
                         </div>
 
                         <button
+                          type="button"
                           disabled={!!saving}
-                          onClick={() => void remove(m)}
-                          className="flex items-center gap-1 rounded-full bg-red-500/15 px-3 py-2 text-xs text-red-300"
+                          onClick={() => void remove(moderator)}
+                          className="flex items-center gap-1 rounded-full bg-red-500/15 px-3 py-2 text-xs text-red-300 disabled:opacity-40"
                         >
-                          {saving === m.moderator_id ? (
-                            <Loader2 size={14} className="animate-spin" />
+                          {saving === moderator.moderator_id ? (
+                            <Loader2
+                              size={14}
+                              className="animate-spin"
+                            />
                           ) : (
                             <UserMinus size={14} />
                           )}
+
                           Retirer
                         </button>
                       </div>
@@ -347,22 +408,28 @@ export default function LiveModeratorManager({
               <div className="flex gap-2">
                 <input
                   value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") void searchUsers();
+                  onChange={(event) => setSearch(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      void searchUsers();
+                    }
                   }}
                   placeholder="Nom ou nom d'utilisateur"
                   className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm outline-none"
                 />
 
                 <button
+                  type="button"
                   onClick={() => void searchUsers()}
                   disabled={loading}
-                  className="rounded-xl bg-violet-600 px-4"
+                  className="rounded-xl bg-violet-600 px-4 disabled:opacity-40"
                   aria-label="Rechercher"
                 >
                   {loading ? (
-                    <Loader2 size={17} className="animate-spin" />
+                    <Loader2
+                      size={17}
+                      className="animate-spin"
+                    />
                   ) : (
                     <Search size={17} />
                   )}
@@ -377,8 +444,11 @@ export default function LiveModeratorManager({
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold">
-                        {user.full_name || user.username || "Utilisateur"}
+                        {user.full_name ||
+                          user.username ||
+                          "Utilisateur"}
                       </p>
+
                       {user.username && (
                         <p className="text-xs text-white/45">
                           @{user.username}
@@ -387,36 +457,37 @@ export default function LiveModeratorManager({
                     </div>
 
                     <button
+                      type="button"
                       disabled={!!saving}
                       onClick={() => void appoint(user)}
-                      className="flex items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-bold"
+                      className="flex items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-bold disabled:opacity-40"
                     >
                       {saving === user.id ? (
-                        <Loader2 size={14} className="animate-spin" />
+                        <Loader2
+                          size={14}
+                          className="animate-spin"
+                        />
                       ) : (
                         <UserPlus size={14} />
                       )}
+
                       Nommer
                     </button>
                   </div>
                 ))}
-
-                {search.trim().length >= 2 &&
-                  results.length === 0 &&
-                  !loading && (
-                    <p className="py-4 text-center text-xs text-white/45">
-                      Aucun utilisateur disponible.
-                    </p>
-                  )}
               </div>
             </div>
 
             <button
+              type="button"
               onClick={() => void loadModerators()}
               disabled={loading}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-3 text-xs font-bold"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-3 text-xs font-bold disabled:opacity-40"
             >
-              <RefreshCw size={15} />
+              <RefreshCw
+                size={15}
+                className={loading ? "animate-spin" : ""}
+              />
               Actualiser
             </button>
           </section>
