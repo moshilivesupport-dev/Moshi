@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import {
   Users,
@@ -13,7 +13,6 @@ import {
   Video,
   Crown,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 
 interface Props {
   liveId: string;
@@ -35,13 +34,19 @@ interface Guest {
   profile: GuestProfile | null;
 }
 
+interface GuestsResponse {
+  guests?: Guest[];
+  error?: string;
+  isHost?: boolean;
+  isModerator?: boolean;
+}
+
 export default function LiveGuestManager({
   liveId,
   currentUserId,
   isHost,
   isModerator = false,
 }: Props) {
-  const supabase = useMemo(() => createClient(), []);
   const canManage = isHost || isModerator;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -56,90 +61,44 @@ export default function LiveGuestManager({
     async (silent = false) => {
       if (!liveId || !currentUserId || !canManage) return;
 
-      if (silent) setRefreshing(true);
-      else setLoading(true);
+      if (silent) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
 
       setError("");
 
       try {
-        // L'API des rôles donne accès au rôle et à l'identité de l'hôte.
-        const roleResponse = await fetch(
-          `/api/live/moderators?liveId=${encodeURIComponent(liveId)}`,
-          { cache: "no-store" }
+        const response = await fetch(
+          `/api/live/guests?liveId=${encodeURIComponent(liveId)}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+              Accept: "application/json",
+            },
+          }
         );
 
-        const roleResult = await roleResponse.json().catch(() => ({}));
+        const result = (await response
+          .json()
+          .catch(() => ({}))) as GuestsResponse;
 
-        if (!roleResponse.ok) {
+        if (!response.ok) {
           throw new Error(
-            roleResult.error || "Impossible de vérifier les autorisations."
+            result.error || "Impossible de charger les invités."
           );
         }
 
-        if (!roleResult.isHost && !roleResult.isModerator) {
-          throw new Error("Accès réservé à l'hôte et aux modérateurs.");
+        if (!Array.isArray(result.guests)) {
+          throw new Error("Réponse invalide du serveur.");
         }
 
-        const hostId = roleResult.hostId;
-
-        if (!hostId) {
-          throw new Error("Impossible d'identifier l'hôte du live.");
-        }
-
-        const { data: invitations, error: invitationsError } =
-          await supabase
-            .from("live_invitations")
-            .select("id, invitee_id")
-            .eq("live_id", liveId)
-            .eq("inviter_id", hostId)
-            .eq("invitation_type", "guest")
-            .eq("status", "accepted")
-            .order("responded_at", { ascending: true });
-
-        if (invitationsError) throw invitationsError;
-
-        const rows = invitations || [];
-        const guestIds = [...new Set(rows.map((item) => item.invitee_id))];
-
-        let profiles: GuestProfile[] = [];
-
-        if (guestIds.length > 0) {
-          const { data, error: profilesError } = await supabase
-            .from("profiles")
-            .select("id, username, full_name, avatar_url")
-            .in("id", guestIds);
-
-          if (profilesError) throw profilesError;
-          profiles = (data || []) as GuestProfile[];
-        }
-
-        // Les modérateurs ne doivent jamais apparaître comme invités ordinaires.
-        const { data: moderators, error: moderatorsError } = await supabase
-          .from("live_moderators")
-          .select("moderator_id")
-          .eq("live_id", liveId)
-          .eq("host_id", hostId);
-
-        if (moderatorsError) throw moderatorsError;
-
-        const moderatorIds = new Set(
-          (moderators || []).map((item) => item.moderator_id)
-        );
-
-        setGuests(
-          rows
-            .filter((item) => !moderatorIds.has(item.invitee_id))
-            .map((invitation) => ({
-              invitationId: invitation.id,
-              userId: invitation.invitee_id,
-              profile:
-                profiles.find(
-                  (profile) => profile.id === invitation.invitee_id
-                ) || null,
-            }))
-        );
+        setGuests(result.guests);
       } catch (err) {
         console.error("Chargement des invités :", err);
+
         setError(
           err instanceof Error
             ? err.message
@@ -150,7 +109,7 @@ export default function LiveGuestManager({
         setRefreshing(false);
       }
     },
-    [currentUserId, canManage, liveId, supabase]
+    [liveId, currentUserId, canManage]
   );
 
   useEffect(() => {
@@ -158,30 +117,14 @@ export default function LiveGuestManager({
 
     void loadGuests();
 
-    const channel = supabase
-      .channel(`live-guests-${liveId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "live_invitations",
-          filter: `live_id=eq.${liveId}`,
-        },
-        () => void loadGuests(true)
-      )
-      .subscribe();
-
-    const interval = window.setInterval(
-      () => void loadGuests(true),
-      10000
-    );
+    const interval = window.setInterval(() => {
+      void loadGuests(true);
+    }, 10000);
 
     return () => {
       window.clearInterval(interval);
-      void supabase.removeChannel(channel);
     };
-  }, [isOpen, canManage, liveId, loadGuests, supabase]);
+  }, [isOpen, canManage, loadGuests]);
 
   const removeGuest = async (guest: Guest) => {
     if (removingId) return;
@@ -204,7 +147,9 @@ export default function LiveGuestManager({
     try {
       const response = await fetch("/api/livekit/kick", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           live_id: liveId,
           guest_id: guest.userId,
@@ -220,11 +165,18 @@ export default function LiveGuestManager({
       }
 
       setGuests((previous) =>
-        previous.filter((item) => item.userId !== guest.userId)
+        previous.filter(
+          (item) => item.userId !== guest.userId
+        )
       );
 
-      setSuccess(`${name} a été retiré pour 30 minutes.`);
+      setSuccess(
+        result?.message ||
+          `${name} a été retiré pour 30 minutes.`
+      );
     } catch (err) {
+      console.error("Retrait de l'invité :", err);
+
       setError(
         err instanceof Error
           ? err.message
@@ -237,7 +189,9 @@ export default function LiveGuestManager({
     }
   };
 
-  if (!currentUserId || !canManage) return null;
+  if (!currentUserId || !canManage) {
+    return null;
+  }
 
   return (
     <>
@@ -252,7 +206,9 @@ export default function LiveGuestManager({
         aria-label="Gérer les invités du live"
       >
         <Users size={17} className="text-pink-400" />
+
         Invités
+
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px]">
           {guests.length}
         </span>
@@ -270,7 +226,11 @@ export default function LiveGuestManager({
             <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Users size={19} className="text-pink-400" />
+                  <Users
+                    size={19}
+                    className="text-pink-400"
+                  />
+
                   <h2 className="text-lg font-extrabold text-white">
                     Invités du live
                   </h2>
@@ -278,12 +238,23 @@ export default function LiveGuestManager({
 
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-white/50">
                   {isHost ? (
-                    <Crown size={12} className="text-yellow-300" />
+                    <Crown
+                      size={12}
+                      className="text-yellow-300"
+                    />
                   ) : (
-                    <ShieldCheck size={12} className="text-violet-300" />
+                    <ShieldCheck
+                      size={12}
+                      className="text-violet-300"
+                    />
                   )}
-                  {isHost ? "Gestion par l'hôte" : "Gestion par le modérateur"}
+
+                  {isHost
+                    ? "Gestion par l'hôte"
+                    : "Gestion par le modérateur"}
+
                   {" · "}
+
                   {guests.length} invité(s)
                 </p>
               </div>
@@ -293,12 +264,14 @@ export default function LiveGuestManager({
                   type="button"
                   onClick={() => void loadGuests(true)}
                   disabled={refreshing}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/70"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white/70 disabled:opacity-40"
                   aria-label="Actualiser la liste"
                 >
                   <RefreshCw
                     size={16}
-                    className={refreshing ? "animate-spin" : ""}
+                    className={
+                      refreshing ? "animate-spin" : ""
+                    }
                   />
                 </button>
 
@@ -335,10 +308,15 @@ export default function LiveGuestManager({
                 </div>
               ) : guests.length === 0 ? (
                 <div className="py-10 text-center">
-                  <Video size={34} className="mx-auto text-white/25" />
+                  <Video
+                    size={34}
+                    className="mx-auto text-white/25"
+                  />
+
                   <p className="mt-3 text-sm font-semibold text-white/80">
                     Aucun invité pour le moment
                   </p>
+
                   <p className="mt-1 text-xs text-white/45">
                     Les personnes qui acceptent les invitations apparaîtront ici.
                   </p>
@@ -396,10 +374,14 @@ export default function LiveGuestManager({
                           className="flex shrink-0 items-center gap-1.5 rounded-full bg-red-500/15 px-3 py-2.5 text-xs font-bold text-red-300 disabled:opacity-40"
                         >
                           {removingId === guest.userId ? (
-                            <Loader2 size={15} className="animate-spin" />
+                            <Loader2
+                              size={15}
+                              className="animate-spin"
+                            />
                           ) : (
                             <UserMinus size={15} />
                           )}
+
                           Retirer
                         </button>
                       </div>
