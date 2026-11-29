@@ -5,44 +5,88 @@ type UploadOptions = {
   supabase: SupabaseClient;
   file: File;
   durationSeconds: number;
-  caption: string;
+  caption?: string;
   onProgress?: (progress: number) => void;
 };
+
+type ApiResponse = {
+  error?: string;
+  sessionId?: string;
+  partSize?: number;
+  expectedParts?: number;
+  etag?: string;
+  videoId?: string;
+  success?: boolean;
+};
+
+const API_URL = "/api/videos/upload";
+const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const MAX_DURATION = 45;
+const PART_SIZE = 8 * 1024 * 1024;
+
+async function readResponse(response: Response): Promise<ApiResponse> {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error || `Erreur serveur (${response.status}).`
+    );
+  }
+
+  return data as ApiResponse;
+}
 
 export async function uploadVideoToR2({
   supabase,
   file,
   durationSeconds,
-  caption,
+  caption = "",
   onProgress,
 }: UploadOptions): Promise<string> {
-  if (durationSeconds <= 0 || durationSeconds > 45) {
+  if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
+    throw new Error("La vidéo doit faire au maximum 500 Mo.");
+  }
+
+  if (
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= 0 ||
+    durationSeconds > MAX_DURATION
+  ) {
     throw new Error("La vidéo ne doit pas dépasser 45 secondes.");
   }
 
-  if (file.size <= 0 || file.size > 500 * 1024 * 1024) {
-    throw new Error("La vidéo doit faire au maximum 500 Mo.");
+  const allowedTypes = [
+    "video/mp4",
+    "video/quicktime",
+    "video/webm",
+    "video/x-m4v",
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Format vidéo non accepté.");
   }
 
   const {
     data: { session },
-    error: sessionError,
+    error: authError,
   } = await supabase.auth.getSession();
 
-  if (sessionError || !session?.access_token) {
-    throw new Error("Ta session a expiré. Reconnecte-toi.");
+  if (authError || !session?.access_token) {
+    throw new Error("Session expirée. Reconnecte-toi.");
   }
 
   const headers = {
     Authorization: `Bearer ${session.access_token}`,
   };
 
-  const api = "/api/videos/upload";
   let sessionId: string | null = null;
-  const partSize = 8 * 1024 * 1024;
+  let finalizationStarted = false;
 
   try {
-    const createResponse = await fetch(api, {
+    onProgress?.(1);
+
+    // 1. Créer la session R2.
+    const createResponse = await fetch(API_URL, {
       method: "POST",
       headers: {
         ...headers,
@@ -56,29 +100,41 @@ export async function uploadVideoToR2({
       }),
     });
 
-    const created = await createResponse.json();
+    const created = await readResponse(createResponse);
 
-    if (!createResponse.ok) {
-      throw new Error(created.error || "Impossible de préparer l'envoi.");
+    if (!created.sessionId || !created.partSize) {
+      throw new Error("La réponse du serveur est incomplète.");
     }
 
     sessionId = created.sessionId;
 
-    if (!sessionId || created.partSize !== partSize) {
-      throw new Error("Réponse de préparation invalide.");
+    if (created.partSize !== PART_SIZE) {
+      throw new Error("Taille de transfert incompatible avec le serveur.");
     }
 
-    const parts: { partNumber: number; etag: string }[] = [];
-    const totalParts = Math.ceil(file.size / partSize);
+    const totalParts = Math.ceil(file.size / PART_SIZE);
+
+    if (
+      created.expectedParts !== undefined &&
+      created.expectedParts !== totalParts
+    ) {
+      throw new Error("Le nombre de parties annoncé est incorrect.");
+    }
+
+    // 2. Envoyer les parties une par une.
+    const uploadedParts: Array<{
+      partNumber: number;
+      etag: string;
+    }> = [];
 
     for (let index = 0; index < totalParts; index++) {
       const partNumber = index + 1;
-      const start = index * partSize;
-      const end = Math.min(start + partSize, file.size);
+      const start = index * PART_SIZE;
+      const end = Math.min(start + PART_SIZE, file.size);
       const chunk = file.slice(start, end);
 
-      const response = await fetch(
-        `${api}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
+      const partResponse = await fetch(
+        `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
         {
           method: "PUT",
           headers,
@@ -86,25 +142,26 @@ export async function uploadVideoToR2({
         }
       );
 
-      const result = await response.json();
+      const partResult = await readResponse(partResponse);
 
-      if (!response.ok || !result.etag) {
-        throw new Error(
-          result.error || `Échec de l'envoi de la partie ${partNumber}.`
-        );
+      if (!partResult.etag) {
+        throw new Error(`La partie ${partNumber} n'a pas été confirmée.`);
       }
 
-      parts.push({
+      uploadedParts.push({
         partNumber,
-        etag: result.etag,
+        etag: partResult.etag,
       });
 
       onProgress?.(
-        Math.min(90, Math.round((parts.length / totalParts) * 90))
+        Math.min(90, Math.round(((index + 1) / totalParts) * 90))
       );
     }
 
-    const completeResponse = await fetch(api, {
+    // 3. Finaliser l'upload et enregistrer la vidéo.
+    finalizationStarted = true;
+
+    const completeResponse = await fetch(API_URL, {
       method: "POST",
       headers: {
         ...headers,
@@ -113,27 +170,36 @@ export async function uploadVideoToR2({
       body: JSON.stringify({
         action: "complete",
         sessionId,
-        parts,
-        caption,
+        parts: uploadedParts,
+        caption: caption.trim().slice(0, 2200),
         durationSeconds,
       }),
     });
 
-    const completed = await completeResponse.json();
+    const completed = await readResponse(completeResponse);
 
-    if (!completeResponse.ok || !completed.videoId) {
-      throw new Error(
-        completed.error || "Impossible de finaliser la publication."
-      );
+    if (!completed.videoId) {
+      throw new Error("La vidéo n'a pas été enregistrée.");
     }
 
     onProgress?.(100);
+
     return completed.videoId;
   } catch (error) {
-    // On ne supprime pas une session après une tentative de finalisation :
-    // elle peut déjà contenir un fichier complet dans R2.
-    if (sessionId) {
-      // Laisser la session disponible pour une éventuelle reprise.
+    // Si le transfert a échoué avant la finalisation,
+    // on annule le multipart R2 pour éviter les fichiers incomplets.
+    if (sessionId && !finalizationStarted) {
+      try {
+        await fetch(
+          `${API_URL}?sessionId=${encodeURIComponent(sessionId)}`,
+          {
+            method: "DELETE",
+            headers,
+          }
+        );
+      } catch {
+        // Le serveur pourra nettoyer cette session ultérieurement.
+      }
     }
 
     throw error;
