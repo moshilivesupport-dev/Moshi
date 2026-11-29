@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -27,6 +27,9 @@ export default function CreateMenu({
 }: CreateMenuProps) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  
+  // Référence pour l'input caché de la caméra
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(false);
@@ -122,10 +125,35 @@ export default function CreateMenu({
     }
   };
 
+  // Fonction pour gérer le fichier capturé par la caméra
+  const handleCameraCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Ici, tu devras rediriger vers ta page de publication avec le fichier
+      // Par exemple, tu peux utiliser un état global, un contexte, ou FormData
+      console.log("Vidéo capturée:", file);
+      
+      // Pour l'instant, on redirige vers la page de création 
+      // (Idéalement, il faudrait passer le fichier via un state global)
+      onClose();
+      router.push("/create?source=camera_capture"); 
+    }
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
         <>
+          {/* Input caché pour déclencher la caméra sur mobile */}
+          <input
+            type="file"
+            accept="video/*"
+            capture="environment"
+            ref={cameraInputRef}
+            onChange={handleCameraCapture}
+            className="hidden"
+          />
+
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -202,9 +230,10 @@ export default function CreateMenu({
                 
                 {/* LIGNE 1 : Vidéos (Grille de 2) */}
                 <div className="grid grid-cols-2 gap-2">
+                  {/* BOUTON ENREGISTRER (Ouvre la caméra) */}
                   <button
                     type="button"
-                    onClick={() => handleAction("/create?mode=camera")}
+                    onClick={() => cameraInputRef.current?.click()}
                     className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
                   >
                     <div className="w-10 h-10 rounded-xl moshi-gradient flex items-center justify-center text-white shadow-sm">
@@ -220,6 +249,7 @@ export default function CreateMenu({
                     </div>
                   </button>
 
+                  {/* BOUTON GALERIE */}
                   <button
                     type="button"
                     onClick={() => handleAction("/create?mode=gallery")}
