@@ -7,7 +7,8 @@ import {
   Music, 
   X, 
   Play, 
-  Pause
+  Pause,
+  Loader2
 } from "lucide-react";
 
 const DEMO_MUSICS = [
@@ -18,6 +19,7 @@ const DEMO_MUSICS = [
 
 export default function RecordVideoPage() {
   const router = useRouter();
+  
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -30,10 +32,14 @@ export default function RecordVideoPage() {
   const [filter, setFilter] = useState("none");
   const [error, setError] = useState<string | null>(null);
   
+  // État pour l'upload
+  const [isUploading, setIsUploading] = useState(false);
+
   const [showMusicMenu, setShowMusicMenu] = useState(false);
   const [selectedMusic, setSelectedMusic] = useState<string | null>(null);
   const [isPlayingPreview, setIsPlayingPreview] = useState(false);
 
+  // Démarrer la caméra
   useEffect(() => {
     async function startCamera() {
       try {
@@ -110,12 +116,9 @@ export default function RecordVideoPage() {
         const audioElement = new Audio(selectedMusic);
         audioElement.loop = true; 
         
-        // --- CORRECTION ICI ---
-        // On utilise createMediaElementSource directement
         const musicSource = ctx.createMediaElementSource(audioElement);
         musicSource.connect(destination);
 
-        // On lance la musique (nécessaire pour que l'API Web Audio la traite)
         await audioElement.play();
 
         finalStream = new MediaStream([
@@ -131,12 +134,45 @@ export default function RecordVideoPage() {
         if (e.data.size > 0) chunks.push(e.data);
       };
 
-      recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/webm" });
-        const url = URL.createObjectURL(blob);
-        console.log("Vidéo prête :", url);
-        alert("Vidéo enregistrée avec succès !");
-        router.push("/create"); 
+      // --- QUAND L'ENREGISTREMENT S'ARRÊTE ---
+      recorder.onstop = async () => {
+        setIsUploading(true); // On affiche le loader
+        
+        try {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          
+          // 1. Préparation du fichier pour l'envoi vers R2 UNIQUEMENT
+          const formData = new FormData();
+          formData.append("file", blob, `video-${Date.now()}.webm`);
+          formData.append("folder", "videos");
+
+          // 2. Envoi vers ton API R2
+          const res = await fetch("/api/upload", { 
+            method: "POST", 
+            body: formData 
+          });
+          
+          if (!res.ok) {
+            const errorData = await res.json().catch(() => null);
+            throw new Error(errorData?.error || `Erreur serveur (${res.status})`);
+          }
+
+          const data = await res.json();
+          if (data.error) throw new Error(data.error);
+
+          // On récupère l'URL de R2
+          console.log("URL de la vidéo sur R2 :", data.url);
+
+          // 3. Redirection (Pas d'insertion Supabase)
+          alert("Vidéo uploadée sur R2 avec succès !");
+          router.replace("/");
+          router.refresh();
+
+        } catch (err) {
+          console.error("Erreur upload:", err);
+          alert(err instanceof Error ? err.message : "Erreur lors de l'envoi vers R2.");
+          setIsUploading(false);
+        }
       };
 
       mediaRecorderRef.current = recorder;
@@ -155,6 +191,19 @@ export default function RecordVideoPage() {
       setIsRecording(false);
     }
   };
+
+  // Écran de chargement pendant l'upload
+  if (isUploading) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black text-white p-6">
+        <Loader2 className="w-12 h-12 animate-spin text-purple-500 mb-4" />
+        <h2 className="text-xl font-bold mb-2">Envoi vers R2...</h2>
+        <p className="text-sm text-gray-400 text-center">
+          Ta vidéo est en cours d'envoi. Ne ferme pas cette page.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <main className="flex min-h-[100dvh] flex-col bg-black text-white relative">
