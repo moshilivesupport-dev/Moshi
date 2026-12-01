@@ -82,6 +82,7 @@ interface ChatMessage {
   avatar: string | null;
   isGift?: boolean;
   isJoin?: boolean;
+  userId?: string;
 }
 
 interface GiftItem {
@@ -124,6 +125,8 @@ export default function LiveRoomPage() {
 
   const [chatMessage, setChatMessage] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [activeCommentMenuId, setActiveCommentMenuId] = useState<string | null>(null);
+  const [commentActionLoading, setCommentActionLoading] = useState(false);
   const [topDonors, setTopDonors] = useState<any[]>([]);
 
   const [hearts, setHearts] = useState<HeartParticle[]>([]);
@@ -595,6 +598,7 @@ export default function LiveRoomPage() {
       name: userName,
       text,
       avatar: userAvatar,
+      userId: currentUser?.id,
     };
 
     setMessages((previous) => [...previous, message]);
@@ -605,6 +609,57 @@ export default function LiveRoomPage() {
       event: "message",
       payload: message,
     });
+  };
+
+  // ACTIONS SUR UN COMMENTAIRE
+  const handleReplyToComment = (message: ChatMessage) => {
+    const prefix = "@" + message.name + " ";
+    setChatMessage((current) => current.startsWith(prefix) ? current : prefix + current);
+    setActiveCommentMenuId(null);
+  };
+
+  const handleFollowCommentAuthor = async (message: ChatMessage) => {
+    if (!currentUser) { router.push("/auth/login"); return; }
+    if (!message.userId || message.userId === currentUser.id) { setActiveCommentMenuId(null); return; }
+    setCommentActionLoading(true);
+    try {
+      const { data: existing, error: lookupError } = await supabase.from("follows").select("id").eq("follower_id", currentUser.id).eq("following_id", message.userId).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) {
+        const { error } = await supabase.from("follows").delete().eq("id", existing.id);
+        if (error) throw error;
+        alert("Tu ne suis plus " + message.name + ".");
+      } else {
+        const { error } = await supabase.from("follows").insert({ follower_id: currentUser.id, following_id: message.userId });
+        if (error && error.code !== "23505") throw error;
+        alert("Tu suis maintenant " + message.name + ".");
+      }
+    } catch (error) { console.error(error); alert("Impossible de modifier cet abonnement."); }
+    finally { setCommentActionLoading(false); setActiveCommentMenuId(null); }
+  };
+
+  const handleReportComment = async (message: ChatMessage) => {
+    if (!currentUser) { router.push("/auth/login"); return; }
+    const reason = window.prompt("Pourquoi souhaites-tu signaler ce commentaire ?");
+    if (!reason || !reason.trim()) return;
+    setCommentActionLoading(true);
+    try {
+      const { error } = await supabase.from("support_tickets").insert({
+        user_id: currentUser.id, category: "user_behavior",
+        subject: "Signalement d’un commentaire pendant un live",
+        description: "Live : " + id + "\nAuteur : " + message.name + "\nIdentifiant : " + (message.userId || "indisponible") + "\nCommentaire : " + message.text + "\nMotif : " + reason.trim(),
+        status: "open"
+      });
+      if (error) throw error;
+      alert("Merci. Ton signalement a été transmis à l’équipe Moshi.");
+      setActiveCommentMenuId(null);
+    } catch (error) { console.error(error); alert("Le signalement n’a pas pu être envoyé."); }
+    finally { setCommentActionLoading(false); }
+  };
+
+  const handleTranslateComment = (message: ChatMessage) => {
+    window.open("https://translate.google.com/?sl=auto&tl=fr&text=" + encodeURIComponent(message.text) + "&op=translate", "_blank", "noopener,noreferrer");
+    setActiveCommentMenuId(null);
   };
 
   // SUIVRE / NE PLUS SUIVRE
@@ -789,6 +844,7 @@ export default function LiveRoomPage() {
         }${gift.icon} ${gift.name} !`,
         avatar: userAvatar,
         isGift: true,
+        userId: currentUser?.id,
       };
 
       setMessages((previous) => [...previous, giftMessage]);
