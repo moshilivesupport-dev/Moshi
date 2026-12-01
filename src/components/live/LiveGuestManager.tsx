@@ -13,6 +13,7 @@ import {
   Video,
   Crown,
 } from "lucide-react";
+import LiveRoleBadge from "./LiveRoleBadge";
 
 interface Props {
   liveId: string;
@@ -41,12 +42,25 @@ interface GuestsResponse {
   isModerator?: boolean;
 }
 
+interface RoleResponse {
+  isHost?: boolean;
+  isModerator?: boolean;
+  error?: string;
+}
+
 export default function LiveGuestManager({
   liveId,
   currentUserId,
-  isHost,
-  isModerator = false,
+  isHost: initialIsHost,
+  isModerator: initialIsModerator = false,
 }: Props) {
+  const [serverIsHost, setServerIsHost] = useState(initialIsHost);
+  const [serverIsModerator, setServerIsModerator] =
+    useState(initialIsModerator);
+  const [roleChecked, setRoleChecked] = useState(false);
+
+  const isHost = initialIsHost || serverIsHost;
+  const isModerator = initialIsModerator || serverIsModerator;
   const canManage = isHost || isModerator;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -56,6 +70,53 @@ export default function LiveGuestManager({
   const [removingId, setRemovingId] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  // Le serveur confirme le rôle réel de l'utilisateur.
+  useEffect(() => {
+    if (!liveId || !currentUserId) {
+      setRoleChecked(true);
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function checkRole() {
+      try {
+        const response = await fetch(
+          `/api/live/moderators?liveId=${encodeURIComponent(liveId)}`,
+          {
+            method: "GET",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          }
+        );
+
+        const result = (await response.json().catch(() => ({}))) as RoleResponse;
+
+        if (!response.ok) {
+          throw new Error(result.error || "Vérification du rôle impossible.");
+        }
+
+        if (!controller.signal.aborted) {
+          setServerIsHost(result.isHost === true);
+          setServerIsModerator(result.isModerator === true);
+        }
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return;
+
+        console.error("Vérification du rôle live :", err);
+      } finally {
+        if (!controller.signal.aborted) {
+          setRoleChecked(true);
+        }
+      }
+    }
+
+    void checkRole();
+
+    return () => controller.abort();
+  }, [liveId, currentUserId]);
 
   const loadGuests = useCallback(
     async (silent = false) => {
@@ -95,6 +156,9 @@ export default function LiveGuestManager({
           throw new Error("Réponse invalide du serveur.");
         }
 
+        // Le serveur reste la source d'autorité pour les rôles.
+        setServerIsHost(result.isHost === true);
+        setServerIsModerator(result.isModerator === true);
         setGuests(result.guests);
       } catch (err) {
         console.error("Chargement des invités :", err);
@@ -127,7 +191,7 @@ export default function LiveGuestManager({
   }, [isOpen, canManage, loadGuests]);
 
   const removeGuest = async (guest: Guest) => {
-    if (removingId) return;
+    if (removingId || !canManage) return;
 
     const name =
       guest.profile?.full_name ||
@@ -149,6 +213,7 @@ export default function LiveGuestManager({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
         },
         body: JSON.stringify({
           live_id: liveId,
@@ -165,9 +230,7 @@ export default function LiveGuestManager({
       }
 
       setGuests((previous) =>
-        previous.filter(
-          (item) => item.userId !== guest.userId
-        )
+        previous.filter((item) => item.userId !== guest.userId)
       );
 
       setSuccess(
@@ -189,7 +252,7 @@ export default function LiveGuestManager({
     }
   };
 
-  if (!currentUserId || !canManage) {
+  if (!currentUserId || !roleChecked || !canManage) {
     return null;
   }
 
@@ -226,10 +289,7 @@ export default function LiveGuestManager({
             <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Users
-                    size={19}
-                    className="text-pink-400"
-                  />
+                  <Users size={19} className="text-pink-400" />
 
                   <h2 className="text-lg font-extrabold text-white">
                     Invités du live
@@ -238,15 +298,9 @@ export default function LiveGuestManager({
 
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-white/50">
                   {isHost ? (
-                    <Crown
-                      size={12}
-                      className="text-yellow-300"
-                    />
+                    <Crown size={12} className="text-yellow-300" />
                   ) : (
-                    <ShieldCheck
-                      size={12}
-                      className="text-violet-300"
-                    />
+                    <ShieldCheck size={12} className="text-violet-300" />
                   )}
 
                   {isHost
@@ -269,9 +323,7 @@ export default function LiveGuestManager({
                 >
                   <RefreshCw
                     size={16}
-                    className={
-                      refreshing ? "animate-spin" : ""
-                    }
+                    className={refreshing ? "animate-spin" : ""}
                   />
                 </button>
 
@@ -351,9 +403,13 @@ export default function LiveGuestManager({
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-white">
-                            {name}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="truncate text-sm font-bold text-white">
+                              {name}
+                            </p>
+
+                            <LiveRoleBadge role="participant" compact />
+                          </div>
 
                           {guest.profile?.username && (
                             <p className="truncate text-xs text-white/45">
