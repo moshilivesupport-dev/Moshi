@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -17,6 +16,7 @@ import dynamic from "next/dynamic";
 
 import { createClient } from "@/lib/supabase/client";
 import LiveModeratorManager from "@/components/live/LiveModeratorManager";
+import LiveRoleBadge from "@/components/live/LiveRoleBadge"; // 1. Import ajouté
 
 import {
   Eye,
@@ -40,7 +40,7 @@ import {
   ClipboardList,
   Copy,
   Check,
-  ShieldCheck,
+  // ShieldCheck retiré de l'import
 } from "lucide-react";
 
 import { cn, getFlag } from "@/lib/utils";
@@ -937,18 +937,8 @@ export default function LiveRoomPage() {
                     </span>
                   )}
 
-                  {isHost && (
-                    <span className="shrink-0 rounded-full bg-yellow-500/20 px-1.5 py-0.5 text-[9px] font-bold text-yellow-300">
-                      HÔTE
-                    </span>
-                  )}
-
-                  {isModerator && (
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-purple-500/20 px-1.5 py-0.5 text-[9px] font-bold text-purple-300">
-                      <ShieldCheck size={10} />
-                      MODÉRATEUR
-                    </span>
-                  )}
+                  {/* 2. Remplacer les badges affichés à côté du nom de l'hôte */}
+                  <LiveRoleBadge role="host" compact />
                 </div>
 
                 <p className="truncate text-[10px] text-white/75">
@@ -1195,17 +1185,17 @@ export default function LiveRoomPage() {
           </button>
         </div>
 
-        {isHost && (
-          <button
-            onClick={() => setIsGiftPanelOpen(true)}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg"
-            aria-label="Envoyer un cadeau"
-          >
-            <Gift size={23} />
-          </button>
-        )}
+        {/* 3. Rendre le bouton Cadeaux visible pour tous */}
+        <button
+          onClick={() => setIsGiftPanelOpen(true)}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg"
+          aria-label="Envoyer un cadeau"
+        >
+          <Gift size={23} />
+        </button>
 
-        {!isHost && (
+        {/* 4. Ne pas afficher Rejoindre pour les modérateurs */}
+        {!isHost && !isModerator && (
           <button
             onClick={() => void handleRequestToJoin()}
             disabled={guestRequestLoading || guestRequestSent}
@@ -1359,16 +1349,26 @@ export default function LiveRoomPage() {
         </div>
       )}
 
+      {/* 6. Afficher le panneau de gestion des modérateurs */}
+      <LiveModeratorManager
+        liveId={live.id}
+        currentUserId={currentUser?.id ?? null}
+        isHost={isHost}
+      />
+
+      {/* 5. Donner les droits de gestion aux modérateurs */}
       <LiveInvitePanel
         liveId={live.id}
         currentUserId={currentUser?.id ?? null}
         isHost={isHost}
+        isModerator={isModerator}
       />
 
       <LiveGuestManager
         liveId={live.id}
         currentUserId={currentUser?.id ?? null}
         isHost={isHost}
+        isModerator={isModerator}
       />
 
       <LiveGuestRequestsPanel
@@ -1384,8 +1384,9 @@ export default function LiveRoomPage() {
         isHost={isHost}
       />
 
+      {/* 7. Autoriser l'ouverture du panneau Cadeaux pour tous */}
       <GiftPanel
-        isOpen={isHost && isGiftPanelOpen}
+        isOpen={isGiftPanelOpen}
         onClose={() => setIsGiftPanelOpen(false)}
         onSendGift={(gift, quantity, recipientId) =>
           handleSendGift(
