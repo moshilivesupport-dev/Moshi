@@ -623,10 +623,10 @@ export default function LiveRoomPage() {
     if (!message.userId || message.userId === currentUser.id) { setActiveCommentMenuId(null); return; }
     setCommentActionLoading(true);
     try {
-      const { data: existing, error: lookupError } = await supabase.from("follows").select("id").eq("follower_id", currentUser.id).eq("following_id", message.userId).maybeSingle();
+      const { data: existing, error: lookupError } = await supabase.from("follows").select("follower_id, following_id").eq("follower_id", currentUser.id).eq("following_id", message.userId).maybeSingle();
       if (lookupError) throw lookupError;
       if (existing) {
-        const { error } = await supabase.from("follows").delete().eq("id", existing.id);
+        const { error } = await supabase.from("follows").delete().eq("follower_id", currentUser.id).eq("following_id", message.userId);
         if (error) throw error;
         alert("Tu ne suis plus " + message.name + ".");
       } else {
