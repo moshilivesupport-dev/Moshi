@@ -645,10 +645,9 @@ export default function LiveRoomPage() {
     setCommentActionLoading(true);
     try {
       const { error } = await supabase.from("support_tickets").insert({
-        user_id: currentUser.id, category: "user_behavior",
+        user_id: currentUser.id,
         subject: "Signalement d’un commentaire pendant un live",
-        description: "Live : " + id + "\nAuteur : " + message.name + "\nIdentifiant : " + (message.userId || "indisponible") + "\nCommentaire : " + message.text + "\nMotif : " + reason.trim(),
-        status: "open"
+        message: "Live : " + id + "\nAuteur : " + message.name + "\nIdentifiant : " + (message.userId || "indisponible") + "\nCommentaire : " + message.text + "\nMotif : " + reason.trim(),
       });
       if (error) throw error;
       alert("Merci. Ton signalement a été transmis à l’équipe Moshi.");
