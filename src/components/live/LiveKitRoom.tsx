@@ -331,6 +331,29 @@ function LiveVideoLayout({
     )
     .sort((a, b) => a.identity.localeCompare(b.identity));
 
+  // En match, seules les personnes autorisées à publier une vidéo
+  // peuvent occuper l'une des quatre grandes cases. Les spectateurs
+  // restent dans la liste miniature et ne prennent pas une case.
+  const matchGuestPublishers = guestParticipants.filter(
+    (participant) => participant.permissions?.canPublish === true
+  );
+  const fourWayMatch =
+    matchLayout.active &&
+    !!hostParticipant &&
+    !!opponentParticipant &&
+    matchGuestPublishers.length >= 2;
+  const fourWayGuests = fourWayMatch
+    ? matchGuestPublishers.slice(0, 2)
+    : [];
+  const extraMatchParticipants = fourWayMatch
+    ? guestParticipants.filter(
+        (participant) =>
+          !fourWayGuests.some(
+            (guest) => guest.identity === participant.identity
+          )
+      )
+    : guestParticipants;
+
   const [cameraEnabled, setCameraEnabled] = useState(localParticipant.isCameraEnabled);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(
     localParticipant.isMicrophoneEnabled
@@ -427,30 +450,70 @@ function LiveVideoLayout({
     <div className="absolute inset-0 overflow-hidden bg-black">
       {matchLayout.active ? (
         <>
-          {/* Match vertical sur mobile, horizontal sur grand écran. */}
-          <div className="absolute inset-0 grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
-            {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
-            {renderVideo(
-              opponentParticipant,
-              opponentTrack,
-              opponentCameraActive,
-              "Adversaire",
-              matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
-                ? "moderator"
-                : "participant"
-            )}
-          </div>
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/80 px-3 py-1.5 text-xs font-black text-white shadow-xl">
-            VS
-          </div>
+          {fourWayMatch ? (
+            <>
+              {/* Match à quatre : quatre cases strictement égales en 2 × 2. */}
+              <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-[2px] bg-white/20">
+                {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
+                {renderVideo(
+                  opponentParticipant,
+                  opponentTrack,
+                  opponentCameraActive,
+                  "Adversaire",
+                  matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
+                    ? "moderator"
+                    : "participant"
+                )}
+                {fourWayGuests.map((participant) => {
+                  const track = findCameraTrack(participant.identity);
+                  const cameraActive = participant.isCameraEnabled && !!track;
+                  return (
+                    <div key={participant.identity} className="relative min-h-0 min-w-0">
+                      {renderVideo(
+                        participant,
+                        track,
+                        cameraActive,
+                        participant.name || "Invité",
+                        moderatorIds.includes(participant.identity)
+                          ? "moderator"
+                          : "participant"
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/85 px-2.5 py-1 text-[10px] font-black text-white shadow-xl">
+                VS
+              </div>
+            </>
+          ) : (
+            <>
+              {/* À deux : partage égal en deux zones. */}
+              <div className="absolute inset-0 grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
+                {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
+                {renderVideo(
+                  opponentParticipant,
+                  opponentTrack,
+                  opponentCameraActive,
+                  "Adversaire",
+                  matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
+                    ? "moderator"
+                    : "participant"
+                )}
+              </div>
+              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/80 px-3 py-1.5 text-xs font-black text-white shadow-xl">
+                VS
+              </div>
+            </>
+          )}
           {!opponentParticipant && (
             <div className="absolute left-1/2 top-[72%] z-20 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1 text-[10px] text-white/80 md:left-[75%] md:top-1/2">
               Connexion de l’adversaire…
             </div>
           )}
-          {guestParticipants.length > 0 && (
+          {extraMatchParticipants.length > 0 && (
             <div className="absolute right-3 top-24 z-30 flex max-h-[22vh] flex-col gap-2 overflow-y-auto md:top-3">
-              {guestParticipants.map((participant) => {
+              {extraMatchParticipants.map((participant) => {
                 const track = findCameraTrack(participant.identity);
                 const cameraActive = participant.isCameraEnabled && !!track;
                 const isModerator = moderatorIds.includes(participant.identity);
