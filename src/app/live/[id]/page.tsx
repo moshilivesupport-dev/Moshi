@@ -267,6 +267,25 @@ export default function LiveRoomPage() {
     }, 2200);
   };
 
+  // LIKE VIA LE BOUTON CŒUR DE LA BARRE SPECTATEUR
+  const handleQuickLike = async () => {
+    if (!currentUser || !id) {
+      if (!currentUser) router.push("/auth/login");
+      return;
+    }
+
+    const { data, error } = await supabase.rpc("increment_live_like", {
+      p_live_id: id,
+    });
+
+    if (error) {
+      console.error("Erreur enregistrement J'aime :", error);
+      return;
+    }
+
+    setLikeCount(Number(data || 0));
+  };
+
   // CHARGEMENT DU LIVE ET DU PROFIL
   useEffect(() => {
     if (!id) {
@@ -891,15 +910,7 @@ export default function LiveRoomPage() {
               <span className="h-3 w-3 rounded-sm bg-white" />
               Terminer live
             </button>
-          ) : (
-            <button
-              onClick={handleShare}
-              className="pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full bg-black/30 backdrop-blur-md"
-              aria-label="Partager le live"
-            >
-              <Share2 size={20} />
-            </button>
-          )}
+          ) : null}
         </div>
 
         <div className="pointer-events-auto mt-3 grid grid-cols-[1.25fr_1fr_auto] items-center gap-2">
@@ -1158,65 +1169,70 @@ export default function LiveRoomPage() {
 
       <div
         className={cn(
-          "pointer-events-auto absolute left-4 right-4 z-40 flex items-center gap-2",
+          "pointer-events-auto absolute left-3 right-3 z-40 flex items-center gap-1.5",
           live.product ? "bottom-[78px]" : "bottom-[100px]"
         )}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3 py-3 backdrop-blur-xl">
-          <Smile size={20} className="shrink-0 text-white/80" />
-
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/25 bg-black/35 px-2.5 backdrop-blur-xl">
+          <Smile size={16} className="shrink-0 text-white/75" />
           <input
             value={chatMessage}
             onChange={(e) => setChatMessage(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                void handleSendMessage();
-              }
+              if (e.key === "Enter") void handleSendMessage();
             }}
-            placeholder="Discuter avec la créatrice..."
-            className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/65"
+            placeholder="Commenter..."
+            aria-label="Écrire un commentaire"
+            className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65"
           />
-
           <button
             onClick={() => void handleSendMessage()}
-            aria-label="Envoyer"
+            aria-label="Envoyer le commentaire"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/90"
           >
-            <Send size={19} />
+            <Send size={16} />
           </button>
         </div>
 
-        {/* 3. Rendre le bouton Cadeaux visible pour tous */}
         <button
           onClick={() => setIsGiftPanelOpen(true)}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg"
           aria-label="Envoyer un cadeau"
+          title="Cadeau"
         >
-          <Gift size={23} />
+          <Gift size={19} />
         </button>
 
-        {/* 4. Ne pas afficher Rejoindre pour les modérateurs */}
+        <button
+          onClick={() => void handleQuickLike()}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-pink-300/30 bg-pink-500/20 text-pink-100 backdrop-blur-md"
+          aria-label="Aimer le live"
+          title="J'aime"
+        >
+          <Heart size={19} className="fill-current" />
+        </button>
+
         {!isHost && !isModerator && (
           <button
             onClick={() => void handleRequestToJoin()}
             disabled={guestRequestLoading || guestRequestSent}
-            className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-4 text-xs font-bold disabled:opacity-60"
+            className="flex h-10 shrink-0 items-center justify-center gap-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-2.5 text-[10px] font-bold disabled:opacity-60"
             aria-label="Demander à rejoindre le live"
           >
-            <UserPlus size={17} />
-            {guestRequestLoading
-              ? "Envoi..."
-              : guestRequestSent
-              ? "Demande envoyée"
-              : "Rejoindre"}
+            <UserPlus size={14} />
+            <span className="whitespace-nowrap">
+              {guestRequestLoading ? "Envoi..." : guestRequestSent ? "Envoyée" : "Demander"}
+            </span>
           </button>
         )}
 
         <button
           onClick={handleShare}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black/30 backdrop-blur-md"
-          aria-label="Partager"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/35 backdrop-blur-md"
+          aria-label="Partager le live"
+          title="Partager"
         >
-          <Share2 size={22} />
+          <Share2 size={18} />
         </button>
       </div>
 
