@@ -1160,7 +1160,7 @@ export default function LiveRoomPage() {
 
             <div
               className={cn(
-                "max-w-full rounded-2xl px-3 py-1.5 backdrop-blur-md",
+                "relative max-w-full rounded-2xl px-3 py-1.5 backdrop-blur-md",
                 message.isGift
                   ? "bg-gradient-to-r from-pink-500/80 to-purple-500/80"
                   : message.isJoin
@@ -1176,7 +1176,7 @@ export default function LiveRoomPage() {
               </div>
               <p className="break-words text-xs">{message.text}</p>
               {activeCommentMenuId === message.id && (
-                <div className="pointer-events-auto absolute z-[80] mt-1 min-w-[180px] rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
+                <div className="pointer-events-auto absolute left-0 top-full z-[80] mt-1 min-w-[180px] rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
                   <button type="button" onClick={() => handleReplyToComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Répondre</button>
                   <button type="button" disabled={commentActionLoading} onClick={() => void handleReportComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">Signaler</button>
                   <button type="button" disabled={commentActionLoading || !message.userId || message.userId === currentUser?.id} onClick={() => void handleFollowCommentAuthor(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">S’abonner / ne plus suivre</button>
