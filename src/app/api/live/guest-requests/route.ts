@@ -1,7 +1,6 @@
 
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { getLiveAccess } from "@/lib/live/permissions";
 
 export const runtime = "nodejs";
@@ -17,30 +16,32 @@ function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-async function getAuthenticatedUser() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) return null;
-  return user;
-}
-
 // Envoyer une demande pour rejoindre le live.
 export async function POST(request: Request) {
   try {
-    const user = await getAuthenticatedUser();
-    if (!user) return fail("Connexion requise.", 401);
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return fail("Connexion requise.", 401);
+    }
 
     const body = (await request.json().catch(() => null)) as RequestBody | null;
     const liveId = body?.liveId?.trim();
 
-    if (!liveId) return fail("Identifiant du live manquant.");
+    if (!liveId) {
+      return fail("Identifiant du live manquant.");
+    }
 
     const access = await getLiveAccess(liveId);
-    if (!access.ok) return fail(access.error, access.status);
+
+    if (!access.ok) {
+      return fail(access.error, access.status);
+    }
 
     if (access.live.status !== "live") {
       return fail("Ce live n'est plus disponible.", 404);
@@ -48,6 +49,10 @@ export async function POST(request: Request) {
 
     if (access.live.host_id === user.id) {
       return fail("L'hôte ne peut pas demander à rejoindre son propre live.");
+    }
+
+    if (access.isModerator) {
+      return fail("Tu es déjà modérateur de ce live.", 409);
     }
 
     const { data: timeout, error: timeoutError } = await access.admin
@@ -106,6 +111,25 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError || !created) {
+      // Une autre demande a pu être créée simultanément.
+      if (insertError?.code === "23505") {
+        const { data: pendingRequest } = await access.admin
+          .from("live_guest_requests")
+          .select("id, status, created_at")
+          .eq("live_id", liveId)
+          .eq("user_id", user.id)
+          .eq("status", "pending")
+          .maybeSingle();
+
+        if (pendingRequest) {
+          return NextResponse.json({
+            success: true,
+            request: pendingRequest,
+            alreadyPending: true,
+          });
+        }
+      }
+
       console.error("Création demande invité :", insertError);
       return fail("Impossible d'envoyer la demande.", 500);
     }
@@ -125,13 +149,22 @@ export async function GET(request: Request) {
   try {
     const liveId = new URL(request.url).searchParams.get("liveId")?.trim();
 
-    if (!liveId) return fail("Identifiant du live manquant.");
+    if (!liveId) {
+      return fail("Identifiant du live manquant.");
+    }
 
     const access = await getLiveAccess(liveId);
-    if (!access.ok) return fail(access.error, access.status);
+
+    if (!access.ok) {
+      return fail(access.error, access.status);
+    }
 
     if (!access.canManageGuests) {
       return fail("Accès réservé à l'hôte et aux modérateurs.", 403);
+    }
+
+    if (access.live.status !== "live") {
+      return fail("Ce live n'est plus actif.", 409);
     }
 
     const { data: requests, error } = await access.admin
@@ -146,7 +179,9 @@ export async function GET(request: Request) {
       return fail("Impossible de charger les demandes.", 500);
     }
 
-    const ids = [...new Set((requests || []).map((item) => item.user_id))];
+    const ids = [
+      ...new Set((requests || []).map((item) => item.user_id)),
+    ];
 
     let profiles: Array<{
       id: string;
@@ -175,6 +210,8 @@ export async function GET(request: Request) {
         profile:
           profiles.find((profile) => profile.id === item.user_id) || null,
       })),
+      isHost: access.isHost,
+      isModerator: access.isModerator,
     });
   } catch (error) {
     console.error("GET guest requests :", error);
@@ -182,11 +219,19 @@ export async function GET(request: Request) {
   }
 }
 
-// Accepter ou refuser une demande.
+// Accepter ou refuser une demande via la fonction SQL sécurisée.
 export async function PATCH(request: Request) {
   try {
-    const user = await getAuthenticatedUser();
-    if (!user) return fail("Connexion requise.", 401);
+    const supabase = await createClient();
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return fail("Connexion requise.", 401);
+    }
 
     const body = (await request.json().catch(() => null)) as RequestBody | null;
     const requestId = body?.requestId?.trim();
@@ -196,9 +241,8 @@ export async function PATCH(request: Request) {
       return fail("Demande ou action invalide.");
     }
 
-    const admin = createAdminClient();
-
-    const { data: guestRequest, error: requestError } = await admin
+    // Lecture de la demande pour retrouver le live et vérifier le rôle.
+    const { data: guestRequest, error: requestError } = await supabase
       .from("live_guest_requests")
       .select("id, live_id, user_id, status")
       .eq("id", requestId)
@@ -209,7 +253,10 @@ export async function PATCH(request: Request) {
     }
 
     const access = await getLiveAccess(guestRequest.live_id);
-    if (!access.ok) return fail(access.error, access.status);
+
+    if (!access.ok) {
+      return fail(access.error, access.status);
+    }
 
     if (!access.canManageGuests) {
       return fail("Tu n'es pas autorisé à traiter cette demande.", 403);
@@ -223,62 +270,53 @@ export async function PATCH(request: Request) {
       return fail("Cette demande a déjà été traitée.", 409);
     }
 
-    const nextStatus = action === "accept" ? "accepted" : "rejected";
+    // La fonction SQL vérifie à nouveau le rôle, le statut du live,
+    // l'état de la demande et l'exclusion temporaire.
+    const { data, error } = await supabase.rpc(
+      "review_live_guest_request",
+      {
+        p_request_id: requestId,
+        p_decision: action === "accept" ? "accepted" : "rejected",
+      }
+    );
 
-    if (action === "accept") {
-      const { data: existingInvitation, error: lookupError } = await admin
-        .from("live_invitations")
-        .select("id, status")
-        .eq("live_id", guestRequest.live_id)
-        .eq("inviter_id", access.live.host_id)
-        .eq("invitee_id", guestRequest.user_id)
-        .eq("invitation_type", "guest")
-        .in("status", ["pending", "accepted"])
-        .limit(1)
-        .maybeSingle();
+    if (error) {
+      console.error("Traitement SQL de la demande invité :", error);
 
-      if (lookupError) {
-        console.error("Recherche invitation existante :", lookupError);
-        return fail("Impossible de vérifier l'invitation.", 500);
+      const message = error.message || "";
+
+      if (
+        error.code === "42501" ||
+        message.includes("live_staff_required")
+      ) {
+        return fail("Tu n'es pas autorisé à traiter cette demande.", 403);
       }
 
-      if (!existingInvitation) {
-        const { error: invitationError } = await admin
-          .from("live_invitations")
-          .insert({
-            live_id: guestRequest.live_id,
-            inviter_id: access.live.host_id,
-            invitee_id: guestRequest.user_id,
-            invitation_type: "guest",
-            status: "pending",
-          });
-
-        if (invitationError) {
-          console.error("Création invitation invité :", invitationError);
-          return fail("Impossible de créer l'invitation.", 500);
-        }
+      if (
+        message.includes("request_already_processed") ||
+        message.includes("request_not_found")
+      ) {
+        return fail("Cette demande a déjà été traitée ou n'existe plus.", 409);
       }
-    }
 
-    const { data: updated, error: updateError } = await admin
-      .from("live_guest_requests")
-      .update({
-        status: nextStatus,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", requestId)
-      .eq("status", "pending")
-      .select("id, status")
-      .maybeSingle();
+      if (message.includes("user_temporarily_removed")) {
+        return fail(
+          "Cette personne est temporairement exclue de ce live.",
+          403
+        );
+      }
 
-    if (updateError || !updated) {
-      console.error("Mise à jour demande invité :", updateError);
-      return fail("La demande n'a pas pu être finalisée.", 409);
+      if (message.includes("live_not_active")) {
+        return fail("Ce live n'est plus actif.", 409);
+      }
+
+      return fail("Impossible de finaliser cette demande.", 500);
     }
 
     return NextResponse.json({
       success: true,
-      status: nextStatus,
+      status: action === "accept" ? "accepted" : "rejected",
+      result: data,
       message:
         action === "accept"
           ? "Demande acceptée. Une invitation a été créée."
