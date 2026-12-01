@@ -1083,9 +1083,9 @@ export default function LiveRoomPage() {
         })}
       </div>
 
-      <section className="pointer-events-none absolute bottom-[190px] left-4 z-30 flex max-h-[23vh] w-[76%] flex-col justify-end gap-2 overflow-hidden">
+      <section className="pointer-events-none absolute bottom-[190px] left-4 z-30 flex max-h-[23vh] w-[76%] flex-col justify-end gap-2 overflow-visible">
         {messages.slice(-5).map((message) => (
-          <div key={message.id} className="flex items-center gap-2">
+          <div key={message.id} className="pointer-events-auto flex items-center gap-2">
             <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-white/30 bg-zinc-700">
               {message.avatar ? (
                 <Image
@@ -1112,12 +1112,22 @@ export default function LiveRoomPage() {
                   : "bg-black/30"
               )}
             >
-              <p className="text-[10px] font-bold">
-                {message.name}
-              </p>
-              <p className="break-words text-xs">
-                {message.text}
-              </p>
+              <div className="flex items-center gap-2">
+                {message.userId ? (
+                  <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="text-[10px] font-bold hover:underline">{message.name}</Link>
+                ) : <p className="text-[10px] font-bold">{message.name}</p>}
+                <button type="button" onClick={() => setActiveCommentMenuId((current) => current === message.id ? null : message.id)} className="rounded-full p-0.5 text-white/80 hover:bg-white/10" aria-label={"Options du commentaire de " + message.name}><MoreHorizontal size={14} /></button>
+              </div>
+              <p className="break-words text-xs">{message.text}</p>
+              {activeCommentMenuId === message.id && (
+                <div className="pointer-events-auto absolute z-[80] mt-1 min-w-[180px] rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 text-white shadow-2xl backdrop-blur-xl">
+                  <button type="button" onClick={() => handleReplyToComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Répondre</button>
+                  <button type="button" disabled={commentActionLoading} onClick={() => void handleReportComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">Signaler</button>
+                  <button type="button" disabled={commentActionLoading || !message.userId || message.userId === currentUser?.id} onClick={() => void handleFollowCommentAuthor(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">S’abonner / ne plus suivre</button>
+                  {message.userId && <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="block rounded-lg px-3 py-2 text-xs hover:bg-white/10">Voir le profil</Link>}
+                  <button type="button" onClick={() => handleTranslateComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Traduire en français</button>
+                </div>
+              )}
             </div>
           </div>
         ))}
