@@ -368,7 +368,7 @@ export default function LiveRoomPage() {
           if (user.id !== liveData.host_id) {
             const { data: follow } = await supabase
               .from("follows")
-              .select("id")
+              .select("follower_id, following_id")
               .eq("follower_id", user.id)
               .eq("following_id", liveData.host_id)
               .maybeSingle();
