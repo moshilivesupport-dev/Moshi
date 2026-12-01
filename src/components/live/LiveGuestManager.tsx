@@ -51,16 +51,11 @@ interface RoleResponse {
 export default function LiveGuestManager({
   liveId,
   currentUserId,
-  isHost: initialIsHost,
-  isModerator: initialIsModerator = false,
 }: Props) {
-  const [serverIsHost, setServerIsHost] = useState(initialIsHost);
-  const [serverIsModerator, setServerIsModerator] =
-    useState(initialIsModerator);
+  const [isHost, setIsHost] = useState(false);
+  const [isModerator, setIsModerator] = useState(false);
   const [roleChecked, setRoleChecked] = useState(false);
 
-  const isHost = initialIsHost || serverIsHost;
-  const isModerator = initialIsModerator || serverIsModerator;
   const canManage = isHost || isModerator;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -71,9 +66,11 @@ export default function LiveGuestManager({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // Le serveur confirme le rôle réel de l'utilisateur.
+  // Le serveur est la seule source d'autorité pour les rôles.
   useEffect(() => {
     if (!liveId || !currentUserId) {
+      setIsHost(false);
+      setIsModerator(false);
       setRoleChecked(true);
       return;
     }
@@ -81,6 +78,10 @@ export default function LiveGuestManager({
     const controller = new AbortController();
 
     async function checkRole() {
+      setRoleChecked(false);
+      setIsHost(false);
+      setIsModerator(false);
+
       try {
         const response = await fetch(
           `/api/live/moderators?liveId=${encodeURIComponent(liveId)}`,
@@ -92,18 +93,24 @@ export default function LiveGuestManager({
           }
         );
 
-        const result = (await response.json().catch(() => ({}))) as RoleResponse;
+        const result = (await response
+          .json()
+          .catch(() => ({}))) as RoleResponse;
 
         if (!response.ok) {
-          throw new Error(result.error || "Vérification du rôle impossible.");
+          throw new Error(
+            result.error || "Vérification du rôle impossible."
+          );
         }
 
         if (!controller.signal.aborted) {
-          setServerIsHost(result.isHost === true);
-          setServerIsModerator(result.isModerator === true);
+          setIsHost(result.isHost === true);
+          setIsModerator(result.isModerator === true);
         }
       } catch (err) {
-        if (err instanceof Error && err.name === "AbortError") return;
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
 
         console.error("Vérification du rôle live :", err);
       } finally {
@@ -136,9 +143,7 @@ export default function LiveGuestManager({
           {
             method: "GET",
             cache: "no-store",
-            headers: {
-              Accept: "application/json",
-            },
+            headers: { Accept: "application/json" },
           }
         );
 
@@ -156,9 +161,9 @@ export default function LiveGuestManager({
           throw new Error("Réponse invalide du serveur.");
         }
 
-        // Le serveur reste la source d'autorité pour les rôles.
-        setServerIsHost(result.isHost === true);
-        setServerIsModerator(result.isModerator === true);
+        // Actualiser les rôles avec les valeurs confirmées par le serveur.
+        setIsHost(result.isHost === true);
+        setIsModerator(result.isModerator === true);
         setGuests(result.guests);
       } catch (err) {
         console.error("Chargement des invités :", err);
@@ -177,7 +182,7 @@ export default function LiveGuestManager({
   );
 
   useEffect(() => {
-    if (!isOpen || !canManage) return;
+    if (!isOpen || !roleChecked || !canManage) return;
 
     void loadGuests();
 
@@ -188,7 +193,7 @@ export default function LiveGuestManager({
     return () => {
       window.clearInterval(interval);
     };
-  }, [isOpen, canManage, loadGuests]);
+  }, [isOpen, roleChecked, canManage, loadGuests]);
 
   const removeGuest = async (guest: Guest) => {
     if (removingId || !canManage) return;
