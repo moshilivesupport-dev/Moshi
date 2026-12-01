@@ -11,6 +11,7 @@ import {
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
 import { Track } from "livekit-client";
+import { createClient } from "@/lib/supabase/client";
 import {
   Loader2,
   VideoOff,
@@ -49,6 +50,11 @@ type TokenResponse = {
   error?: string;
 };
 
+type MatchLayout = {
+  active: boolean;
+  opponentId: string | null;
+};
+
 export default function LiveKitRoomComponent({
   roomName,
   participantName,
@@ -59,29 +65,81 @@ export default function LiveKitRoomComponent({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const [matchLayout, setMatchLayout] = useState<MatchLayout>({
+    active: false,
+    opponentId: null,
+  });
+
+  const liveId = roomName.replace(/^live-/, "");
+
+  // Le statut du match vient de la ligne "lives" existante.
+  // L'identité LiveKit est l'ID Supabase : opponent_id correspond donc
+  // directement à l'identité du deuxième diffuseur.
+  useEffect(() => {
+    if (!liveId) return;
+
+    const supabase = createClient();
+    let cancelled = false;
+
+    const applyMatch = (row: any) => {
+      if (cancelled || !row) return;
+      setMatchLayout({
+        active: row.match_status === "active" && !!row.opponent_id,
+        opponentId:
+          row.match_status === "active" && typeof row.opponent_id === "string"
+            ? row.opponent_id
+            : null,
+      });
+    };
+
+    const loadMatch = async () => {
+      const { data, error: queryError } = await supabase
+        .from("lives")
+        .select("match_status, opponent_id")
+        .eq("id", liveId)
+        .maybeSingle();
+
+      if (queryError) {
+        console.error("État du Match Live :", queryError);
+        return;
+      }
+      applyMatch(data);
+    };
+
+    void loadMatch();
+
+    const channel = supabase
+      .channel(`live-match-layout-${liveId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "lives",
+          filter: `id=eq.${liveId}`,
+        },
+        (payload) => applyMatch(payload.new)
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [liveId]);
 
   useEffect(() => {
     const handleTokenRefresh = (event: Event) => {
       const customEvent = event as CustomEvent<{ liveId?: string }>;
-      const currentLiveId = roomName.replace(/^live-/, "");
-
-      if (customEvent.detail?.liveId !== currentLiveId) return;
-
+      if (customEvent.detail?.liveId !== liveId) return;
       setRefreshVersion((version) => version + 1);
     };
 
-    window.addEventListener(
-      "moshi-livekit-refresh",
-      handleTokenRefresh
-    );
-
+    window.addEventListener("moshi-livekit-refresh", handleTokenRefresh);
     return () => {
-      window.removeEventListener(
-        "moshi-livekit-refresh",
-        handleTokenRefresh
-      );
+      window.removeEventListener("moshi-livekit-refresh", handleTokenRefresh);
     };
-  }, [roomName]);
+  }, [liveId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,9 +168,7 @@ export default function LiveKitRoomComponent({
         const data = (await response.json()) as TokenResponse;
 
         if (!response.ok) {
-          throw new Error(
-            data.error || "Impossible de rejoindre le live."
-          );
+          throw new Error(data.error || "Impossible de rejoindre le live.");
         }
 
         if (
@@ -124,18 +180,11 @@ export default function LiveKitRoomComponent({
           throw new Error("Réponse LiveKit incomplète.");
         }
 
-        if (!controller.signal.aborted) {
-          setTokenData(data);
-        }
+        if (!controller.signal.aborted) setTokenData(data);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") return;
-
         if (!controller.signal.aborted) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Une erreur est survenue."
-          );
+          setError(err instanceof Error ? err.message : "Une erreur est survenue.");
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -143,14 +192,8 @@ export default function LiveKitRoomComponent({
     }
 
     void getToken();
-
     return () => controller.abort();
-  }, [
-    roomName,
-    participantName,
-    onControlsReady,
-    refreshVersion,
-  ]);
+  }, [roomName, participantName, onControlsReady, refreshVersion]);
 
   useEffect(() => {
     return () => {
@@ -186,18 +229,15 @@ export default function LiveKitRoomComponent({
       connect
       video={tokenData.canPublish}
       audio={tokenData.canPublish}
-      options={{
-        adaptiveStream: true,
-        dynacast: true,
-      }}
+      options={{ adaptiveStream: true, dynacast: true }}
       className="absolute inset-0 h-full w-full bg-black"
     >
       <RoomAudioRenderer />
-
       <LiveVideoLayout
         hostId={tokenData.hostId}
         moderatorIds={tokenData.moderatorIds}
         canPublish={tokenData.canPublish}
+        matchLayout={matchLayout}
         onControlsReady={onControlsReady}
         onViewerCountChange={onViewerCountChange}
       />
@@ -213,31 +253,21 @@ function AvatarPlaceholder({
   large?: boolean;
 }) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
-
   return (
     <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-800 via-zinc-950 to-black text-white">
       <div
         className={`flex items-center justify-center rounded-full border border-white/15 bg-white/10 font-bold ${
-          large ? "h-24 w-24 text-4xl" : "h-10 w-10 text-lg"
+          large ? "h-20 w-20 text-3xl sm:h-24 sm:w-24 sm:text-4xl" : "h-10 w-10 text-lg"
         }`}
       >
         {initial}
       </div>
-
-      {large && (
-        <p className="mt-3 text-sm text-white/70">
-          Caméra désactivée
-        </p>
-      )}
+      {large && <p className="mt-3 text-xs text-white/70">Caméra désactivée</p>}
     </div>
   );
 }
 
-function RoleLabel({
-  role,
-}: {
-  role: "host" | "moderator";
-}) {
+function RoleLabel({ role }: { role: "host" | "moderator" }) {
   if (role === "host") {
     return (
       <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-yellow-400/30 bg-yellow-400/10 px-1.5 py-0.5 text-[9px] font-extrabold text-yellow-200">
@@ -246,7 +276,6 @@ function RoleLabel({
       </span>
     );
   }
-
   return (
     <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-violet-400/30 bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-violet-200">
       <ShieldCheck size={10} />
@@ -259,45 +288,50 @@ function LiveVideoLayout({
   hostId,
   moderatorIds,
   canPublish,
+  matchLayout,
   onControlsReady,
   onViewerCountChange,
 }: {
   hostId: string;
   moderatorIds: string[];
   canPublish: boolean;
+  matchLayout: MatchLayout;
   onControlsReady?: (controls: LiveMediaControls | null) => void;
   onViewerCountChange?: (count: number) => void;
 }) {
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
-
   const cameraTracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: false }],
     { onlySubscribed: false }
   );
 
   const visibleTracks = cameraTracks.filter(
-    (track): track is TrackReference =>
-      track.publication !== undefined
+    (track): track is TrackReference => track.publication !== undefined
   );
 
   const findCameraTrack = (identity: string) =>
-    visibleTracks.find(
-      (track) => track.participant.identity === identity
-    );
+    visibleTracks.find((track) => track.participant.identity === identity);
 
   const hostParticipant = participants.find(
     (participant) => participant.identity === hostId
   );
+  const opponentParticipant = matchLayout.opponentId
+    ? participants.find(
+        (participant) => participant.identity === matchLayout.opponentId
+      )
+    : undefined;
 
   const guestParticipants = participants
-    .filter((participant) => participant.identity !== hostId)
+    .filter(
+      (participant) =>
+        participant.identity !== hostId &&
+        (!matchLayout.active ||
+          participant.identity !== matchLayout.opponentId)
+    )
     .sort((a, b) => a.identity.localeCompare(b.identity));
 
-  const [cameraEnabled, setCameraEnabled] = useState(
-    localParticipant.isCameraEnabled
-  );
-
+  const [cameraEnabled, setCameraEnabled] = useState(localParticipant.isCameraEnabled);
   const [microphoneEnabled, setMicrophoneEnabled] = useState(
     localParticipant.isMicrophoneEnabled
   );
@@ -306,13 +340,11 @@ function LiveVideoLayout({
     const count = participants.filter(
       (participant) => participant.identity !== hostId
     ).length;
-
     onViewerCountChange?.(count);
   }, [participants, hostId, onViewerCountChange]);
 
   async function toggleCamera() {
     if (!canPublish) return;
-
     try {
       const next = !localParticipant.isCameraEnabled;
       await localParticipant.setCameraEnabled(next);
@@ -324,7 +356,6 @@ function LiveVideoLayout({
 
   async function toggleMicrophone() {
     if (!canPublish) return;
-
     try {
       const next = !localParticipant.isMicrophoneEnabled;
       await localParticipant.setMicrophoneEnabled(next);
@@ -339,10 +370,8 @@ function LiveVideoLayout({
       onControlsReady?.(null);
       return;
     }
-
     setCameraEnabled(localParticipant.isCameraEnabled);
     setMicrophoneEnabled(localParticipant.isMicrophoneEnabled);
-
     onControlsReady?.({
       microphoneEnabled: localParticipant.isMicrophoneEnabled,
       cameraEnabled: localParticipant.isCameraEnabled,
@@ -358,97 +387,155 @@ function LiveVideoLayout({
   ]);
 
   const hostTrack = findCameraTrack(hostId);
-  const hostCameraActive =
-    !!hostParticipant?.isCameraEnabled && !!hostTrack;
+  const opponentTrack = matchLayout.opponentId
+    ? findCameraTrack(matchLayout.opponentId)
+    : undefined;
+  const hostCameraActive = !!hostParticipant?.isCameraEnabled && !!hostTrack;
+  const opponentCameraActive =
+    !!opponentParticipant?.isCameraEnabled && !!opponentTrack;
+
+  const renderVideo = (
+    participant: typeof hostParticipant,
+    track: TrackReference | undefined,
+    cameraActive: boolean,
+    fallbackName: string,
+    role: "host" | "moderator" | "participant"
+  ) => (
+    <div className="relative min-h-0 min-w-0 overflow-hidden bg-zinc-950">
+      {cameraActive && track ? (
+        <VideoTrack trackRef={track} className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+        <div className="absolute inset-0">
+          <AvatarPlaceholder name={participant?.name || fallbackName} large />
+        </div>
+      )}
+      <div className="absolute bottom-3 left-3 z-10 flex max-w-[94%] items-center gap-2 rounded-full bg-black/65 px-3 py-1.5 text-xs text-white backdrop-blur">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
+        <span className="max-w-[130px] truncate">
+          {participant?.name || fallbackName}
+        </span>
+        {role !== "participant" && <RoleLabel role={role} />}
+        {!cameraActive && <CameraOff size={12} className="text-white/80" />}
+        {participant && !participant.isMicrophoneEnabled && (
+          <MicOff size={12} className="text-red-300" />
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
-      <div className="absolute inset-0">
-        {hostCameraActive && hostTrack ? (
-          <VideoTrack
-            trackRef={hostTrack}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <div className="absolute inset-0">
-            <AvatarPlaceholder
-              name={hostParticipant?.name || "Hôte du live"}
-              large
-            />
+      {matchLayout.active ? (
+        <>
+          {/* Match vertical sur mobile, horizontal sur grand écran. */}
+          <div className="absolute inset-0 grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
+            {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
+            {renderVideo(
+              opponentParticipant,
+              opponentTrack,
+              opponentCameraActive,
+              "Adversaire",
+              matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
+                ? "moderator"
+                : "participant"
+            )}
           </div>
-        )}
-
-        <div className="absolute bottom-28 left-4 z-10 flex max-w-[90%] items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
-
-          <span className="max-w-[150px] truncate">
-            {hostParticipant?.name || "Hôte"}
-          </span>
-
-          <RoleLabel role="host" />
-        </div>
-      </div>
-
-      {guestParticipants.length > 0 && (
-        <div className="absolute right-3 top-28 z-20 flex max-h-[48vh] flex-col gap-2 overflow-y-auto">
-          {guestParticipants.map((participant) => {
-            const track = findCameraTrack(participant.identity);
-            const cameraActive =
-              participant.isCameraEnabled && !!track;
-            const isModerator = moderatorIds.includes(
-              participant.identity
-            );
-
-            return (
-              <div
-                key={participant.identity}
-                className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-white/30 bg-zinc-950 shadow-lg"
-              >
-                {cameraActive && track ? (
-                  <VideoTrack
-                    trackRef={track}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <AvatarPlaceholder
-                    name={participant.name || "Invité"}
-                  />
-                )}
-
-                <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-1 bg-black/75 px-1 py-1">
-                  <span className="max-w-full truncate text-[9px] text-white">
-                    {participant.name || "Invité"}
-                  </span>
-
-                  {isModerator && (
-                    <RoleLabel role="moderator" />
-                  )}
-
-                  {!participant.isMicrophoneEnabled && (
-                    <MicOff
-                      size={10}
-                      className="shrink-0 text-red-400"
-                    />
-                  )}
-                </div>
-
-                {!cameraActive && (
-                  <div className="absolute right-1 top-1 rounded-full bg-black/70 p-1">
-                    <CameraOff size={11} className="text-white" />
+          <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/80 px-3 py-1.5 text-xs font-black text-white shadow-xl">
+            VS
+          </div>
+          {!opponentParticipant && (
+            <div className="absolute left-1/2 top-[72%] z-20 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1 text-[10px] text-white/80 md:left-[75%] md:top-1/2">
+              Connexion de l’adversaire…
+            </div>
+          )}
+          {guestParticipants.length > 0 && (
+            <div className="absolute right-3 top-24 z-30 flex max-h-[22vh] flex-col gap-2 overflow-y-auto md:top-3">
+              {guestParticipants.map((participant) => {
+                const track = findCameraTrack(participant.identity);
+                const cameraActive = participant.isCameraEnabled && !!track;
+                const isModerator = moderatorIds.includes(participant.identity);
+                return (
+                  <div
+                    key={participant.identity}
+                    className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-white/30 bg-zinc-950 shadow-lg"
+                  >
+                    {cameraActive && track ? (
+                      <VideoTrack trackRef={track} className="h-full w-full object-cover" />
+                    ) : (
+                      <AvatarPlaceholder name={participant.name || "Invité"} />
+                    )}
+                    <div className="absolute bottom-0 left-0 right-0 bg-black/75 px-1 py-1 text-center">
+                      <span className="block truncate text-[8px] text-white">
+                        {participant.name || "Invité"}
+                      </span>
+                      {isModerator && <RoleLabel role="moderator" />}
+                    </div>
                   </div>
-                )}
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <div className="absolute inset-0">
+            {hostCameraActive && hostTrack ? (
+              <VideoTrack trackRef={hostTrack} className="absolute inset-0 h-full w-full object-cover" />
+            ) : (
+              <div className="absolute inset-0">
+                <AvatarPlaceholder name={hostParticipant?.name || "Hôte du live"} large />
               </div>
-            );
-          })}
-        </div>
-      )}
+            )}
+            <div className="absolute bottom-28 left-4 z-10 flex max-w-[90%] items-center gap-2 rounded-full bg-black/60 px-3 py-1.5 text-xs text-white backdrop-blur">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" />
+              <span className="max-w-[150px] truncate">{hostParticipant?.name || "Hôte"}</span>
+              <RoleLabel role="host" />
+            </div>
+          </div>
 
-      {guestParticipants.length > 0 && (
-        <div className="absolute right-3 top-[calc(28vh+8px)] z-20 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
-          <UserRound size={11} className="mr-1 inline" />
-          {guestParticipants.length} participant
-          {guestParticipants.length > 1 ? "s" : ""}
-        </div>
+          {guestParticipants.length > 0 && (
+            <div className="absolute right-3 top-28 z-20 flex max-h-[48vh] flex-col gap-2 overflow-y-auto">
+              {guestParticipants.map((participant) => {
+                const track = findCameraTrack(participant.identity);
+                const cameraActive = participant.isCameraEnabled && !!track;
+                const isModerator = moderatorIds.includes(participant.identity);
+                return (
+                  <div
+                    key={participant.identity}
+                    className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-white/30 bg-zinc-950 shadow-lg"
+                  >
+                    {cameraActive && track ? (
+                      <VideoTrack trackRef={track} className="h-full w-full object-cover" />
+                    ) : (
+                      <AvatarPlaceholder name={participant.name || "Invité"} />
+                    )}
+                    <div className="absolute bottom-0 left-0 right-0 flex flex-col items-center gap-1 bg-black/75 px-1 py-1">
+                      <span className="max-w-full truncate text-[9px] text-white">
+                        {participant.name || "Invité"}
+                      </span>
+                      {isModerator && <RoleLabel role="moderator" />}
+                      {!participant.isMicrophoneEnabled && (
+                        <MicOff size={10} className="shrink-0 text-red-400" />
+                      )}
+                    </div>
+                    {!cameraActive && (
+                      <div className="absolute right-1 top-1 rounded-full bg-black/70 p-1">
+                        <CameraOff size={11} className="text-white" />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {guestParticipants.length > 0 && (
+            <div className="absolute right-3 top-[calc(28vh+8px)] z-20 rounded-full border border-white/20 bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur">
+              <UserRound size={11} className="mr-1 inline" />
+              {guestParticipants.length} participant{guestParticipants.length > 1 ? "s" : ""}
+            </div>
+          )}
+        </>
       )}
     </div>
   );
