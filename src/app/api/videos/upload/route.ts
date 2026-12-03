@@ -74,8 +74,24 @@ type R2Bucket = {
   delete(key: string): Promise<void>;
 };
 
+function sanitizeDiagnostic(value: unknown, maxLength = 1200): string {
+  return String(value ?? "Erreur inconnue")
+    .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+    .replace(/X-Amz-[A-Za-z-]+=([^&\s]+)/gi, "X-Amz-[REDACTED]")
+    .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY|secret[_ -]?key|access[_ -]?key|api[_ -]?key)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
+    .slice(0, maxLength);
+}
+
 function jsonError(message: string, status = 400, errorId?: string, reason?: string) {
   const reference = errorId || crypto.randomUUID().slice(0, 8);
+  console.warn("MOSHI_VIDEO_UPLOAD_REJECTED", {
+    errorId: reference,
+    stage: reason || "request_validation",
+    httpStatus: status,
+    errorName: "UploadRejected",
+    errorMessage: sanitizeDiagnostic(message),
+    reason: reason || undefined,
+  });
   return NextResponse.json(
     { error: message, errorId: reference, ...(reason ? { reason } : {}) },
     {
@@ -800,10 +816,10 @@ export async function POST(request: NextRequest) {
           metadata = await bucket.head(session.object_key);
 
           if (!metadata) {
-            console.error("Finalisation multipart R2 impossible :", completeError);
-            return jsonError(
-              "Impossible de finaliser la vidéo. Réessaie.",
-              502
+            throw providerFailure(
+              "R2 n'a pas confirmé la finalisation multipart.",
+              "Cloudflare R2",
+              completeError
             );
           }
 
@@ -902,19 +918,12 @@ export async function POST(request: NextRequest) {
     }
     const errorId = crypto.randomUUID().slice(0, 8);
     const errorMessage = error instanceof Error ? error.message : "Erreur inconnue";
-    const missingVariables = errorMessage.includes("Identifiants R2 absents")
-      ? ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
-      : [];
     const diagnosticError = error as {
       name?: string; code?: string; status?: number; statusCode?: number;
       details?: string; hint?: string; provider?: string; providerCode?: string;
       providerMessage?: string;
     };
-    const safeMessage = errorMessage
-      .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
-      .replace(/X-Amz-Signature=[^&\s]+/gi, "X-Amz-Signature=[REDACTED]")
-      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
-      .slice(0, 1200);
+    const safeMessage = sanitizeDiagnostic(errorMessage);
     console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
       errorId,
       stage,
@@ -923,10 +932,11 @@ export async function POST(request: NextRequest) {
       provider: diagnosticError.provider || (stage.startsWith("supabase") ? "Supabase" : "Cloudflare R2 / Worker"),
       errorName: diagnosticError.name || "Error",
       errorCode: diagnosticError.providerCode || diagnosticError.code || null,
-      errorMessage: diagnosticError.providerMessage || safeMessage,
-      databaseDetails: diagnosticError.details ? String(diagnosticError.details).slice(0, 800) : undefined,
-      databaseHint: diagnosticError.hint ? String(diagnosticError.hint).slice(0, 400) : undefined,
-      missingVariables,
+      errorMessage: diagnosticError.providerMessage
+        ? sanitizeDiagnostic(diagnosticError.providerMessage)
+        : safeMessage,
+      databaseDetails: diagnosticError.details ? sanitizeDiagnostic(diagnosticError.details, 800) : undefined,
+      databaseHint: diagnosticError.hint ? sanitizeDiagnostic(diagnosticError.hint, 400) : undefined,
     });
 
     return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId, stage);
