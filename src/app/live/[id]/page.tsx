@@ -111,6 +111,7 @@ export default function LiveRoomPage() {
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
+  const commentLongPressRef = useRef<number | null>(null);
   const giftChannelRef = useRef<RealtimeChannel | null>(null);
 
   const [live, setLive] = useState<any>(null);
@@ -546,6 +547,12 @@ export default function LiveRoomPage() {
             : [...previous, message]
         );
       })
+      .on("broadcast", { event: "delete_message" }, ({ payload }) => {
+        const messageId = (payload as { messageId?: string } | null)?.messageId;
+        if (!messageId) return;
+        setMessages((previous) => previous.filter((item) => item.id !== messageId));
+        setActiveCommentMenuId((current) => current === messageId ? null : current);
+      })
       .on("broadcast", { event: "join" }, ({ payload }) => {
         setMessages((previous) => [
           ...previous,
@@ -675,6 +682,34 @@ export default function LiveRoomPage() {
       setActiveCommentMenuId(null);
     } catch (error) { console.error(error); alert("Le signalement n’a pas pu être envoyé."); }
     finally { setCommentActionLoading(false); }
+  };
+
+  const handleDeleteLiveComment = async (message: ChatMessage) => {
+    if (!currentUser || (!isModerator && !isHost) || !message.id) return;
+    if (message.userId === live?.host_id || (message.userId && moderatorIds.includes(message.userId))) {
+      alert("Un modérateur ne peut pas supprimer le commentaire de l’hôte ou d’un autre modérateur.");
+      setActiveCommentMenuId(null);
+      return;
+    }
+    const confirmed = window.confirm("Supprimer ce commentaire pour tous les spectateurs ?");
+    if (!confirmed) return;
+    setCommentActionLoading(true);
+    try {
+      const response = await fetch("/api/live/comments", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ liveId: id, messageId: message.id }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Suppression impossible.");
+      setMessages((previous) => previous.filter((item) => item.id !== message.id));
+      setActiveCommentMenuId(null);
+    } catch (error) {
+      console.error("Suppression commentaire live :", error);
+      alert(error instanceof Error ? error.message : "Impossible de supprimer ce commentaire.");
+    } finally {
+      setCommentActionLoading(false);
+    }
   };
 
   const handleTranslateComment = (message: ChatMessage) => {
@@ -1110,7 +1145,7 @@ export default function LiveRoomPage() {
 
       <section className="pointer-events-none absolute bottom-[76px] left-3 z-30 flex max-h-[30dvh] w-[min(72%,320px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
         {messages.slice(-12).map((message) => (
-          <div key={message.id} onContextMenu={(event) => { if (isModerator) { event.preventDefault(); setActiveCommentMenuId(message.id); } }} className="pointer-events-auto flex items-end gap-1.5">
+          <div key={message.id} onTouchStart={() => { if (isModerator || isHost) { commentLongPressRef.current = window.setTimeout(() => setActiveCommentMenuId(message.id), 500); } }} onTouchEnd={() => { if (commentLongPressRef.current !== null) window.clearTimeout(commentLongPressRef.current); commentLongPressRef.current = null; }} onTouchMove={() => { if (commentLongPressRef.current !== null) window.clearTimeout(commentLongPressRef.current); commentLongPressRef.current = null; }} onContextMenu={(event) => { if (isModerator || isHost) { event.preventDefault(); setActiveCommentMenuId(message.id); } }} className="pointer-events-auto flex items-end gap-1.5">
             <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-zinc-800/90">
               {message.avatar ? <Image src={message.avatar} alt={message.name} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-[8px] font-bold">{message.name.charAt(0)}</span>}
             </div>
@@ -1128,6 +1163,7 @@ export default function LiveRoomPage() {
                   <button type="button" disabled={commentActionLoading || !message.userId || message.userId === currentUser?.id} onClick={() => void handleFollowCommentAuthor(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">S’abonner / ne plus suivre</button>
                   {message.userId && <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="block rounded-lg px-3 py-2 text-xs hover:bg-white/10">Voir le profil</Link>}
                   <button type="button" onClick={() => handleTranslateComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Traduire en français</button>
+                  {(isModerator || isHost) && message.userId !== live.host_id && !(message.userId && moderatorIds.includes(message.userId)) && <button type="button" disabled={commentActionLoading} onClick={() => void handleDeleteLiveComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50">Supprimer le commentaire</button>}
                 </div>
               )}
             </div>
