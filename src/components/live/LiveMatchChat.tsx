@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
-import { Send, Loader2, MessageCircle } from "lucide-react";
+import { Send, Loader2, Gift, Share2, MoreHorizontal, Smile } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 type ChatMessage = {
@@ -18,9 +18,12 @@ type ChatMessage = {
 
 type Props = {
   liveId: string;
+  onGiftClick?: () => void;
+  onShareClick?: () => void;
+  onMoreClick?: () => void;
 };
 
-export default function LiveMatchChat({ liveId }: Props) {
+export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMoreClick }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -170,83 +173,31 @@ export default function LiveMatchChat({ liveId }: Props) {
   }, [message, userId, ready, sending, userName, avatar]);
 
   return (
-    <section className="pointer-events-auto absolute bottom-[118px] left-3 right-[76px] z-30 mx-auto flex max-w-md flex-col">
-      <div className="mb-2 flex items-center gap-2 text-[10px] font-bold text-white/75">
-        <MessageCircle size={13} />
-        CHAT DU MATCH
-        <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
-        <span className="font-normal text-white/45">
-          {ready ? "Connecté" : "Connexion…"}
-        </span>
-      </div>
-
-      <div className="max-h-32 space-y-2 overflow-y-auto pr-1 [mask-image:linear-gradient(to_bottom,transparent,black_12%)]">
+    <section className="pointer-events-auto absolute bottom-[max(env(safe-area-inset-bottom),10px)] left-3 right-3 z-30 mx-auto flex max-w-2xl flex-col">
+      <div className="mb-2 flex max-h-[25dvh] w-[72%] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
         {messages.slice(-12).map((item) => (
-          <div
-            key={item.id}
-            className="flex items-start gap-2"
-          >
-            <div className="relative mt-0.5 h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-black/70">
-              {item.avatar ? (
-                <Image
-                  src={item.avatar}
-                  alt=""
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              ) : (
-                <span className="flex h-full items-center justify-center text-[9px] font-bold">
-                  {item.name.charAt(0).toUpperCase()}
-                </span>
-              )}
+          <div key={item.id} className="flex items-end gap-1.5">
+            <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-black/70">
+              {item.avatar ? <Image src={item.avatar} alt="" fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold">{item.name.charAt(0).toUpperCase()}</span>}
             </div>
-
-            <p className="max-w-[85%] rounded-xl bg-black/55 px-2.5 py-1.5 text-[11px] leading-snug text-white shadow backdrop-blur">
-              <span className="mr-1 font-extrabold text-pink-300">
-                {item.name}
-              </span>
-              {item.text}
+            <p className="max-w-[90%] rounded-2xl bg-black/40 px-2.5 py-1.5 text-[12px] leading-snug text-white backdrop-blur-md">
+              <span className="mr-1 font-extrabold text-fuchsia-200">{item.name}</span>{item.text}
             </p>
           </div>
         ))}
-
         <div ref={endRef} />
       </div>
-
-      <form
-        className="mt-2 flex items-center gap-2 rounded-full border border-white/15 bg-black/75 p-1.5 backdrop-blur-xl"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void sendMessage();
-        }}
-      >
-        <input
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-          maxLength={300}
-          placeholder={
-            userId
-              ? "Écrire un commentaire..."
-              : "Connecte-toi pour commenter"
-          }
-          disabled={!userId || !ready || sending}
-          className="min-w-0 flex-1 bg-transparent px-3 text-xs text-white outline-none placeholder:text-white/45 disabled:opacity-50"
-        />
-
-        <button
-          type="submit"
-          disabled={!message.trim() || !userId || !ready || sending}
-          aria-label="Envoyer le message"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-pink-500 to-purple-600 disabled:opacity-40"
-        >
-          {sending ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <Send size={14} />
-          )}
-        </button>
+      <form className="flex items-center gap-2" onSubmit={(event) => { event.preventDefault(); void sendMessage(); }}>
+        <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-white/20 bg-white/15 px-3 backdrop-blur-xl">
+          <Smile size={16} className="shrink-0 text-white/70" />
+          <input value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} placeholder={userId ? "Ajouter un commentaire…" : "Connecte-toi pour commenter"} disabled={!userId || !ready || sending} className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/55 disabled:opacity-50" />
+          <button type="submit" disabled={!message.trim() || !userId || !ready || sending} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-40">
+            {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+          </button>
+        </div>
+        <button type="button" onClick={onGiftClick} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 to-pink-500 text-white"><Gift size={20}/></button>
+        <button type="button" onClick={onShareClick} aria-label="Partager" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19}/></button>
+        <button type="button" onClick={onMoreClick} aria-label="Plus" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21}/></button>
       </form>
     </section>
-  );
-}
+  );}
