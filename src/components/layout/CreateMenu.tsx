@@ -232,7 +232,7 @@ export default function CreateMenu({
                     </div>
                     <div className="text-center">
                       <p className="font-bold text-moshi-text text-xs">
-                        Galerie
+                        Publier une vidéo
                       </p>
                       <p className="text-[10px] text-gray-500 mt-0.5">
                         Choisir une vidéo
@@ -242,7 +242,7 @@ export default function CreateMenu({
                 </div>
 
                 {/* LIGNE 2 : Actions Vendeur / Admin */}
-                {(role === "vendeur" || role === "admin") && (
+                {role === "vendeur" && (
                   <div className="grid grid-cols-2 gap-2">
                     {role === "vendeur" && (
                       <button
@@ -276,7 +276,7 @@ export default function CreateMenu({
                       </div>
                       <div className="text-center">
                         <p className="font-bold text-moshi-text text-xs">
-                          Ajouter un produit
+                          Ajouter un article
                         </p>
                         <p className="text-[10px] text-gray-500 mt-0.5">
                           Publier dans ma boutique
@@ -284,6 +284,22 @@ export default function CreateMenu({
                       </div>
                     </button>
                   </div>
+                )}
+
+                {role !== "vendeur" && role !== "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => handleAction("/seller")}
+                    className="flex items-center gap-3 rounded-2xl border border-purple-100 bg-purple-50 p-3 text-left active:scale-[0.98] transition"
+                  >
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white">
+                      <ShoppingBag size={18} />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-xs font-bold text-moshi-text">Ouvrir ma boutique</p>
+                      <p className="mt-0.5 text-[10px] text-gray-500">Créer mon espace vendeur</p>
+                    </div>
+                  </button>
                 )}
 
                 {/* LIGNE 3 : Live classique */}
