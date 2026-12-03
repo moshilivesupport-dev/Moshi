@@ -106,6 +106,9 @@ function FeedVideo({
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [activeSubtitle, setActiveSubtitle] = useState("");
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
   const [subtitlesVisible, setSubtitlesVisible] = useState(true);
   const { settings } = useMoshiSettings();
   const [isWifi, setIsWifi] = useState(false);
@@ -216,7 +219,7 @@ function FeedVideo({
   const handlePointerDown = (
     event: React.PointerEvent<HTMLElement>
   ) => {
-    if ((event.target as HTMLElement).closest("button, a")) return;
+    if ((event.target as HTMLElement).closest("button, a, input")) return;
 
     const video = videoRef.current;
     if (!video) return;
@@ -280,7 +283,8 @@ function FeedVideo({
         playsInline
         autoPlay={canAutoPlay}
         preload={settings.dataSaver ? "none" : isVisible ? "auto" : "metadata"}
-        onTimeUpdate={event => { const time=event.currentTarget.currentTime; const segment=item.subtitle_segments?.find(s=>time>=s.start&&time<s.end); setActiveSubtitle(segment?.text || ""); }}
+        onLoadedMetadata={event => setDuration(event.currentTarget.duration || 0)}
+        onTimeUpdate={event => { const time=event.currentTarget.currentTime; const segment=item.subtitle_segments?.find(s=>time>=s.start&&time<s.end); setActiveSubtitle(segment?.text || ""); setProgress(time); }}
         onError={(event) => {
           console.warn(
             "Erreur de chargement vidéo :",
@@ -292,6 +296,11 @@ function FeedVideo({
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
       {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/45 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
+
+      {duration > 0 && <div className="absolute inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-2">
+        {scrubbing && <p className="mb-1 text-center text-[10px] font-bold text-white">{Math.floor(progress/60)}:{String(Math.floor(progress%60)).padStart(2,"0")} / {Math.floor(duration/60)}:{String(Math.floor(duration%60)).padStart(2,"0")}</p>}
+        <input aria-label="Progression vidéo" type="range" min="0" max={duration} step="0.1" value={Math.min(progress,duration)} onPointerDown={event=>{event.stopPropagation();setScrubbing(true);}} onPointerUp={()=>setScrubbing(false)} onPointerCancel={()=>setScrubbing(false)} onChange={event=>{const value=Number(event.target.value);setProgress(value);if(videoRef.current)videoRef.current.currentTime=value;}} className={scrubbing?"h-2 w-full cursor-pointer accent-pink-400":"h-1 w-full cursor-pointer accent-white"}/>
+      </div>}
 
       {isPaused && isVisible && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
