@@ -67,6 +67,8 @@ async function createPresignedPartUrl(
   partNumber: number,
   credentials: R2Credentials
 ): Promise<string> {
+  const uploadId = session.upload_id;
+  if (!uploadId) throw new Error("Identifiant multipart R2 manquant.");
   const now = new Date();
   const date = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const shortDate = date.slice(0, 8);
@@ -80,7 +82,7 @@ async function createPresignedPartUrl(
     ["X-Amz-Expires", "7200"],
     ["X-Amz-SignedHeaders", "host"],
     ["partNumber", String(partNumber)],
-    ["uploadId", session.upload_id],
+    ["uploadId", uploadId],
   ];
   const canonicalQuery = parameters
     .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
