@@ -105,7 +105,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
         if (productsError) throw productsError;
         (products || []).forEach(product => {
           const images = Array.isArray(product.images) ? product.images : [];
-          const firstImage = images.find((item): item is string => typeof item === "string") || null;
+          const firstImage = images.find((item: unknown): item is string => typeof item === "string") || null;
           productsMap[product.id] = { title: product.title, price: Number(product.price) || 0, currency: product.currency, image: firstImage };
         });
       }
