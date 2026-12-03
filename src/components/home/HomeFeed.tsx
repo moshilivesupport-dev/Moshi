@@ -37,6 +37,7 @@ interface FeedItem {
   comment_count: number;
   share_count?: number;
   sponsored?: boolean;
+  promotion_id?: string;
   subtitle_segments?: {start:number;end:number;text:string}[];
   viewer_count?: number;
   allow_download: boolean;
@@ -385,6 +386,11 @@ export default function HomeFeed({
         if (error) throw error;
 
         viewedVideosRef.current.add(videoId);
+        const viewedItem = items.find(item => item.id === videoId);
+        if (viewedItem?.promotion_id) {
+          const response = await fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: viewedItem.promotion_id, eventType: "view" }) });
+          if (!response.ok) console.warn("Vue sponsorisée non comptabilisée.");
+        }
       } catch (error) {
         console.error("Erreur comptabilisation vue vidéo :", error);
       } finally {
@@ -468,11 +474,13 @@ export default function HomeFeed({
 
       let communityVideos = videosData || [];
       let promotedIds = new Set<string>();
+      let promotionMap = new Map<string,string>();
       if (mode === "forYou") {
         const now = new Date().toISOString();
-        const { data: campaigns, error: campaignError } = await supabase.from("video_promotions").select("video_id").eq("status", "active").lte("starts_at", now).gte("ends_at", now).limit(30);
+        const { data: campaigns, error: campaignError } = await supabase.from("video_promotions").select("id,video_id").eq("status", "active").lte("starts_at", now).gte("ends_at", now).limit(30);
         if (campaignError) console.warn("Chargement des campagnes sponsorisées :", campaignError);
         promotedIds = new Set((campaigns || []).map(c => c.video_id));
+        promotionMap = new Map((campaigns || []).map(c => [c.video_id,c.id]));
       }
       if (mode === "community") {
         if (!communityCountry) communityVideos = [];
@@ -529,6 +537,7 @@ export default function HomeFeed({
         comment_count: video.comment_count || 0,
         share_count: Number(video.share_count || 0),
         sponsored: promotedIds.has(video.id),
+        promotion_id: promotionMap.get(video.id),
         subtitle_segments: Array.isArray(video.subtitle_segments) ? video.subtitle_segments : [],
         allow_download: video.allow_download === true,
         user_id: video.user_id,
