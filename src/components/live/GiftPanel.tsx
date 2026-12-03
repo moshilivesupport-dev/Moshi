@@ -282,7 +282,7 @@ export default function GiftPanel({
             {recipients.length > 1 && (
               <div className="border-b border-white/10 px-4 py-3">
                 <p className="mb-2 text-xs font-bold text-white/60">
-                  Soutenir une équipe
+                  Envoyer à un streamer
                 </p>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -296,11 +296,11 @@ export default function GiftPanel({
                         selectedRecipientId === recipient.id
                           ? index === 0
                             ? "border-pink-400 bg-pink-500/20 text-pink-200"
-                            : "border-purple-400 bg-purple-500/20 text-purple-200"
+                            : "border-sky-400 bg-sky-500/20 text-sky-200"
                           : "border-white/10 bg-white/5 text-white/60"
                       )}
                     >
-                      {index === 0 ? "Équipe A · " : "Équipe B · "}
+                      {index === 0 ? "Streamer 1 · " : "Streamer 2 · "}
                       {recipient.label}
                     </button>
                   ))}
