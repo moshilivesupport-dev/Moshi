@@ -40,6 +40,7 @@ interface FeedItem {
   thumbnail_url?: string | null;
   sound_id?: string | null;
   sound_title?: string | null;
+  live_id?: string | null;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -665,6 +666,7 @@ export default function HomeFeed({
         thumbnail_url: video.thumbnail_url || null,
         sound_id: video.sound_id || null,
         sound_title: video.sound_id ? soundMap.get(video.sound_id) || null : null,
+        live_id: (livesData || []).find(live => live.host_id === video.user_id)?.id || null,
         caption: video.caption,
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
@@ -1312,11 +1314,12 @@ export default function HomeFeed({
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <div className="relative mb-1">
-                <Link href={"/profile/" + item.user_id} className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px]">
+                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id ? "animate-pulse" : "")}>
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
                     {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
                 </Link>
+                {item.live_id && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-red-500 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>}
                 {currentUser && currentUser.id !== item.user_id && !followingCreators[item.user_id] && <button type="button" onPointerDown={event=>event.stopPropagation()} onClick={()=>void toggleFollowCreator(item.user_id)} aria-label="S’abonner" className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 text-white shadow"><Plus size={15} strokeWidth={3}/></button>}
                 {currentUser && currentUser.id !== item.user_id && followingCreators[item.user_id] && <span className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-white text-pink-500 shadow"><Check size={14}/></span>}
               </div>
