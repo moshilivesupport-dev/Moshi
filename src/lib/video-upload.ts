@@ -282,10 +282,11 @@ export async function uploadVideoToR2({
     throw new Error("Format non pris en charge.");
   }
 
-  let {
-    data: { session },
+  const {
+    data: { session: initialSession },
     error: authError,
   } = await supabase.auth.getSession();
+  let session = initialSession;
 
   if (authError || !session?.access_token) {
     const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
@@ -352,7 +353,7 @@ export async function uploadVideoToR2({
     const headers = new Headers(init.headers || {});
     const current = await getAuthHeaders();
     headers.set("Authorization", current.Authorization);
-    let response = await fetch(input, { ...init, headers });
+    const response = await fetch(input, { ...init, headers });
     if (response.status !== 401) return response;
     const refreshed = await refreshAuthHeaders();
     const retryHeaders = new Headers(init.headers || {});
