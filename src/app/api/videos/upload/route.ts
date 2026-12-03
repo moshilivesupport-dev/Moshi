@@ -271,7 +271,10 @@ async function saveVideo(
   session: UploadSession,
   userId: string,
   caption: string,
-  duration: number
+  duration: number,
+  visibility: "public" | "followers" | "private",
+  allowComments: boolean,
+  allowShare: boolean
 ): Promise<string> {
   const { admin } = getServices();
 
@@ -285,7 +288,10 @@ async function saveVideo(
       caption,
       duration_seconds: duration,
       status: "published",
-      is_public: true,
+      visibility,
+      allow_comments: allowComments,
+      allow_share: allowShare,
+      is_public: visibility !== "private",
     })
     .select("id")
     .single();
@@ -497,6 +503,11 @@ export async function POST(request: NextRequest) {
           : "";
 
       const duration = Number(body.durationSeconds);
+      const visibility = body.visibility === "followers" || body.visibility === "private"
+        ? body.visibility
+        : "public";
+      const allowComments = body.allowComments !== false;
+      const allowShare = body.allowShare !== false;
 
       if (!validUuid(sessionId)) {
         return jsonError("Session invalide.");
@@ -630,7 +641,10 @@ export async function POST(request: NextRequest) {
           session,
           user.id,
           caption,
-          duration
+          duration,
+          visibility,
+          allowComments,
+          allowShare
         );
       } catch (saveError) {
         await markSession(session.id, user.id, "aborted");
