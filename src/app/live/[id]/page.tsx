@@ -1027,7 +1027,7 @@ export default function LiveRoomPage() {
               </div>
               <p className="mt-0.5 text-[10px] leading-none text-white/75">♥ {likeCount.toLocaleString("fr-FR")} J’aime</p>
             </div>
-            {!isHost && <button type="button" onClick={handleFollow} disabled={followLoading} className="ml-1 shrink-0 rounded-full bg-white px-2.5 py-1.5 text-[9px] font-extrabold text-black disabled:opacity-50">{followLoading ? "…" : isFollowing ? "Abonné ✓" : "+ Suivre"}</button>}
+            {!isHost && <button type="button" onClick={handleFollow} disabled={followLoading || isFollowing} className={"ml-1 shrink-0 rounded-full px-2.5 py-1.5 text-[9px] font-extrabold text-white transition-all disabled:opacity-70 " + (isFollowing ? "bg-white/15 text-white/75" : "bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500")}>{followLoading ? "…" : isFollowing ? "Suivi ✓" : "+ Suivre"}</button>}
           </div>
 
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
@@ -1038,10 +1038,10 @@ export default function LiveRoomPage() {
                 </div>
               ))}
             </div>
-            <div className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
+            <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Options du live" className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
               <Eye size={13} className="text-white/85" />
               <span className="tabular-nums">{liveViewerCount.toLocaleString("fr-FR")}</span>
-            </div>
+            </button>
             {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
           </div>
         </div>
@@ -1051,7 +1051,8 @@ export default function LiveRoomPage() {
           Top donateurs
           {topDonors.length > 0 && <span className="text-white/55">· {topDonors.length}</span>}
         </div>
-        {live.profiles?.country && <p className="ml-2 mt-1 text-[10px] text-white/65">{getFlag(live.profiles.country)}</p>}
+        {isModerator && !isHost && <div className="pointer-events-none mt-2 inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-black/40 px-2.5 py-1 text-[9px] font-bold text-violet-100 backdrop-blur-xl"><ShieldCheck size={11} className="text-fuchsia-300" /> Mode modérateur</div>}
+        {live.profiles?.country && <span className="ml-2 mt-1 inline-flex rounded-full border border-white/10 bg-black/35 px-2 py-1 text-[10px] text-white/75 backdrop-blur-xl">{getFlag(live.profiles.country)}</span>}
       </header>
 
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -1112,7 +1113,7 @@ export default function LiveRoomPage() {
             <div className={cn("max-w-full rounded-2xl px-2.5 py-1.5 backdrop-blur-md", message.isGift ? "bg-gradient-to-r from-violet-600/65 to-pink-500/65" : message.isJoin ? "bg-sky-500/25" : "bg-black/35")}>
               <div className="flex items-center gap-1">
                 {message.userId ? <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="max-w-[130px] truncate text-[11px] font-bold text-fuchsia-200">{message.name}</Link> : <p className={cn("max-w-[130px] truncate text-[11px] font-bold", message.isJoin ? "text-sky-200" : "text-fuchsia-200")}>{message.name}</p>}
-                {(message.userId === live.host_id || (message.userId && moderatorIds.includes(message.userId))) && <LiveRoleBadge role={message.userId === live.host_id ? "host" : "moderator"} compact />}
+                {(message.userId === live.host_id || (message.userId && moderatorIds.includes(message.userId)) || (isModerator && message.userId === currentUser?.id)) && <LiveRoleBadge role={message.userId === live.host_id ? "host" : "moderator"} compact />}
                 <button type="button" onClick={() => setActiveCommentMenuId((current) => current === message.id ? null : message.id)} className="rounded-full p-0.5 text-white/70" aria-label={"Options du commentaire de " + message.name}><MoreHorizontal size={12} /></button>
               </div>
               <p className="break-words text-[12px] leading-snug text-white">{message.text}</p>
@@ -1188,34 +1189,19 @@ export default function LiveRoomPage() {
         </div>
       ) : (
         <>
-          {isSellerLive ? (
-            <div className="pointer-events-auto absolute bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-black/75 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] backdrop-blur-xl">
-              <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
-                <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Envoyer un cadeau" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 text-white"><Gift size={21} /></button>
-                <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><Share2 size={20} /></button>
-                <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3">
-                  <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire..." aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
-                  <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={16} /></button>
-                </div>
+          <div className="pointer-events-auto absolute bottom-0 left-0 right-0 z-50 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2">
+            <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
+              <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3 backdrop-blur-xl">
+                <Smile size={16} className="shrink-0 text-white/75" />
+                <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
+                <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={15} /></button>
               </div>
+              <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-sky-500 text-white"><Gift size={20} /></button>
+              {!isHost && <button type="button" onClick={() => void handleQuickLike()} aria-label="J’aime" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-pink-400 backdrop-blur-xl"><Heart size={20} className="fill-pink-500" /><span className="absolute -top-1 -right-1 rounded-full bg-black/80 px-1 text-[8px] font-bold text-white">{likeCount.toLocaleString("fr-FR")}</span></button>}
+              <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19} /></button>
+              <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21} />{isModerator && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gradient-to-r from-violet-500 to-pink-500" />}</button>
             </div>
-          ) : (
-            <>
-              <div className={cn("pointer-events-auto absolute left-3 right-[76px] z-40 flex items-center", live.product ? "bottom-[78px]" : "bottom-[100px]")}>
-                <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 backdrop-blur-xl">
-                  <Smile size={16} className="shrink-0 text-white/75" />
-                  <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire..." aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
-                  <button onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/90"><Send size={16} /></button>
-                </div>
-              </div>
-              <aside className={cn("pointer-events-auto absolute right-3 z-40 flex flex-col items-center gap-4", live.product ? "bottom-[250px]" : "bottom-[190px]")}>
-                <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Envoyer un cadeau" className="flex flex-col items-center gap-1 text-white"><span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600"><Gift size={23} /></span><span className="text-[10px] font-bold">Cadeaux</span></button>
-                <button type="button" onClick={() => void handleQuickLike()} aria-label="Aimer le live" className="flex flex-col items-center gap-1 text-white"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45"><Heart size={22} className="fill-pink-500 text-pink-500" /></span><span className="text-[10px] font-bold">{likeCount.toLocaleString("fr-FR")}</span></button>
-                {!isHost && !isModerator && <button type="button" onClick={() => void handleRequestToJoin()} disabled={guestRequestLoading || guestRequestSent} aria-label="Demander à rejoindre le live" className="flex flex-col items-center gap-1 text-white disabled:opacity-60"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45"><UserPlus size={21} /></span><span className="text-[10px] font-bold">{guestRequestLoading ? "Envoi…" : guestRequestSent ? "Envoyée" : "Rejoindre"}</span></button>}
-                <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex flex-col items-center gap-1 text-white"><span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45"><Share2 size={20} /></span><span className="text-[10px] font-bold">Partager</span></button>
-              </aside>
-            </>
-          )}
+          </div>}
         </>
       )}
       {isEndLiveConfirmOpen && isHost && (
