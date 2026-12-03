@@ -48,9 +48,12 @@ function toHex(bytes: ArrayBuffer): string {
 }
 
 async function hmacSha256(key: ArrayBuffer | Uint8Array, value: string): Promise<ArrayBuffer> {
+  const keyBytes = new Uint8Array(key);
+  const rawKey = new ArrayBuffer(keyBytes.byteLength);
+  new Uint8Array(rawKey).set(keyBytes);
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
-    key instanceof Uint8Array ? key : new Uint8Array(key),
+    rawKey,
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
