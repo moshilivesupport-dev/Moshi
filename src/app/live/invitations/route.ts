@@ -69,6 +69,37 @@ export async function POST(request: Request) {
       );
     }
 
+    const { data: inviteeSettings, error: inviteeSettingsError } = await access.admin
+      .from("user_settings")
+      .select("settings")
+      .eq("user_id", inviteeId)
+      .maybeSingle();
+
+    if (inviteeSettingsError) {
+      console.error("Vérification des préférences d'invitation :", inviteeSettingsError);
+      return NextResponse.json({ error: "Impossible de vérifier les préférences de confidentialité." }, { status: 500 });
+    }
+
+    const invitePermission = inviteeSettings?.settings?.liveInvitePermission || "everyone";
+    if (invitePermission === "nobody") {
+      return NextResponse.json({ error: "Cet utilisateur n’accepte pas les invitations à rejoindre un live." }, { status: 403 });
+    }
+    if (invitePermission === "followers") {
+      const { data: followsHost, error: followError } = await access.admin
+        .from("follows")
+        .select("follower_id")
+        .eq("follower_id", inviteeId)
+        .eq("following_id", access.live.host_id)
+        .maybeSingle();
+      if (followError) {
+        console.error("Vérification abonnement invitation :", followError);
+        return NextResponse.json({ error: "Impossible de vérifier les abonnements." }, { status: 500 });
+      }
+      if (!followsHost) {
+        return NextResponse.json({ error: "Seuls les abonnés de cet hôte peuvent recevoir ses invitations." }, { status: 403 });
+      }
+    }
+
     const { data: target, error: targetError } = await access.admin
       .from("profiles")
       .select("id")
