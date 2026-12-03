@@ -30,80 +30,25 @@ export default function GiftAnimation({
       {gift && (
         <motion.div
           key={gift.id || `${gift.name}-${gift.senderName}`}
-          initial={{ opacity: 0, scale: 0.5, y: 80 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.7, y: -60 }}
-          transition={{ type: "spring", stiffness: 150, damping: 14 }}
-          className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center"
+          initial={{ opacity: 0, x: -24, y: 12, scale: 0.94 }}
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          exit={{ opacity: 0, x: -18, y: -8, scale: 0.96 }}
+          transition={{ type: "spring", stiffness: 180, damping: 18 }}
+          className="pointer-events-none fixed bottom-[calc(76px+30dvh)] left-3 z-[90] flex max-w-[min(78vw,300px)] items-center gap-3 rounded-2xl border border-white/15 bg-black/55 px-3 py-2.5 text-white backdrop-blur-xl"
         >
-          <div className="relative flex flex-col items-center">
-            <motion.div
-              animate={{ rotate: [0, -8, 8, -5, 5, 0], scale: [1, 1.12, 1] }}
-              transition={{ duration: 1.2, repeat: 2 }}
-              className="absolute h-64 w-64 rounded-full bg-purple-500/20 blur-3xl"
-            />
-
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 12, repeat: Infinity, ease: "linear" }}
-              className="absolute h-56 w-56 rounded-full border border-dashed border-pink-300/40"
-            />
-
-            <motion.div
-              animate={{ scale: [0.9, 1.12, 0.95, 1] }}
-              transition={{ duration: 1.5, repeat: 2 }}
-              className="relative flex h-40 w-40 items-center justify-center rounded-full border border-white/30 bg-gradient-to-br from-pink-500/30 via-purple-600/50 to-indigo-500/30 shadow-[0_0_70px_rgba(168,85,247,0.65)] backdrop-blur-xl"
-            >
-              <span className="text-8xl drop-shadow-[0_8px_20px_rgba(0,0,0,0.5)]">
-                {gift.icon}
-              </span>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.25 }}
-              className="mt-5 rounded-2xl border border-white/20 bg-black/75 px-6 py-4 text-center shadow-2xl backdrop-blur-xl"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.25em] text-pink-300">
-                Cadeau Moshi
-              </p>
-
-              <h2 className="mt-1 text-2xl font-black text-white">
-                {gift.name}
-              </h2>
-
-              {(gift.quantity ?? 1) > 1 && (
-                <p className="mt-1 text-lg font-black text-yellow-300">
-                  × {gift.quantity}
-                </p>
-              )}
-
-              <p className="mt-2 text-sm text-white/80">
-                Envoyé par{" "}
-                <span className="font-bold text-pink-300">
-                  {gift.senderName}
-                </span>
-              </p>
-            </motion.div>
-
-            {Array.from({ length: 12 }).map((_, index) => (
-              <motion.span
-                key={index}
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{
-                  opacity: [0, 1, 0],
-                  scale: [0.5, 1.5, 0.3],
-                  x: Math.cos((index * Math.PI) / 6) * 150,
-                  y: Math.sin((index * Math.PI) / 6) * 150,
-                }}
-                transition={{ duration: 1.8, delay: 0.2, repeat: 1 }}
-                className="absolute text-xl"
-              >
-                {["✨", "💜", "⭐", "💖"][index % 4]}
-              </motion.span>
-            ))}
+          <motion.div
+            animate={{ rotate: [0, -8, 8, 0], scale: [1, 1.12, 1] }}
+            transition={{ duration: 1.1, repeat: 2 }}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-pink-500 text-2xl"
+          >
+            {gift.icon}
+          </motion.div>
+          <div className="min-w-0">
+            <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-pink-200">Cadeau Moshi</p>
+            <p className="truncate text-xs font-extrabold">{gift.senderName} a envoyé {gift.name}</p>
+            {(gift.quantity ?? 1) > 1 && <p className="text-[10px] font-bold text-amber-200">× {gift.quantity}</p>}
           </div>
+          <span className="shrink-0 text-sm">✨</span>
         </motion.div>
       )}
     </AnimatePresence>
