@@ -216,8 +216,25 @@ export default function LiveRoomPage() {
 
       if (donorsError) throw donorsError;
 
+      const { data: donorSettings, error: settingsError } = await supabase
+        .from("user_settings")
+        .select("user_id,settings")
+        .in("user_id", topIds);
+      if (settingsError) throw settingsError;
+
+      const hiddenDonorIds = new Set(
+        (donorSettings || [])
+          .filter((row) => row.settings?.showGiftActivity === false)
+          .map((row) => row.user_id)
+      );
+
       const donorMap = new Map(
-        (donors || []).map((donor) => [donor.id, donor])
+        (donors || []).map((donor) => [
+          donor.id,
+          hiddenDonorIds.has(donor.id)
+            ? { ...donor, username: "Anonyme", full_name: "Anonyme", avatar_url: null }
+            : donor,
+        ])
       );
 
       const orderedDonors = topIds
