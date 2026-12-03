@@ -224,8 +224,8 @@ export default function BottomNav() {
                 </div>
                 <span
                   className={cn(
-                    "whitespace-nowrap text-[10px] font-semibold leading-none transition-colors",
-                    isActive ? "text-[#9D7BEA]" : pathname === "/" ? "text-white/85" : "text-gray-600"
+                    "whitespace-nowrap text-[11px] font-semibold leading-none transition-colors",
+                    isActive ? (pathname === "/" ? "text-white" : "text-[#9D7BEA]") : pathname === "/" ? "text-white/60" : "text-gray-600"
                   )}
                 >
                   {t(link.label)}
