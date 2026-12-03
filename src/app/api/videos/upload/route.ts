@@ -378,7 +378,8 @@ async function saveVideo(
   duration: number,
   visibility: "public" | "followers" | "private",
   allowComments: boolean,
-  allowShare: boolean
+  allowShare: boolean,
+  soundId: string | null
 ): Promise<string> {
   const { admin } = getServices();
 
@@ -395,6 +396,7 @@ async function saveVideo(
       visibility,
       allow_comments: allowComments,
       allow_share: allowShare,
+      sound_id: soundId,
       is_public: visibility !== "private",
     })
     .select("id")
@@ -629,6 +631,12 @@ export async function POST(request: NextRequest) {
         : "public";
       const allowComments = body.allowComments !== false;
       const allowShare = body.allowShare !== false;
+      const soundId = body.soundId == null || body.soundId === ""
+        ? null
+        : String(body.soundId);
+      if (soundId && !validUuid(soundId)) {
+        return jsonError("Son sélectionné invalide.");
+      }
 
       if (!validUuid(sessionId)) {
         return jsonError("Session invalide.");
@@ -765,7 +773,8 @@ export async function POST(request: NextRequest) {
           duration,
           visibility,
           allowComments,
-          allowShare
+          allowShare,
+          soundId
         );
       } catch (saveError) {
         await markSession(session.id, user.id, "aborted");
