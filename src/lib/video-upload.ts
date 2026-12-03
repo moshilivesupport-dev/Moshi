@@ -57,7 +57,7 @@ async function readResponse(response: Response): Promise<ApiResponse> {
 
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error("Ta session a expiré, reconnecte-toi.");
+      throw new Error(`Session expirée, reconnecte-toi (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
     }
     if (response.status === 413) {
       throw new Error("Vidéo trop lourde (max 500 Mo).");
@@ -66,7 +66,7 @@ async function readResponse(response: Response): Promise<ApiResponse> {
       console.error("Échec serveur de l'envoi vidéo :", { status: response.status, errorId: data?.errorId, reason: data?.reason });
       throw new Error(`Service d'envoi indisponible (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
     }
-    throw new Error(data?.error || `Erreur serveur (${response.status}).`);
+    throw new Error(`${data?.error || `Erreur serveur (${response.status})`} (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
   }
 
   return data;
@@ -100,8 +100,9 @@ async function uploadDirect(
         let data: ApiResponse = {};
         try { data = JSON.parse(xhr.responseText) as ApiResponse; } catch { /* réponse non JSON */ }
         if (xhr.status === 401) {
-          const authError = new Error("AUTH_RETRY_REQUIRED") as Error & { status?: number };
+          const authError = new Error("AUTH_RETRY_REQUIRED") as Error & { status?: number; errorId?: string };
           authError.status = 401;
+          authError.errorId = data.errorId;
           reject(authError);
           return;
         }
@@ -109,12 +110,6 @@ async function uploadDirect(
           console.error("Échec du transfert vidéo via Worker :", {
             status: xhr.status, errorId: data.errorId, reason: data.reason,
           });
-          if (xhr.status === 401) {
-            const authError = new Error("AUTH_RETRY_REQUIRED") as Error & { status?: number };
-            authError.status = 401;
-            reject(authError);
-            return;
-          }
           const message = xhr.status === 413
             ? "Vidéo trop lourde (max 500 Mo)."
             : xhr.status >= 500
@@ -140,7 +135,15 @@ async function uploadDirect(
     return await send(await getAuthHeaders());
   } catch (error) {
     if ((error as { status?: number })?.status !== 401) throw error;
-    return await send(await refreshAuthHeaders());
+    try {
+      return await send(await refreshAuthHeaders());
+    } catch (retryError) {
+      if ((retryError as { status?: number })?.status === 401) {
+        const reference = (retryError as { errorId?: string }).errorId || (error as { errorId?: string }).errorId || "non disponible";
+        throw new Error(`Session expirée, reconnecte-toi (réf. ${reference}).`);
+      }
+      throw retryError;
+    }
   }
 }
 async function createThumbnailDataUrl(file: File): Promise<string | null> {
@@ -424,7 +427,7 @@ export async function uploadVideoToR2({
           partResult = await uploadDirect(
             `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
             chunk,
-            (loaded, total) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90) + Math.round((loaded / total) * 0))),
+            (loaded) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90))),
             getAuthHeaders,
             refreshAuthHeaders,
             signal
