@@ -70,7 +70,8 @@ async function uploadPart(
   url: string,
   chunk: Blob,
   onProgress: (loaded: number, total: number) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  reportFailure?: (details: { httpStatus: number; providerCode: string; providerMessage: string; storageResponse: string }) => Promise<string | undefined>
 ): Promise<ApiResponse> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
@@ -85,15 +86,24 @@ async function uploadPart(
     xhr.upload.onprogress = (event: ProgressEvent) => {
       if (event.lengthComputable) onProgress(event.loaded, event.total);
     };
-    xhr.onload = () => {
+    xhr.onload = async () => {
       signal?.removeEventListener("abort", abort);
       if (xhr.status < 200 || xhr.status >= 300) {
         const providerMessage = xhr.responseText
           .match(new RegExp("<Message>([^<]+)</Message>", "i"))?.[1];
         const providerCode = xhr.responseText
           .match(new RegExp("<Code>([^<]+)</Code>", "i"))?.[1];
-        const detail = [providerCode, providerMessage].filter(Boolean).join(" — ");
-        const errorId = crypto.randomUUID().slice(0, 8);
+        let errorId = crypto.randomUUID().slice(0, 8);
+        try {
+          errorId = await reportFailure?.({
+            httpStatus: xhr.status,
+            providerCode: providerCode || "",
+            providerMessage: providerMessage || "",
+            storageResponse: xhr.responseText || "",
+          }) || errorId;
+        } catch (reportError) {
+          console.error("Impossible de transmettre le détail de l'erreur R2 au Worker :", reportError);
+        }
         console.error("Erreur directe Cloudflare R2 :", {
           errorId,
           status: xhr.status,
@@ -112,8 +122,19 @@ async function uploadPart(
       }
       resolve({ etag });
     };
-    xhr.onerror = () => {
+    xhr.onerror = async () => {
       signal?.removeEventListener("abort", abort);
+      try {
+        const errorId = await reportFailure?.({
+          httpStatus: xhr.status || 0,
+          providerCode: "NETWORK_OR_CORS_ERROR",
+          providerMessage: "XHR network or CORS failure",
+          storageResponse: xhr.responseText || "",
+        });
+        console.error("Erreur réseau/CORS pendant le PUT R2 :", { errorId: errorId || null, status: xhr.status });
+      } catch (reportError) {
+        console.error("Impossible de transmettre l'erreur réseau R2 au Worker :", reportError);
+      }
       reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
     };
     xhr.onabort = () => {
@@ -378,7 +399,16 @@ export async function uploadVideoToR2({
             signed.uploadUrl,
             chunk,
             (loaded) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90))),
-            signal
+            signal,
+            async (details) => {
+              const reportResponse = await fetch(API_URL, {
+                method: "POST",
+                headers: { ...headers, "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "reportPartError", sessionId, partNumber, ...details }),
+              });
+              const report = await reportResponse.json().catch(() => null) as ApiResponse | null;
+              return report?.errorId;
+            }
           );
           const recordedResponse = await fetch(API_URL, {
             method: "POST",
