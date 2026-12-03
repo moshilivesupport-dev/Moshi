@@ -259,7 +259,9 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
                 key={live.id}
                 className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white bg-white shadow-sm ring-1 ring-gray-100 transition-transform duration-200 active:scale-[0.99]"
               >
-                {live.profiles?.avatar_url ? (
+                {live.product?.image ? (
+                  <Image src={live.product.image} alt={live.product.title} fill unoptimized className="object-cover opacity-90 transition-transform duration-300 group-hover:scale-105" />
+                ) : live.profiles?.avatar_url ? (
                   <Image
                     src={live.profiles.avatar_url}
                     alt={hostName}
