@@ -322,9 +322,17 @@ function LiveVideoLayout({
   const participants = useParticipants();
   const { settings } = useMoshiSettings();
   const [isWifiNetwork, setIsWifiNetwork] = useState(false);
+  const [isWeakConnection, setIsWeakConnection] = useState(false);
   useEffect(() => {
-    const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
-    const updateNetwork = () => setIsWifiNetwork(connection?.type === "wifi");
+    const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string; effectiveType?: string; downlink?: number } }).connection;
+    const updateNetwork = () => {
+      setIsWifiNetwork(connection?.type === "wifi");
+      setIsWeakConnection(!!connection && (
+        connection.effectiveType === "slow-2g" ||
+        connection.effectiveType === "2g" ||
+        (typeof connection.downlink === "number" && connection.downlink < 1.5)
+      ));
+    };
     updateNetwork();
     connection?.addEventListener("change", updateNetwork);
     return () => connection?.removeEventListener("change", updateNetwork);
@@ -528,6 +536,11 @@ function LiveVideoLayout({
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
+      {canPublish && isWeakConnection && (
+        <div className="absolute left-3 right-3 top-3 z-[80] rounded-xl border border-amber-200/30 bg-amber-500/90 px-3 py-2 text-center text-[11px] font-semibold text-white shadow-lg">
+          Connexion faible : Moshi peut réduire la qualité pour éviter les coupures.
+        </div>
+      )}
       <style jsx global>{`
         @keyframes battleVs {
           0% { transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); opacity: 0; }
