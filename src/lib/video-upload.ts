@@ -77,9 +77,9 @@ async function uploadPart(
       signal?.removeEventListener("abort", abort);
       if (xhr.status < 200 || xhr.status >= 300) {
         const providerMessage = xhr.responseText
-          .match(/<Message>([^<]+)<\\/Message>/i)?.[1];
+          .match(/<Message>([^<]+)/i)?.[1];
         const providerCode = xhr.responseText
-          .match(/<Code>([^<]+)<\\/Code>/i)?.[1];
+          .match(/<Code>([^<]+)/i)?.[1];
         const detail = [providerCode, providerMessage].filter(Boolean).join(" — ");
         console.error("Erreur directe Cloudflare R2 :", {
           status: xhr.status,
