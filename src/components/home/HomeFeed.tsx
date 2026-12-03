@@ -507,12 +507,15 @@ export default function HomeFeed({
       if (mode === "community") {
         if (!communityCountry) communityVideos = [];
         else {
-          const { data: communityProfiles, error: cpError } = await supabase.from("profiles").select("id,country,city").eq("country", communityCountry);
+          const westAfrica = ["Togo","TG","Benin","BJ","Ghana","GH","Côte d’Ivoire","CI","Burkina Faso","BF","Niger","NE","Nigeria","NG","Senegal","SN","Mali","ML","Guinea","GN","Liberia","LR","Sierra Leone","SL","Gambia","GM"];
+          const countries = [...new Set([communityCountry, ...westAfrica])];
+          const { data: communityProfiles, error: cpError } = await supabase.from("profiles").select("id,country,city").in("country", countries);
           if (cpError) throw cpError;
-          const cityIds = (communityProfiles || []).filter(p => communityCity && p.city === communityCity).map(p => p.id);
-          const countryIds = (communityProfiles || []).map(p => p.id);
-          const prioritized = [...new Set([...cityIds, ...countryIds])];
-          communityVideos = communityVideos.filter(v => prioritized.includes(v.user_id));
+          const cityIds = new Set((communityProfiles || []).filter(p => communityCity && p.country === communityCountry && p.city === communityCity).map(p => p.id));
+          const countryIds = new Set((communityProfiles || []).filter(p => p.country === communityCountry).map(p => p.id));
+          const regionalIds = new Set((communityProfiles || []).map(p => p.id));
+          communityVideos = communityVideos.filter(v => regionalIds.has(v.user_id));
+          communityVideos.sort((a,b) => Number(cityIds.has(b.user_id))-Number(cityIds.has(a.user_id)) || Number(countryIds.has(b.user_id))-Number(countryIds.has(a.user_id)) || new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
         }
       }
 
