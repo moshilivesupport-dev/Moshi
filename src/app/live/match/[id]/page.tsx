@@ -17,7 +17,6 @@ import { Track } from "livekit-client";
 import {
   X,
   Eye,
-  Gift,
   Trophy,
   Crown,
   VideoOff,
