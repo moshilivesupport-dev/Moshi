@@ -319,14 +319,14 @@ export default function CreateMenu({
                 )}
 
                 <div className="grid grid-cols-2 gap-2">
-                  <div aria-disabled="true" className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 opacity-55">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-200 text-gray-500"><CalendarClock size={18} /></div>
-                    <div className="text-center"><p className="text-xs font-bold text-gray-600">Planifier un live</p><p className="mt-0.5 text-[10px] font-semibold text-gray-400">Bientôt</p></div>
-                  </div>
-                  <div aria-disabled="true" className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 opacity-55">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-200 text-gray-500"><Swords size={18} /></div>
-                    <div className="text-center"><p className="text-xs font-bold text-gray-600">Match</p><p className="mt-0.5 text-[10px] font-semibold text-gray-400">Bientôt</p></div>
-                  </div>
+                  <button type="button" onClick={() => handleAction("/live/schedule")} className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-purple-100 bg-purple-50 p-4 text-center active:scale-95 transition">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white"><CalendarClock size={18} /></div>
+                    <div><p className="text-xs font-bold text-moshi-text">Planifier un live</p><p className="mt-0.5 text-[10px] font-semibold text-gray-500">Choisir une date</p></div>
+                  </button>
+                  <button type="button" onClick={() => handleAction("/live/match/new")} className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-center active:scale-95 transition">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-violet-500 text-white"><Swords size={18} /></div>
+                    <div><p className="text-xs font-bold text-moshi-text">Match</p><p className="mt-0.5 text-[10px] font-semibold text-gray-500">Défier un créateur</p></div>
+                  </button>
                 </div>
 
                 {/* LIGNE 4 : Administration */}
