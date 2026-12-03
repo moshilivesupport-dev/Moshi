@@ -4,18 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, Search, Sparkles } from "lucide-react";
 import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
-import MoshiLiveFeed from "@/components/home/MoshiLiveFeed";
+import HomeFeed from "@/components/home/HomeFeed";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
 type HomeTab = "Pour toi" | "Abonnements";
 
-const categories = ["Tout", "Musique", "Discussion", "Mode", "Beauté", "Cuisine", "Jeux", "Sport"];
-
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<HomeTab>("Pour toi");
-  const [activeCategory, setActiveCategory] = useState("Tout");
-  const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null);
+   const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null);
   const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
@@ -101,13 +98,10 @@ export default function HomePage() {
             </button>
           ))}
         </div>
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {categories.map(category => <button key={category} type="button" onClick={() => setActiveCategory(category)} className={cn("shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition", activeCategory === category ? "moshi-gradient text-white shadow-sm" : "bg-gray-100 text-gray-600")}>{category}</button>)}
-        </div>
       </MoshiAppHeader>
 
       <section className="mx-auto max-w-2xl">
-        <MoshiLiveFeed mode={activeTab === "Pour toi" ? "all" : "following"} categoryFilter={activeCategory} />
+        <HomeFeed mode={activeTab === "Pour toi" ? "forYou" : "following"} />
       </section>
       <div className="pointer-events-none fixed bottom-[106px] right-4 z-30 hidden sm:block">
         <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-2 text-[10px] font-semibold text-gray-400 shadow-sm"><Sparkles className="h-3 w-3 text-purple-400" /> MOSHI LIVE</div>
