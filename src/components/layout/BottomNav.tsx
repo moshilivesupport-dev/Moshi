@@ -26,7 +26,7 @@ const links = [
   { href: "/profile/me", label: "Profil", icon: User },
 ];
 
-const hiddenRoutes = ["/admin", "/seller", "/auth", "/live"];
+const hiddenRoutes = ["/admin", "/seller", "/auth", "/live", "/create", "/create/record", "/live/schedule", "/schedule-live"];
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -150,10 +150,15 @@ export default function BottomNav() {
 
   return (
     <>
-      <div className="fixed bottom-4 left-4 right-4 z-50 pb-safe">
+      <div className="fixed inset-x-4 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]">
         <nav
           aria-label={t("Navigation principale")}
-          className="mx-auto flex h-[68px] max-w-lg items-center justify-around rounded-[26px] border border-white/70 bg-white/95 px-1.5 shadow-lg backdrop-blur-xl"
+          className={cn(
+            "mx-auto flex h-[68px] max-w-lg items-center justify-around rounded-[26px] border px-2 backdrop-blur-xl",
+            pathname === "/"
+              ? "border-white/15 bg-black/75 shadow-none"
+              : "border-white/70 bg-white/95 shadow-lg"
+          )}
         >
           {links.map((link) => {
             const Icon = link.icon;
@@ -173,19 +178,19 @@ export default function BottomNav() {
                   }}
                   aria-label={isCreateMenuOpen ? t("Fermer le menu de création") : t(link.label)}
                   aria-expanded={isCreateMenuOpen}
-                  className="relative flex h-full w-[58px] shrink-0 items-center justify-center"
+                  className="relative flex h-full w-[56px] shrink-0 items-center justify-center"
                 >
                   <motion.span
                     whileTap={{ scale: 0.92 }}
-                    className="relative flex h-[38px] w-[54px] items-center justify-center"
+                    className="relative flex h-[40px] w-[56px] items-center justify-center"
                   >
-                    <span aria-hidden="true" className="absolute inset-0 translate-x-[-3px] rounded-[14px] bg-[#FF4D91]" />
-                    <span aria-hidden="true" className="absolute inset-0 translate-x-[3px] rounded-[14px] bg-[#54B9FF]" />
-                    <span className="relative z-10 flex h-[38px] w-[54px] items-center justify-center rounded-[14px] moshi-gradient">
+                    <span aria-hidden="true" className="absolute inset-0 translate-x-[-4px] rounded-[14px] bg-[#FF4D91]" />
+                    <span aria-hidden="true" className="absolute inset-0 translate-x-[4px] rounded-[14px] bg-[#54B9FF]" />
+                    <span className="relative z-10 flex h-[40px] w-[56px] items-center justify-center rounded-[14px] moshi-gradient">
                       {isCreateMenuOpen ? (
-                        <X className="h-7 w-7 text-white" strokeWidth={3} />
+                        <X className="h-[22px] w-[22px] text-white" strokeWidth={3.2} />
                       ) : (
-                        <Plus className="h-7 w-7 text-white" strokeWidth={3} />
+                        <Plus className="h-[22px] w-[22px] text-white" strokeWidth={3.2} />
                       )}
                     </span>
                   </motion.span>
@@ -212,7 +217,7 @@ export default function BottomNav() {
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? "text-[#9D7BEA]" : "text-gray-600"
+                      isActive ? "text-[#9D7BEA]" : pathname === "/" ? "text-white/85" : "text-gray-600"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
@@ -225,7 +230,7 @@ export default function BottomNav() {
                 <span
                   className={cn(
                     "whitespace-nowrap text-[10px] font-semibold leading-none transition-colors",
-                    isActive ? "text-[#9D7BEA]" : "text-gray-600"
+                    isActive ? "text-[#9D7BEA]" : pathname === "/" ? "text-white/85" : "text-gray-600"
                   )}
                 >
                   {t(link.label)}
