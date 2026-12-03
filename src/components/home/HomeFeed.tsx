@@ -975,6 +975,13 @@ export default function HomeFeed({
 
         if (error) throw error;
       }
+      if (!wasLiked) {
+        const likedItem = items.find(item => item.id === videoId);
+        if (likedItem?.promotion_id) {
+          const response = await fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: likedItem.promotion_id, eventType: "like" }) });
+          if (!response.ok) console.warn("J’aime sponsorisé non comptabilisé.");
+        }
+      }
     } catch (error) {
       console.error("Erreur J'aime :", error);
 
@@ -1252,7 +1259,7 @@ export default function HomeFeed({
 
               <button
                 type="button"
-                onClick={() => setActiveShareVideoId(item.id)}
+                onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }}
                 onPointerDown={(event) => event.stopPropagation()}
                 className="flex flex-col items-center gap-1"
                 aria-label="Partager cette vidéo"
