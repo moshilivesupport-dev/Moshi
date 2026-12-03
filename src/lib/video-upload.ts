@@ -46,6 +46,9 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("Session expirée, reconnecte-toi.");
+    }
     const reference = data?.errorId ? ` (réf. ${data.errorId})` : "";
     throw new Error(
       `${data?.error || `Erreur serveur (${response.status}).`}${reference}`
@@ -127,7 +130,7 @@ export async function uploadVideoToR2({
   soundId = null,
 }: UploadOptions): Promise<string> {
   if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
-    throw new Error("La vidéo doit faire au maximum 500 Mo.");
+    throw new Error("Vidéo trop lourde (max 500 Mo).");
   }
 
   if (
@@ -146,7 +149,7 @@ export async function uploadVideoToR2({
   ];
 
   if (!allowedTypes.includes(file.type)) {
-    throw new Error("Format vidéo non accepté.");
+    throw new Error("Format non pris en charge.");
   }
 
   const {
@@ -335,6 +338,10 @@ export async function uploadVideoToR2({
       }
     }
 
+    if (error instanceof TypeError) {
+      console.error("Connexion réseau interrompue pendant l'upload :", error);
+      throw new Error("Connexion interrompue, réessayer.");
+    }
     throw error;
   }
 }
