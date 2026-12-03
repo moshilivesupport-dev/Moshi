@@ -53,6 +53,9 @@ type TokenResponse = {
 type MatchLayout = {
   active: boolean;
   opponentId: string | null;
+  status: string | null;
+  teamAScore: number;
+  teamBScore: number;
 };
 
 export default function LiveKitRoomComponent({
@@ -68,6 +71,9 @@ export default function LiveKitRoomComponent({
   const [matchLayout, setMatchLayout] = useState<MatchLayout>({
     active: false,
     opponentId: null,
+    status: null,
+    teamAScore: 0,
+    teamBScore: 0,
   });
 
   const liveId = roomName.replace(/^live-/, "");
@@ -80,22 +86,30 @@ export default function LiveKitRoomComponent({
 
     const supabase = createClient();
     let cancelled = false;
+    let resultTimer: ReturnType<typeof setTimeout> | undefined;
 
     const applyMatch = (row: any) => {
       if (cancelled || !row) return;
+      if (resultTimer) clearTimeout(resultTimer);
+      const isBattleVisible = (row.match_status === "active" || row.match_status === "finished") && !!row.opponent_id;
       setMatchLayout({
-        active: row.match_status === "active" && !!row.opponent_id,
-        opponentId:
-          row.match_status === "active" && typeof row.opponent_id === "string"
-            ? row.opponent_id
-            : null,
+        active: isBattleVisible,
+        opponentId: isBattleVisible && typeof row.opponent_id === "string" ? row.opponent_id : null,
+        status: row.match_status || null,
+        teamAScore: Number(row.team_a_score || 0),
+        teamBScore: Number(row.team_b_score || 0),
       });
+      if (row.match_status === "finished" && isBattleVisible) {
+        resultTimer = setTimeout(() => {
+          if (!cancelled) setMatchLayout((current) => ({ ...current, active: false }));
+        }, 8000);
+      }
     };
 
     const loadMatch = async () => {
       const { data, error: queryError } = await supabase
         .from("lives")
-        .select("match_status, opponent_id")
+        .select("match_status, opponent_id, team_a_score, team_b_score")
         .eq("id", liveId)
         .maybeSingle();
 
@@ -124,6 +138,7 @@ export default function LiveKitRoomComponent({
 
     return () => {
       cancelled = true;
+      if (resultTimer) clearTimeout(resultTimer);
       void supabase.removeChannel(channel);
     };
   }, [liveId]);
@@ -462,6 +477,11 @@ function LiveVideoLayout({
           65% { transform: translate(-50%, -50%) scale(0.92) rotate(4deg); opacity: 1; }
           100% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
         }
+        @keyframes battleConfetti {
+          0% { transform: translateY(12px) rotate(0) scale(.5); opacity: 0; }
+          25% { opacity: 1; }
+          100% { transform: translateY(-34px) rotate(160deg) scale(1.2); opacity: 0; }
+        }
       `}</style>
       {matchLayout.active ? (
         <>
@@ -504,7 +524,7 @@ function LiveVideoLayout({
           ) : (
             <>
               {/* Battle à deux : deux flux côte à côte, au-dessus de la zone de chat. */}
-              <div className="absolute left-0 right-0 top-[116px] z-[8] h-[min(38dvh,390px)] min-h-[220px] overflow-hidden border-y border-white/10 bg-black">
+              <div className="absolute left-0 right-0 top-[226px] z-[8] h-[min(30dvh,320px)] min-h-[185px] overflow-hidden border-y border-white/10 bg-black">
                 <div className="absolute inset-0 grid grid-cols-2 grid-rows-1">
                   {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
                   {renderVideo(
@@ -521,6 +541,17 @@ function LiveVideoLayout({
                 <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-gradient-to-br from-violet-600 to-pink-500 px-3 py-1.5 text-xs font-black text-white shadow-[0_0_24px_rgba(217,70,239,0.45)] animate-[battleVs_650ms_ease-out]">
                   VS
                 </div>
+                {matchLayout.status === "finished" && (
+                  <>
+                    <div className={`pointer-events-none absolute bottom-14 left-2 z-30 rounded-full px-2.5 py-1 text-[10px] font-black ${matchLayout.teamAScore === matchLayout.teamBScore ? "bg-zinc-700/90 text-white" : matchLayout.teamAScore > matchLayout.teamBScore ? "bg-amber-300 text-zinc-950" : "bg-zinc-700/90 text-white"}`}>
+                      {matchLayout.teamAScore === matchLayout.teamBScore ? "ÉGALITÉ" : matchLayout.teamAScore > matchLayout.teamBScore ? "👑 GAGNÉ" : "PERDU"}
+                    </div>
+                    <div className={`pointer-events-none absolute bottom-14 right-2 z-30 rounded-full px-2.5 py-1 text-[10px] font-black ${matchLayout.teamAScore === matchLayout.teamBScore ? "bg-zinc-700/90 text-white" : matchLayout.teamBScore > matchLayout.teamAScore ? "bg-amber-300 text-zinc-950" : "bg-zinc-700/90 text-white"}`}>
+                      {matchLayout.teamAScore === matchLayout.teamBScore ? "ÉGALITÉ" : matchLayout.teamBScore > matchLayout.teamAScore ? "👑 GAGNÉ" : "PERDU"}
+                    </div>
+                    {matchLayout.teamAScore !== matchLayout.teamBScore && Array.from({length:10}).map((_,index)=><span key={index} className="pointer-events-none absolute z-30 animate-[battleConfetti_2s_ease-out_infinite] text-sm" style={{left:matchLayout.teamAScore>matchLayout.teamBScore?`${8+(index*7)%34}%`:`${58+(index*7)%34}%`,top:`${8+(index*11)%55}%`,animationDelay:`${index*90}ms`}}>✦</span>)}
+                  </>
+                )}
                 {!opponentParticipant && (
                   <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-1/2 items-center justify-center bg-zinc-900/70">
                     <div className="flex flex-col items-center gap-2 text-white/75">
@@ -532,7 +563,7 @@ function LiveVideoLayout({
               </div>
             </>
           )}
-          {!opponentParticipant && (
+          {fourWayMatch && !opponentParticipant && (
             <div className="absolute left-1/2 top-[72%] z-20 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1 text-[10px] text-white/80 md:left-[75%] md:top-1/2">
               Connexion de l’adversaire…
             </div>
