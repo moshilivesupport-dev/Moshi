@@ -1347,7 +1347,7 @@ export default function HomeFeed({
                   className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full"
                 >
                   <Heart
-                    size={20}
+                    size={27}
                     className={
                       isLiked
                         ? "fill-[#FF8FB1] text-[#FF8FB1]"
@@ -1369,7 +1369,7 @@ export default function HomeFeed({
                 aria-label="Voir les commentaires"
               >
                 <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
-                  <MessageCircle size={20} className="text-white" />
+                  <MessageCircle size={26} className="text-white" />
                 </div>
 
                 <span className="text-[11px] font-semibold text-white">
@@ -1412,7 +1412,7 @@ export default function HomeFeed({
               >
                 <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
                   <Bookmark
-                    size={19}
+                    size={25}
                     className={
                       saved[item.id]
                         ? "fill-white text-white"
