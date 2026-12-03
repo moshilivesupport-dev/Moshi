@@ -772,11 +772,16 @@ export default function LiveMatchPage() {
               const score = index === 0 ? scoreA : index === 1 ? scoreB : null;
               const rank = index === 0 ? (scoreA >= scoreB ? 1 : 2) : index === 1 ? (scoreB > scoreA ? 1 : 2) : index + 1;
               const booster = side ? activeBoosters[side] : undefined;
+              const isTie = scoreA === scoreB;
+              const isLoser = live.match_status === "finished" && !isTie && (index === 0 && scoreA < scoreB || index === 1 && scoreB < scoreA);
+              const isWinner = live.match_status === "finished" && !isTie && (index === 0 && scoreA > scoreB || index === 1 && scoreB > scoreA);
               const accent = index === 0 ? "border-fuchsia-400" : index === 1 ? "border-sky-400" : index === 2 ? "border-violet-400" : "border-amber-400";
               return (
-                <section key={index} className={`relative min-h-0 min-w-0 overflow-hidden bg-zinc-950 ${previewPlayerCount===3&&index===0?"col-span-2":""} ${booster==="glove"?(side==="a"?"ring-2 ring-inset ring-fuchsia-400":"ring-2 ring-inset ring-sky-400"):""}`}>
+                <section key={index} className={`relative min-h-0 min-w-0 overflow-hidden bg-zinc-950 ${previewPlayerCount===3&&index===0?"col-span-2":""} ${booster==="glove"?(side==="a"?"ring-2 ring-inset ring-fuchsia-400":"ring-2 ring-inset ring-sky-400"):""} ${isLoser?"grayscale-[.85]":""}`}>
                   {index === 0 ? <MatchVideo liveId={id} label={hostName} /> : index === 1 && opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : index === 1 ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900"><Loader2 className="mb-1 h-5 w-5 animate-spin text-white/60"/><span className="text-[9px] text-white/55">{opponentWasConnected?"Connexion perdue…":"En attente…"}</span></div> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 to-black"><Users className="mb-2 h-6 w-6 text-white/25"/><span className="text-[10px] font-bold text-white/55">À connecter</span><span className="mt-1 text-[8px] text-white/30">Flux non disponible</span></div>}
                   <div className={`absolute left-2 top-2 z-20 rounded-full border bg-black/65 px-2 py-1 text-[9px] font-black text-white ${accent}`}>{rank===1?"👑 ":""}{rank}{rank===1?"er":"e"}</div>
+                  {live.match_status === "finished" && index < 2 && <div className={`absolute left-2 top-10 z-20 rounded-full px-2 py-1 text-[8px] font-black ${isTie?"bg-zinc-600 text-white":isWinner?"bg-amber-300 text-zinc-950":"bg-zinc-700 text-white"}`}>{isTie?"ÉGALITÉ":isWinner?"🥇 GAGNÉ":index===0?"🥈 PERDU":"🥈 PERDU"}</div>}
+                  {isWinner && Array.from({length:10}).map((_,i)=><span key={`confetti-${i}`} className="pointer-events-none absolute z-20 animate-[matchConfetti_2s_ease-out_infinite] text-xs" style={{left:`${(i*17)%90}%`,top:`${(i*23)%65}%`,animationDelay:`${i*80}ms`}}>✦</span>)}
                   {booster && <BoosterIndicator booster={booster} fading={!!boosterFading[side || "a"]} />}
                   <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-2 pb-2 pt-7">
                     <p className="truncate text-[10px] font-extrabold text-white">{name}</p>
@@ -796,7 +801,7 @@ export default function LiveMatchPage() {
             {boosterIcons[boosterAnnouncement.booster]} {boosterAnnouncement.target==="a"?hostName:opponentName} a activé {boosterLabels[boosterAnnouncement.booster]} !
           </div>
         )}
-        {live.match_status === "finished" && scoreA !== scoreB && <div className={`pointer-events-none absolute inset-y-0 ${scoreA>scoreB?"left-0":"right-0"} w-1/2 overflow-hidden`}>{Array.from({length:18}).map((_,i)=><span key={i} className="absolute animate-[matchConfetti_2s_ease-out_infinite] text-sm" style={{left:`${(i*17)%94}%`,top:`${(i*29)%88}%`,animationDelay:`${i*65}ms`}}>✦</span>)}</div>}
+        {previewPlayerCount === 2 && live.match_status === "finished" && scoreA !== scoreB && <div className={`pointer-events-none absolute inset-y-0 ${scoreA>scoreB?"left-0":"right-0"} w-1/2 overflow-hidden`}>{Array.from({length:18}).map((_,i)=><span key={i} className="absolute animate-[matchConfetti_2s_ease-out_infinite] text-sm" style={{left:`${(i*17)%94}%`,top:`${(i*29)%88}%`,animationDelay:`${i*65}ms`}}>✦</span>)}</div>}
       </div>
       <div className="absolute left-2 right-2 top-[calc(166px+min(36dvh,370px)+4px)] z-10 rounded-xl border border-white/10 bg-black/45 backdrop-blur-xl">
         <div className="flex justify-end px-2 pt-1.5">
