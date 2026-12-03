@@ -271,8 +271,19 @@ export async function uploadVideoToR2({
     throw new Error("Session expirée. Reconnecte-toi.");
   }
 
-  const headers = {
-    Authorization: `Bearer ${session.access_token}`,
+  // Récupérer le jeton courant avant chaque appel API. Sur iPhone, Safari
+  // peut suspendre le rafraîchissement automatique pendant un transfert long.
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
+    const { data: { session: currentSession }, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError || !currentSession?.access_token) {
+      throw new Error("Session expirée. Reconnecte-toi.");
+    }
+
+    return {
+      Authorization: `Bearer ${currentSession.access_token}`,
+    };
   };
 
   let sessionId: string | null = null;
@@ -290,7 +301,7 @@ export async function uploadVideoToR2({
       if (savedSessionId) {
         const resumeResponse = await fetch(API_URL, {
           method: "POST",
-          headers: { ...headers, "Content-Type": "application/json" },
+          headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
           signal,
           body: JSON.stringify({ action: "resume", sessionId: savedSessionId, fileName: file.name, fileSize: file.size, mimeType: file.type }),
         });
@@ -314,7 +325,7 @@ export async function uploadVideoToR2({
     if (!resumed) {
       const createResponse = await fetch(API_URL, {
         method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
+        headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
         signal,
         body: JSON.stringify({ action: "create", fileName: file.name, fileSize: file.size, mimeType: file.type, durationSeconds }),
       });
@@ -382,7 +393,7 @@ export async function uploadVideoToR2({
           const signResponse = await fetch(API_URL, {
             method: "POST",
             headers: {
-              ...headers,
+              ...(await getAuthHeaders()),
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
@@ -403,7 +414,7 @@ export async function uploadVideoToR2({
             async (details) => {
               const reportResponse = await fetch(API_URL, {
                 method: "POST",
-                headers: { ...headers, "Content-Type": "application/json" },
+                headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "reportPartError", sessionId, partNumber, ...details }),
               });
               const report = await reportResponse.json().catch(() => null) as ApiResponse | null;
@@ -412,7 +423,7 @@ export async function uploadVideoToR2({
           );
           const recordedResponse = await fetch(API_URL, {
             method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
+            headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
             body: JSON.stringify({ action: "recordPart", sessionId, partNumber, etag: partResult.etag }),
           });
           await readResponse(recordedResponse);
@@ -447,7 +458,7 @@ export async function uploadVideoToR2({
     const completeResponse = await fetch(API_URL, {
       method: "POST",
       headers: {
-        ...headers,
+        ...(await getAuthHeaders()),
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -480,7 +491,7 @@ export async function uploadVideoToR2({
     // Seule une annulation explicite supprime la session et le multipart.
     if (sessionId && error instanceof DOMException && error.name === "AbortError" && !finalizationStarted) {
       try {
-        const cleanupResponse = await fetch(`${API_URL}?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE", headers });
+        const cleanupResponse = await fetch(`${API_URL}?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE", headers: await getAuthHeaders() });
         if (!cleanupResponse.ok) console.error("Échec de nettoyage de session après annulation :", cleanupResponse.status);
         localStorage.removeItem(resumeKey);
       } catch (cleanupError) {
