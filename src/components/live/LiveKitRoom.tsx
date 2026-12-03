@@ -204,18 +204,21 @@ export default function LiveKitRoomComponent({
 
   if (loading) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-black text-white">
-        <Loader2 className="h-9 w-9 animate-spin" />
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-white">
+        <div className="flex items-center gap-2 rounded-full bg-black/40 px-3 py-2 text-[11px] text-white/85 backdrop-blur-md">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>Connexion en cours…</span>
+        </div>
       </div>
     );
   }
 
   if (error || !tokenData) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-black p-6 text-center text-white">
-        <div>
-          <VideoOff className="mx-auto mb-3 h-10 w-10" />
-          <p>{error || "Impossible de rejoindre le live."}</p>
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-5 text-center text-white">
+        <div className="rounded-full bg-black/35 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
+          <VideoOff className="mr-2 inline h-4 w-4 align-[-3px] text-white/70" />
+          <span>Ce live n'est pas disponible.</span>
         </div>
       </div>
     );
