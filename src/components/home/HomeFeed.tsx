@@ -1192,6 +1192,9 @@ export default function HomeFeed({
             Se connecter
           </Link>
         )}
+        {mode === "community" && (
+          <Link href="/search" className="moshi-gradient mt-5 rounded-full px-6 py-3 text-sm font-bold text-white">Découvrir</Link>
+        )}
       </div>
     );
   }
