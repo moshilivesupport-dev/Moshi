@@ -45,11 +45,11 @@ async function readResponse(response: Response): Promise<ApiResponse> {
     data = (await response.json()) as ApiResponse;
   } catch (parseError) {
     console.error("Réponse JSON d'upload illisible :", parseError);
-    throw new Error(
-      response.ok
-        ? "Réponse du service d'envoi invalide."
-        : `Le service d'envoi a répondu avec une erreur (${response.status}).`
-    );
+    if (!response.ok && response.status >= 500) {
+      console.error("Réponse serveur d'upload illisible :", { status: response.status, error: parseError });
+      throw new Error("L'envoi est momentanément indisponible, réessaie plus tard");
+    }
+    throw new Error(response.ok ? "Réponse du service d'envoi invalide." : "L'envoi est momentanément indisponible, réessaie plus tard");
   }
 
   if (!response.ok) {
@@ -113,7 +113,7 @@ async function uploadPart(
     };
     xhr.onerror = () => {
       signal?.removeEventListener("abort", abort);
-      reject(new Error("Connexion interrompue, réessayer."));
+      reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
     };
     xhr.onabort = () => {
       signal?.removeEventListener("abort", abort);
@@ -458,7 +458,7 @@ export async function uploadVideoToR2({
 
     if (error instanceof TypeError) {
       console.error("Connexion réseau interrompue pendant l'upload :", error);
-      throw new Error("Connexion interrompue, réessayer.");
+      throw new Error("L'envoi est momentanément indisponible, réessaie plus tard");
     }
     throw error;
   }
