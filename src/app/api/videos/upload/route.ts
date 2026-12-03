@@ -485,11 +485,11 @@ export async function POST(request: NextRequest) {
         fileSize <= 0 ||
         fileSize > MAX_FILE_SIZE
       ) {
-        return jsonError("La vidéo doit faire au maximum 500 Mo.");
+        return jsonError("Vidéo trop lourde (max 500 Mo).");
       }
 
       if (!ALLOWED_TYPES.has(mimeType)) {
-        return jsonError("Format vidéo non autorisé.");
+        return jsonError("Format non pris en charge.");
       }
 
       if (
