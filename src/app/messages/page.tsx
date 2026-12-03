@@ -1,12 +1,11 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Search,
   Edit3,
   MessageCircle,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import StoriesBar from "@/components/home/StoriesBar";
+import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
 
 type Profile = {
   id: string;
@@ -43,6 +43,7 @@ export default function MessagesPage() {
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [username, setUsername] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const loadConversations = useCallback(async () => {
     setError("");
@@ -396,48 +397,39 @@ export default function MessagesPage() {
 
   return (
     <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-xl">
-        <div className="px-4 py-4 flex items-center gap-3">
-          <Link href="/" className="p-1" aria-label="Retour">
-            <ArrowLeft className="w-6 h-6" />
-          </Link>
-
-          <h1 className="flex-1 text-xl font-extrabold tracking-tight text-gray-900">
-            Messagerie
-          </h1>
-
+      <MoshiAppHeader
+        actions={<>
+          <button
+            type="button"
+            onClick={() => searchInputRef.current?.focus()}
+            aria-label="Rechercher une conversation"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700"
+          ><Search className="h-5 w-5" /></button>
           <button
             type="button"
             onClick={() => setShowNewMessage((value) => !value)}
-            className="p-2 text-moshi-purple"
             aria-label="Nouvelle conversation"
-          >
-            <Edit3 className="w-5 h-5" />
-          </button>
-
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-moshi-purple"
+          ><Edit3 className="h-5 w-5" /></button>
           <button
             type="button"
             onClick={() => void loadConversations()}
-            className="p-2 text-gray-500"
             aria-label="Actualiser"
-          >
-            <RefreshCw className="w-5 h-5" />
-          </button>
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-500"
+          ><RefreshCw className="h-4 w-4" /></button>
+        </>}
+      >
+        <div className="mt-3 relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+          <input
+            ref={searchInputRef}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Rechercher une conversation..."
+            className="w-full rounded-2xl border border-gray-100 bg-gray-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-purple-200 focus:bg-white"
+          />
         </div>
-
-        <div className="px-4 pb-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Rechercher une conversation..."
-              className="w-full rounded-2xl border border-gray-100 bg-gray-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-purple-200 focus:bg-white"
-            />
-          </div>
-        </div>
-      </header>
+      </MoshiAppHeader>
 
       <div className="bg-white border-b border-gray-100 px-4 py-3">
         <StoriesBar />
