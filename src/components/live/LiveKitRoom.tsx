@@ -324,6 +324,11 @@ function LiveVideoLayout({
         (participant) => participant.identity === matchLayout.opponentId
       )
     : undefined;
+  const [opponentSeen, setOpponentSeen] = useState(false);
+
+  useEffect(() => {
+    if (opponentParticipant) setOpponentSeen(true);
+  }, [opponentParticipant]);
 
   const guestParticipants = participants
     .filter(
@@ -451,6 +456,13 @@ function LiveVideoLayout({
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-black">
+      <style jsx global>{`
+        @keyframes battleVs {
+          0% { transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); opacity: 0; }
+          65% { transform: translate(-50%, -50%) scale(0.92) rotate(4deg); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(1) rotate(0); opacity: 1; }
+        }
+      `}</style>
       {matchLayout.active ? (
         <>
           {fourWayMatch ? (
@@ -491,21 +503,32 @@ function LiveVideoLayout({
             </>
           ) : (
             <>
-              {/* À deux : partage égal en deux zones. */}
-              <div className="absolute inset-0 grid grid-cols-1 grid-rows-2 md:grid-cols-2 md:grid-rows-1">
-                {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
-                {renderVideo(
-                  opponentParticipant,
-                  opponentTrack,
-                  opponentCameraActive,
-                  "Adversaire",
-                  matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
-                    ? "moderator"
-                    : "participant"
+              {/* Battle à deux : deux flux côte à côte, au-dessus de la zone de chat. */}
+              <div className="absolute left-0 right-0 top-[116px] z-[8] h-[min(38dvh,390px)] min-h-[220px] overflow-hidden border-y border-white/10 bg-black">
+                <div className="absolute inset-0 grid grid-cols-2 grid-rows-1">
+                  {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
+                  {renderVideo(
+                    opponentParticipant,
+                    opponentTrack,
+                    opponentCameraActive,
+                    "Adversaire",
+                    matchLayout.opponentId && moderatorIds.includes(matchLayout.opponentId)
+                      ? "moderator"
+                      : "participant"
+                  )}
+                </div>
+                <div className="pointer-events-none absolute bottom-0 left-1/2 top-0 z-20 w-px -translate-x-1/2 bg-white/35 shadow-[0_0_12px_rgba(255,255,255,0.45)]" />
+                <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/35 bg-gradient-to-br from-violet-600 to-pink-500 px-3 py-1.5 text-xs font-black text-white shadow-[0_0_24px_rgba(217,70,239,0.45)] animate-[battleVs_650ms_ease-out]">
+                  VS
+                </div>
+                {!opponentParticipant && (
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-20 flex w-1/2 items-center justify-center bg-zinc-900/70">
+                    <div className="flex flex-col items-center gap-2 text-white/75">
+                      <Loader2 size={22} className="animate-spin" />
+                      <span className="text-[10px] font-semibold">{opponentSeen ? "Connexion perdue…" : "En attente…"}</span>
+                    </div>
+                  </div>
                 )}
-              </div>
-              <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/30 bg-black/80 px-3 py-1.5 text-xs font-black text-white shadow-xl">
-                VS
               </div>
             </>
           )}
