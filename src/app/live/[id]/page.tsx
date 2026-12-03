@@ -36,7 +36,6 @@ import {
   Crown,
   Music,
   Share2,
-  Forward,
   X,
   Package,
   ClipboardList,
@@ -1014,7 +1013,7 @@ export default function LiveRoomPage() {
 
       <header className="pointer-events-none absolute left-0 right-0 top-0 z-30 px-3 pt-[max(env(safe-area-inset-top),12px)]">
         <div className="flex items-start justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 max-w-[64%] items-center gap-2 rounded-full border border-white/10 bg-black/40 p-1.5 pr-3 backdrop-blur-xl">
+          <div className="pointer-events-auto flex min-w-0 max-w-[55%] items-center gap-2 rounded-full border border-white/10 bg-black/40 p-1.5 pr-3 backdrop-blur-xl">
             <Link href={`/profile/${live.host_id}?returnToLive=${live.id}`} className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/25 bg-zinc-800" aria-label={`Voir le profil de ${hostName}`}>
               {live.profiles?.avatar_url ? <Image src={live.profiles.avatar_url} alt={hostName} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-sm font-bold">{hostName.charAt(0)}</span>}
             </Link>
@@ -1032,16 +1031,16 @@ export default function LiveRoomPage() {
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
             <div className="flex -space-x-2">
               {topDonors.slice(0,3).map((donor) => (
-                <div key={donor.id} className="relative h-7 w-7 overflow-hidden rounded-full border-2 border-zinc-950 bg-zinc-700">
+                <div key={donor.id} className="relative h-6 w-6 overflow-hidden rounded-full border-2 border-zinc-950 bg-zinc-700">
                   {donor.avatar_url ? <Image src={donor.avatar_url} alt={donor.username || "Spectateur"} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-[9px] font-bold">{(donor.username || donor.full_name || "?").charAt(0)}</span>}
                 </div>
               ))}
             </div>
-            <div className="flex h-8 items-center gap-1.5 rounded-full border border-white/10 bg-black/40 px-2.5 text-[10px] font-semibold backdrop-blur-xl">
+            <div className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
               <Eye size={13} className="text-white/85" />
               <span className="tabular-nums">{liveViewerCount.toLocaleString("fr-FR")}</span>
             </div>
-            {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
+            {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
           </div>
         </div>
 
@@ -1274,9 +1273,6 @@ export default function LiveRoomPage() {
                   {isSellerLive && isHost && <button type="button" onClick={() => { setIsMoreOpen(false); void openLiveProducts(); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Package size={22} /><span className="text-[11px]">Produits</span></button>}
                   <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><UserPlus size={22} /><span className="text-[11px]">Invités</span></button>
                   {isHost && <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-match")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><BoxingGloves /><span className="text-[11px]">Match</span></button>}
-                  <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
-                    <UserPlus size={22} /><span className="text-[11px]">Inviter</span>
-                  </button>
                   <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guest-requests")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                     <ClipboardList size={22} /><span className="text-[11px]">Demandes</span>
                   </button>
@@ -1297,7 +1293,6 @@ export default function LiveRoomPage() {
                     <ShoppingBag size={13} /> Espace vendeur
                   </div>
                   <div className="grid grid-cols-2 gap-2">
-                    <button type="button" onClick={() => { setIsMoreOpen(false); void openLiveProducts(); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Package size={22} /><span className="text-[11px]">Produits du live</span></button>
                     <button type="button" onClick={() => router.push("/seller")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                       <Store size={22} /><span className="text-[11px]">Ma boutique</span>
                     </button>
