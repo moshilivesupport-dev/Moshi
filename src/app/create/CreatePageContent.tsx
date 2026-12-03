@@ -16,6 +16,8 @@ import {
   Hash,
   CheckCircle2,
   Clock3,
+  Play,
+  ImagePlus,
 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -113,15 +115,60 @@ function getVideoDuration(file: File): Promise<number> {
   });
 }
 
+async function extractVideoFrame(file: File, second: number): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = objectUrl;
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error("Miniature indisponible"));
+      window.setTimeout(() => reject(new Error("Délai de miniature dépassé")), 10000);
+    });
+    const target = Math.min(Math.max(second, 0), Math.max(0, video.duration - 0.1));
+    if (target > 0) {
+      await new Promise<void>((resolve, reject) => {
+        video.onseeked = () => resolve();
+        video.onerror = () => reject(new Error("Image vidéo indisponible"));
+        video.currentTime = target;
+      });
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = 360;
+    canvas.height = Math.max(1, Math.round(360 * (video.videoHeight / video.videoWidth)));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas indisponible");
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.78);
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function CreatePageContent() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
 
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+  const [thumbnailError, setThumbnailError] = useState(false);
+  const [coverSecond, setCoverSecond] = useState(1);
+  const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
+  const [allowComments, setAllowComments] = useState(true);
+  const [allowShare, setAllowShare] = useState(true);
+  const [uploadStatus, setUploadStatus] = useState<"idle" | "preparing" | "uploading" | "processing">("idle");
   const [duration, setDuration] = useState<number | null>(null);
   const [caption, setCaption] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -133,15 +180,7 @@ export default function CreatePageContent() {
     [caption]
   );
 
-  // Ouvrir la galerie au chargement.
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      galleryInputRef.current?.click();
-    }, 300);
-
-    return () => window.clearTimeout(timer);
-  }, []);
-
+  // La galerie s'ouvre uniquement à la demande de l'utilisateur.
   // Vérifier la session utilisateur.
   useEffect(() => {
     let cancelled = false;
@@ -223,7 +262,17 @@ export default function CreatePageContent() {
       setFile(selectedFile);
       setPreviewUrl(newPreviewUrl);
       setDuration(Math.ceil(videoDuration));
+      setCoverSecond(Math.min(1, Math.max(0, videoDuration - 0.1)));
       setProgress(0);
+      setThumbnailUrl(null);
+      setThumbnailError(false);
+      try {
+        const thumbnail = await extractVideoFrame(selectedFile, Math.min(1, videoDuration - 0.1));
+        setThumbnailUrl(thumbnail);
+      } catch (thumbnailFailure) {
+        console.warn("Extraction miniature vidéo impossible :", thumbnailFailure);
+        setThumbnailError(true);
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -240,6 +289,8 @@ export default function CreatePageContent() {
 
     setFile(null);
     setPreviewUrl(null);
+    setThumbnailUrl(null);
+    setThumbnailError(false);
     setDuration(null);
     setProgress(0);
     setError(null);
@@ -271,8 +322,11 @@ export default function CreatePageContent() {
       return;
     }
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setUploading(true);
     setProgress(0);
+    setUploadStatus("preparing");
     setError(null);
 
     try {
@@ -282,25 +336,36 @@ export default function CreatePageContent() {
         durationSeconds: duration,
         caption,
         onProgress: setProgress,
+        onStatus: setUploadStatus,
+        signal: controller.signal,
       });
 
       router.replace("/");
       router.refresh();
     } catch (err) {
-      console.error("Erreur publication vidéo :", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Une erreur est survenue pendant la publication."
-      );
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setError("Envoi annulé.");
+      } else {
+        console.error("Erreur publication vidéo :", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Une erreur est survenue pendant la publication."
+        );
+      }
     } finally {
+      abortControllerRef.current = null;
       setUploading(false);
+      setUploadStatus("idle");
     }
   };
 
+  const cancelUpload = () => {
+    abortControllerRef.current?.abort();
+  };
+
   return (
-    <main className="flex min-h-[100dvh] flex-col bg-[#F8F7FB]">
+    <main className="flex min-h-[100dvh] flex-col bg-[#F8F7FB] pb-[calc(112px+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white px-4 py-4 shadow-sm">
         <button
           type="button"
@@ -318,7 +383,7 @@ export default function CreatePageContent() {
         <div className="w-10" />
       </header>
 
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col p-5">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-0 p-5 pb-8">
         {!file ? (
           <div className="flex aspect-[9/16] max-h-[55vh] w-full flex-col items-center justify-center gap-6 rounded-3xl border-2 border-dashed border-gray-300 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-center gap-4 text-center">
@@ -353,13 +418,29 @@ export default function CreatePageContent() {
             </p>
           </div>
         ) : (
-          <div className="relative mx-auto aspect-[9/16] max-h-[55vh] w-full overflow-hidden rounded-3xl bg-black shadow-lg">
+          <div className="relative mx-auto aspect-[9/16] max-h-[48vh] w-full overflow-hidden rounded-3xl bg-gradient-to-br from-violet-200 via-pink-100 to-sky-100 shadow-lg">
+            {thumbnailUrl && (
+              <img
+                src={thumbnailUrl}
+                alt="Couverture de la vidéo"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
+            {!thumbnailUrl && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-violet-700">
+                <ImagePlus size={34} />
+                <span className="text-xs font-semibold">Aperçu de secours</span>
+                {thumbnailError && <span className="text-[10px] text-gray-600">Miniature indisponible, la vidéo reste publiable</span>}
+              </div>
+            )}
             {previewUrl && (
               <video
                 src={previewUrl}
                 controls
                 playsInline
-                className="h-full w-full object-contain"
+                preload="metadata"
+                poster={thumbnailUrl || undefined}
+                className="relative z-10 h-full w-full bg-transparent object-contain"
               />
             )}
 
@@ -384,6 +465,7 @@ export default function CreatePageContent() {
         />
 
         {file && duration !== null && (
+          <>
           <div className="mt-3 flex items-center justify-center gap-2 text-xs font-medium text-gray-500">
             <Clock3 size={15} />
 
@@ -398,6 +480,35 @@ export default function CreatePageContent() {
               {(file.size / (1024 * 1024)).toFixed(1)} Mo
             </span>
           </div>
+          <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-bold text-gray-800">Choisir la couverture</span>
+              <span className="text-[11px] text-gray-500">{coverSecond.toFixed(1)} s</span>
+            </div>
+            <input
+              aria-label="Choisir l'image de couverture"
+              type="range"
+              min={0}
+              max={Math.max(0.1, duration)}
+              step={0.1}
+              value={coverSecond}
+              disabled={uploading}
+              onChange={async (event) => {
+                const second = Number(event.target.value);
+                setCoverSecond(second);
+                try {
+                  setThumbnailUrl(await extractVideoFrame(file, second));
+                  setThumbnailError(false);
+                } catch (thumbnailFailure) {
+                  console.warn("Mise à jour de la couverture impossible :", thumbnailFailure);
+                  setThumbnailError(true);
+                }
+              }}
+              className="w-full accent-violet-600"
+            />
+            <p className="mt-1 text-[10px] text-gray-400">Déplace le curseur pour choisir l'image de couverture</p>
+          </section>
+          </>
         )}
 
         <section className="mt-6">
@@ -452,7 +563,7 @@ export default function CreatePageContent() {
                       : "border-gray-200 bg-white text-gray-700 hover:border-purple-400 hover:text-purple-600"
                   }`}
                 >
-                  {alreadyAdded ? "✓ " : "+"}#{tag}
+                  {alreadyAdded ? "✓ " : ""}#{tag}
                 </button>
               );
             })}
@@ -479,17 +590,42 @@ export default function CreatePageContent() {
           </section>
         )}
 
+        <section className="mt-5 space-y-3 rounded-2xl border border-gray-200 bg-white p-4">
+          <h2 className="text-sm font-bold text-gray-900">Réglages de publication</h2>
+          <label className="flex items-center justify-between gap-3 text-xs font-semibold text-gray-700">
+            Qui peut voir la vidéo
+            <select value={visibility} disabled={uploading} onChange={(event) => setVisibility(event.target.value as "public" | "followers" | "private")} className="max-w-[150px] rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+              <option value="public">Tout le monde</option>
+              <option value="followers">Abonnés</option>
+              <option value="private">Moi seul</option>
+            </select>
+          </label>
+          <label className="flex items-center justify-between text-xs font-semibold text-gray-700">
+            Autoriser les commentaires
+            <input type="checkbox" checked={allowComments} disabled={uploading} onChange={(event) => setAllowComments(event.target.checked)} className="h-4 w-4 accent-violet-600" />
+          </label>
+          <label className="flex items-center justify-between text-xs font-semibold text-gray-700">
+            Autoriser le partage
+            <input type="checkbox" checked={allowShare} disabled={uploading} onChange={(event) => setAllowShare(event.target.checked)} className="h-4 w-4 accent-violet-600" />
+          </label>
+          <button type="button" disabled className="flex w-full items-center justify-between text-xs font-semibold text-gray-400">
+            Ajouter un son <span>Choisir un son · Bientôt</span>
+          </button>
+        </section>
+
         {error && (
           <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-600">
             {error}
           </div>
         )}
 
-        <div className="mt-auto pb-6 pt-8">
+        <div className="h-6" />
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-100 bg-white/95 px-5 pt-3 backdrop-blur-xl" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
+          <div className="mx-auto max-w-md">
           {uploading && (
             <div className="mb-4">
               <div className="mb-2 flex justify-between text-xs font-semibold text-gray-600">
-                <span>Envoi de ta vidéo...</span>
+                <span>{uploadStatus === "preparing" ? "Préparation…" : uploadStatus === "processing" ? "Traitement…" : "Envoi de ta vidéo…"}</span>
                 <span>{progress}%</span>
               </div>
 
@@ -511,7 +647,7 @@ export default function CreatePageContent() {
             {uploading ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                Envoi en cours...
+                {uploadStatus === "preparing" ? "Préparation…" : uploadStatus === "processing" ? "Traitement…" : `Envoi ${progress} %`}
               </>
             ) : (
               <>
@@ -520,6 +656,12 @@ export default function CreatePageContent() {
               </>
             )}
           </button>
+          {uploading && (
+            <button type="button" onClick={cancelUpload} className="mt-2 w-full py-2 text-xs font-bold text-gray-500">
+              Annuler l'envoi
+            </button>
+          )}
+          </div>
         </div>
       </div>
     </main>
