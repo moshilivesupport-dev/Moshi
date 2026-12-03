@@ -650,6 +650,32 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Relayer au Worker les erreurs des PUT multipart effectués directement dans R2.
+    if (body.action === "reportPartError") {
+      const sessionId = String(body.sessionId || "");
+      const partNumber = Number(body.partNumber);
+      if (!validUuid(sessionId) || !Number.isInteger(partNumber) || partNumber < 1) {
+        return jsonError("Rapport de transfert invalide.");
+      }
+      const session = await getSession(sessionId, user.id);
+      if (!session || !session.upload_id || partNumber > session.expected_parts) {
+        return jsonError("Session introuvable.", 404);
+      }
+      const errorId = crypto.randomUUID().slice(0, 8);
+      console.error("Erreur de stockage R2 multipart :", {
+        errorId,
+        action: "upload_part",
+        sessionId,
+        userId: user.id,
+        partNumber,
+        httpStatus: Number(body.httpStatus) || 0,
+        providerCode: String(body.providerCode || "").slice(0, 160),
+        providerMessage: String(body.providerMessage || "").slice(0, 500),
+        storageResponse: String(body.storageResponse || "").slice(0, 3000),
+      });
+      return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 502, errorId);
+    }
+
     // Enregistrer chaque ETag côté serveur pour permettre la reprise après fermeture.
     if (body.action === "recordPart") {
       const sessionId = String(body.sessionId || "");
