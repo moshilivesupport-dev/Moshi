@@ -68,8 +68,14 @@ type R2Bucket = {
   delete(key: string): Promise<void>;
 };
 
-function jsonError(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
+function jsonError(message: string, status = 400, errorId?: string) {
+  return NextResponse.json(
+    { error: message, ...(errorId ? { errorId } : {}) },
+    {
+      status,
+      headers: errorId ? { "x-moshi-error-id": errorId } : undefined,
+    }
+  );
 }
 
 function getServices() {
@@ -113,7 +119,14 @@ async function authenticate(request: NextRequest) {
 
   const { data, error } = await client.auth.getUser(token);
 
-  if (error || !data.user) return null;
+  if (error || !data.user) {
+    console.error("Authentification upload refusée :", {
+      status: error?.status,
+      code: error?.code,
+      message: error?.message,
+    });
+    return null;
+  }
 
   return data.user;
 }
@@ -349,6 +362,8 @@ export async function POST(request: NextRequest) {
 
     // CRÉER UNE SESSION.
     if (body.action === "create") {
+      const errorId = crypto.randomUUID().slice(0, 8);
+      const fileName = String(body.fileName || "video").slice(0, 180);
       const fileSize = Number(body.fileSize);
       const mimeType = String(body.mimeType || "");
       const duration = Number(body.durationSeconds);
@@ -419,8 +434,10 @@ export async function POST(request: NextRequest) {
           metadata: {
             object_key: objectKey,
             upload_id: multipart.uploadId,
+            file_name: fileName,
             file_size: fileSize,
             mime_type: mimeType,
+            duration_seconds: duration,
             expected_parts: expectedParts,
           },
           status: "initiated",
@@ -441,14 +458,24 @@ export async function POST(request: NextRequest) {
           console.error("Nettoyage multipart impossible :", cleanupError);
         }
 
-        console.error(
-          "Création session Supabase impossible :",
-          insertError?.message
-        );
+        console.error("Création session Supabase impossible :", {
+          errorId,
+          provider: "Supabase",
+          operation: "insert video_upload_sessions",
+          code: insertError?.code,
+          message: insertError?.message,
+          details: insertError?.details,
+          hint: insertError?.hint,
+          userId: user.id,
+          objectKey,
+          fileSize,
+          mimeType,
+        });
 
         return jsonError(
           "Impossible de créer la session d'upload.",
-          500
+          500,
+          errorId
         );
       }
 
@@ -624,10 +651,13 @@ export async function POST(request: NextRequest) {
 
     return jsonError("Action POST inconnue.");
   } catch (error) {
-    console.error(
-      "Erreur API upload vidéo :",
-      error instanceof Error ? error.message : "Erreur inconnue"
-    );
+    const errorId = crypto.randomUUID().slice(0, 8);
+    console.error("Erreur API upload vidéo :", {
+      errorId,
+      provider: "Cloudflare R2 / Supabase",
+      message: error instanceof Error ? error.message : "Erreur inconnue",
+      stack: error instanceof Error ? error.stack : undefined,
+    });
 
     const message =
       error instanceof Error ? error.message : "";
@@ -635,20 +665,23 @@ export async function POST(request: NextRequest) {
     if (message.includes("Configuration Supabase")) {
       return jsonError(
         "Configuration serveur Supabase manquante.",
-        500
+        500,
+        errorId
       );
     }
 
     if (message.includes("bucket R2")) {
       return jsonError(
         "Le stockage vidéo R2 est indisponible.",
-        503
+        503,
+        errorId
       );
     }
 
     return jsonError(
       message || "Service d'upload temporairement indisponible.",
-      500
+      500,
+      errorId
     );
   }
 }
