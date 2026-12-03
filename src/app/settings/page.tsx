@@ -156,7 +156,7 @@ export default function SettingsPage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
-  const { settings: appSettings, updateSetting: updateAppSetting } = useMoshiSettings();
+  const { settings: appSettings, updateSetting: updateAppSetting, saved: settingsSaved, error: settingsError, retrySave } = useMoshiSettings();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -321,8 +321,12 @@ export default function SettingsPage() {
         language: nextLanguage,
         currency: nextCurrency,
       });
+      if (nextLanguage !== language) {
+        await updateAppSetting("language", nextLanguage);
+      }
 
       setSuccess("Préférences enregistrées.");
+      window.setTimeout(() => setSuccess(""), 2000);
     } catch (err) {
       console.error("Sauvegarde préférences :", err);
 
