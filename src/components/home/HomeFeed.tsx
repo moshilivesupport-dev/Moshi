@@ -608,7 +608,7 @@ export default function HomeFeed({
 
       let livesQuery = supabase
         .from("lives")
-        .select("id, title, host_id, playback_url, viewer_count, mode")
+        .select("id, title, host_id, viewer_count, mode")
         .eq("status", "live");
 
       if (followedIds) {
@@ -618,6 +618,13 @@ export default function HomeFeed({
       const { data: livesData, error: livesError } = await livesQuery;
 
       if (livesError) throw livesError;
+      const livePlaybackMap = new Map<string,string>();
+      const liveIds = (livesData || []).map(live => live.id);
+      if (liveIds.length) {
+        const { data: sessions, error: sessionsError } = await supabase.from("live_sessions").select("live_id,playback_url,created_at").in("live_id",liveIds).order("created_at",{ascending:false});
+        if (sessionsError) console.warn("Aperçus des lives indisponibles :",sessionsError);
+        (sessions || []).forEach(session => { if (!livePlaybackMap.has(session.live_id) && session.playback_url) livePlaybackMap.set(session.live_id,session.playback_url); });
+      }
 
       const userIds = [
         ...(livesData || []).map((live) => live.host_id),
@@ -683,7 +690,7 @@ export default function HomeFeed({
       const lives: FeedItem[] = (livesData || []).map((live) => ({
         id: live.id,
         type: "live",
-        url: live.playback_url || "",
+        url: livePlaybackMap.get(live.id) || "",
         caption: live.title,
         viewer_count: Number(live.viewer_count || 0),
         like_count: 0,
