@@ -735,7 +735,7 @@ export default function LiveMatchPage() {
             <div className="absolute inset-0 grid grid-cols-2">
               <section className="relative min-w-0 overflow-hidden border-r border-white/35">
                 <MatchVideo liveId={id} label={hostName} />
-                {activeBoosters.a === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-fuchsia-400 shadow-[inset_0_0_24px_rgba(217,70,239,.35)] ${boosterFading.a?"animate-pulse opacity-30":"animate-pulse opacity-100"}`} />}
+                {activeBoosters.a === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-fuchsia-400 shadow-[inset_0_0_24px_rgba(217,70,239,.35)] ${boosterFading.a?"animate-pulse opacity-30":"animate-pulse opacity-100"} transition-opacity duration-300`} />}
                 <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">{scoreA>=scoreB?"1er 👑":"2e"}</div>
                 {activeBoosters.a && <BoosterIndicator booster={activeBoosters.a} fading={boosterFading.a} />}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10">
@@ -846,7 +846,7 @@ export default function LiveMatchPage() {
                 {segment.id === "d" && <span className="text-[9px] font-black text-white/90">J4</span>}
                 {segment.id === "a" && activeBoosters.a === "glove" && <span className="absolute right-1 top-0.5 rounded-full bg-black/55 px-1 text-[8px] font-black text-white">x2</span>}
                 {segment.id === "b" && activeBoosters.b === "glove" && <span className="absolute left-1 top-0.5 rounded-full bg-black/55 px-1 text-[8px] font-black text-white">x2</span>}
-                {(segment.id === "a" && activeBoosters.b === "mist") || (segment.id === "b" && activeBoosters.a === "mist") ? <span className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-white/35 via-violet-100/55 to-white/25 blur-[2px]" /> : null}
+                {(segment.id === "a" && activeBoosters.b === "mist") || (segment.id === "b" && activeBoosters.a === "mist") ? <span className={`pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-white/35 via-violet-100/55 to-white/25 blur-[2px] transition-opacity duration-300 ${segment.id === "a" ? boosterFading.b ? "opacity-0" : "opacity-100" : boosterFading.a ? "opacity-0" : "opacity-100"}`} /> : null}
               </div>
             ))}
           </div>
