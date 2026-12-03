@@ -42,6 +42,7 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
+  save_count?: number;
   sponsored?: boolean;
   promotion_id?: string;
 
@@ -624,6 +625,10 @@ export default function HomeFeed({
         });
       }
 
+      const { data: saveCountRows, error: saveCountError } = await supabase.rpc("get_video_save_counts", { p_video_ids: communityVideos.map(video => video.id) });
+      if (saveCountError) console.warn("Compteurs d’enregistrements indisponibles :", saveCountError);
+      const saveCountMap = new Map(((saveCountRows || []) as {video_id:string;save_count:number}[]).map(row => [row.video_id,Number(row.save_count)]));
+
       const videos: FeedItem[] = (communityVideos || []).map((video) => ({
         id: video.id,
         type: "video",
@@ -633,6 +638,7 @@ export default function HomeFeed({
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
         share_count: Number(video.share_count || 0),
+        save_count: saveCountMap.get(video.id) || 0,
         sponsored: promotedIds.has(video.id),
         promotion_id: promotionMap.get(video.id),
         subtitle_segments: Array.isArray(video.subtitle_segments) ? video.subtitle_segments : [],
