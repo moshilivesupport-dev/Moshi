@@ -1115,6 +1115,13 @@ export default function HomeFeed({
     }
   };
 
+  const hideFromFeed = async (videoId: string) => {
+    if (!currentUser) return;
+    const { error } = await supabase.from("video_hidden").upsert({ video_id: videoId, user_id: currentUser.id, reason: "not_interested" });
+    if (error) { console.error("Masquage vidéo :", error); return; }
+    setItems(previous => previous.filter(item => item.id !== videoId));
+  };
+
   const toggleFollowCreator = async (creatorId: string) => {
     if (!currentUser || currentUser.id === creatorId) return;
     const wasFollowing = !!followingCreators[creatorId];
@@ -1255,6 +1262,9 @@ export default function HomeFeed({
             onDoubleTap={() => {
               if (!liked[item.id]) void toggleLike(item.id);
             }}
+            onNotInterested={() => void hideFromFeed(item.id)}
+            onSave={() => void toggleSave(item.id)}
+            onReport={() => setActiveShareVideoId(item.id)}
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <div className="relative mb-1">
