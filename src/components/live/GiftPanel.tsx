@@ -25,6 +25,7 @@ interface Gift {
 interface GiftRecipient {
   id: string;
   label: string;
+  avatarUrl?: string | null;
 }
 
 interface GiftPanelProps {
@@ -37,6 +38,7 @@ interface GiftPanelProps {
   ) => void | Promise<void>;
   balance: number;
   liveId?: string;
+  previewPlayerCount?: 2 | 3 | 4;
 }
 
 const CATEGORIES = [
@@ -51,6 +53,7 @@ export default function GiftPanel({
   onSendGift,
   balance,
   liveId,
+  previewPlayerCount = 2,
 }: GiftPanelProps) {
   const supabase = useMemo(() => createClient(), []);
 
@@ -148,7 +151,7 @@ export default function GiftPanel({
 
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id,username,full_name")
+        .select("id,username,full_name,avatar_url")
         .in("id", ids);
 
       if (cancelled) return;
@@ -162,6 +165,7 @@ export default function GiftPanel({
             profile?.full_name ||
             profile?.username ||
             (index === 0 ? "Équipe A" : "Équipe B"),
+          avatarUrl: profile?.avatar_url || null,
         };
       });
 
@@ -281,28 +285,38 @@ export default function GiftPanel({
 
             {recipients.length > 1 && (
               <div className="border-b border-white/10 px-4 py-3">
-                <p className="mb-2 text-xs font-bold text-white/60">
-                  Envoyer à un streamer
-                </p>
-
-                <div className="grid grid-cols-2 gap-2">
+                <p className="mb-2 text-xs font-bold text-white/60">Choisir le destinataire</p>
+                <div className="flex items-start gap-4">
                   {recipients.map((recipient, index) => (
                     <button
                       key={recipient.id}
                       type="button"
                       onClick={() => setSelectedRecipientId(recipient.id)}
-                      className={cn(
-                        "rounded-xl border px-3 py-2 text-xs font-bold",
-                        selectedRecipientId === recipient.id
-                          ? index === 0
-                            ? "border-pink-400 bg-pink-500/20 text-pink-200"
-                            : "border-sky-400 bg-sky-500/20 text-sky-200"
-                          : "border-white/10 bg-white/5 text-white/60"
-                      )}
+                      className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                      aria-pressed={selectedRecipientId === recipient.id}
                     >
-                      {index === 0 ? "Streamer 1 · " : "Streamer 2 · "}
-                      {recipient.label}
+                      <span className={cn(
+                        "relative h-11 w-11 overflow-hidden rounded-full border-2 p-0.5 transition",
+                        selectedRecipientId === recipient.id
+                          ? index === 0 ? "border-fuchsia-300 shadow-[0_0_14px_rgba(217,70,239,.45)]" : "border-sky-300 shadow-[0_0_14px_rgba(56,189,248,.4)]"
+                          : "border-white/15 opacity-65"
+                      )}>
+                        {recipient.avatarUrl ? (
+                          <img src={recipient.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center rounded-full bg-white/10 text-xs font-black text-white">{recipient.label.charAt(0).toUpperCase()}</span>
+                        )}
+                      </span>
+                      <span className={cn("max-w-full truncate text-[9px] font-bold", selectedRecipientId === recipient.id ? index === 0 ? "text-fuchsia-200" : "text-sky-200" : "text-white/55")}>{recipient.label}</span>
+                      <span className="text-[8px] text-white/35">Streamer {index + 1}</span>
                     </button>
+                  ))}
+                  {Array.from({ length: Math.max(0, previewPlayerCount - recipients.length) }).map((_, index) => (
+                    <div key={`pending-${index}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 opacity-35">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-white/30 bg-white/[0.03] text-lg text-white/60">+</span>
+                      <span className="max-w-full truncate text-[9px] font-bold text-white/55">À connecter</span>
+                      <span className="text-[8px] text-white/35">Streamer {recipients.length + index + 1}</span>
+                    </div>
                   ))}
                 </div>
               </div>
