@@ -58,6 +58,9 @@ export default function StoryViewerPage() {
   const [viewers, setViewers] = useState<StoryViewer[]>([]);
   const [viewersOpen, setViewersOpen] = useState(false);
   const [loadingViewers, setLoadingViewers] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replySent, setReplySent] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -318,6 +321,32 @@ export default function StoryViewerPage() {
     return () => stopTimer();
   }, [stopTimer]);
 
+  const sendStoryReply = async () => {
+    if (!currentStory || !currentUserId || isOwner || !replyText.trim() || sendingReply) return;
+    setSendingReply(true);
+    try {
+      const pair = [currentUserId, userId].sort().join(":");
+      let { data: conversation, error: conversationError } = await supabase
+        .from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
+      if (conversationError) throw conversationError;
+      if (!conversation) {
+        const created = await supabase.from("conversations").insert({ type: "direct", created_by: currentUserId, direct_pair_key: pair }).select("id").single();
+        if (created.error) throw created.error;
+        conversation = created.data;
+      }
+      const { error: messageError } = await supabase.from("messages").insert({
+        conversation_id: conversation.id, sender_id: currentUserId, receiver_id: userId,
+        content: replyText.trim().slice(0,500), attachment_url: currentStory.media_url, message_type: "story_reply", read: false
+      });
+      if (messageError) throw messageError;
+      setReplyText("");
+      setReplySent(true);
+    } catch (error) {
+      console.error("Réponse à la story :", error);
+      alert("Impossible d’envoyer ta réponse. Vérifie les paramètres de confidentialité de ce compte.");
+    } finally { setSendingReply(false); }
+  };
+
   const handleDelete = async () => {
     if (!currentStory || !isOwner || deleting) return;
 
@@ -548,6 +577,10 @@ export default function StoryViewerPage() {
           </div>
         )}
       </div>
+
+      {!isOwner && currentUserId && <div className="absolute bottom-[calc(74px+env(safe-area-inset-bottom))] left-4 right-4 z-40 flex items-center gap-2">
+        {replySent ? <p className="flex-1 rounded-full bg-black/55 px-4 py-3 text-center text-xs font-semibold text-emerald-200">Réponse envoyée ✓</p> : <><input value={replyText} onChange={event=>setReplyText(event.target.value)} maxLength={500} placeholder="Répondre à la story…" className="h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-black/55 px-4 text-sm text-white outline-none placeholder:text-white/60"/><button type="button" onClick={()=>void sendStoryReply()} disabled={sendingReply||!replyText.trim()} className="h-11 rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 px-4 text-xs font-bold text-white disabled:opacity-50">{sendingReply?"…":"Envoyer"}</button></>}
+      </div>}
 
       {/* BOUTON RETOUR (en bas) */}
       <div className="absolute bottom-5 left-0 right-0 z-30 flex justify-center px-4 pb-safe">
