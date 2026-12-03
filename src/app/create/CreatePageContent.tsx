@@ -693,8 +693,13 @@ export default function CreatePageContent() {
             )}
           </button>
           {uploading && (
-            <button type="button" onClick={cancelUpload} className="mt-2 w-full py-2 text-xs font-bold text-gray-500">
-              Annuler l'envoi
+            <button
+              type="button"
+              onClick={cancelUpload}
+              disabled={uploadStatus === "processing"}
+              className="mt-2 w-full py-2 text-xs font-bold text-gray-500 disabled:opacity-40"
+            >
+              {uploadStatus === "processing" ? "Finalisation en cours…" : "Annuler l'envoi"}
             </button>
           )}
           </div>
