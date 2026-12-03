@@ -469,6 +469,7 @@ async function abortMultipart(
 
 // POST : création et finalisation.
 export async function POST(request: NextRequest) {
+  let action = "unknown";
   try {
     const user = await authenticate(request);
 
@@ -481,6 +482,7 @@ export async function POST(request: NextRequest) {
     if (!body || typeof body.action !== "string") {
       return jsonError("Action manquante.");
     }
+    action = body.action;
 
     const { admin } = getServices();
 
@@ -888,11 +890,12 @@ export async function POST(request: NextRequest) {
     console.error("Erreur API upload vidéo :", {
       errorId,
       provider: "Cloudflare R2 / Supabase",
+      action,
       httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
       code: (error as { code?: string })?.code ?? null,
       missingVariables,
       message: errorMessage,
-      storageResponse: (error as { response?: unknown })?.response ?? null,
+      storageResponse: (error as { response?: unknown })?.response ?? errorMessage,
       stack: error instanceof Error ? error.stack : undefined,
     });
 
@@ -989,6 +992,7 @@ export async function PUT(request: NextRequest) {
       errorId,
       httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
       code: (error as { code?: string })?.code ?? null,
+      storageResponse: error instanceof Error ? error.message : "Erreur inconnue",
       message: error instanceof Error ? error.message : "Erreur inconnue",
       stack: error instanceof Error ? error.stack : undefined,
     });
