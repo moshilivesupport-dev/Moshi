@@ -915,8 +915,8 @@ export default function ProfileView({
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-10 h-10 border-4 border-[#9D7BEA] border-t-transparent rounded-full animate-spin" />
+          <div className="grid grid-cols-3 gap-1 p-1">
+            {[1,2,3,4,5,6].map(n => <div key={n} className="aspect-square animate-pulse rounded-xl bg-gray-200" />)}
           </div>
         ) : errorMessage ? (
           <div className="flex flex-col items-center justify-center py-20 px-6">
