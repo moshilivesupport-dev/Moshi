@@ -1059,8 +1059,19 @@ export async function PUT(request: NextRequest) {
         return jsonError("Paramètres de transfert direct invalides.");
       }
       const contentLength = Number(request.headers.get("content-length") || 0);
-      if (contentLength && contentLength !== session.file_size) return jsonError("Taille de fichier incorrecte.");
-      const uploaded = await bucket.put(session.object_key, request.body, {
+      if (contentLength && contentLength !== session.file_size) {
+        return jsonError("Taille de fichier incorrecte.");
+      }
+
+      // Les Workers Cloudflare exigent une longueur connue pour un ReadableStream
+      // transmis à R2. Le mode direct est limité à 50 Mio : on lit donc le corps
+      // en ArrayBuffer, puis on vérifie sa taille exacte avant l'écriture R2.
+      const data = await request.arrayBuffer();
+      if (data.byteLength !== session.file_size || data.byteLength > DIRECT_UPLOAD_MAX_SIZE) {
+        return jsonError("Données vidéo incomplètes ou taille incorrecte.", 400);
+      }
+
+      const uploaded = await bucket.put(session.object_key, data, {
         httpMetadata: { contentType: session.mime_type },
       });
       const stored = await bucket.head(session.object_key);
