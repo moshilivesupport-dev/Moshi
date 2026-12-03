@@ -170,7 +170,7 @@ export default function LiveMatchChat({ liveId }: Props) {
   }, [message, userId, ready, sending, userName, avatar]);
 
   return (
-    <section className="pointer-events-auto absolute bottom-[118px] left-3 right-3 z-30 mx-auto flex max-w-md flex-col">
+    <section className="pointer-events-auto absolute bottom-[118px] left-3 right-[76px] z-30 mx-auto flex max-w-md flex-col">
       <div className="mb-2 flex items-center gap-2 text-[10px] font-bold text-white/75">
         <MessageCircle size={13} />
         CHAT DU MATCH
