@@ -24,7 +24,7 @@ interface VideoActionsMenuProps {
   allowDownload: boolean;
 }
 
-async function downloadWithWatermark(videoUrl: string) {
+export async function downloadWithWatermark(videoUrl: string, creatorUsername: string) {
   if (
     typeof MediaRecorder === "undefined" ||
     typeof HTMLCanvasElement.prototype.captureStream !== "function"
@@ -198,6 +198,15 @@ async function downloadWithWatermark(videoUrl: string) {
       };
 
       drawMoshiWatermark();
+      context.save();
+      context.textAlign = "left";
+      context.textBaseline = "bottom";
+      context.shadowColor = "rgba(0,0,0,0.85)";
+      context.shadowBlur = 7;
+      context.fillStyle = "#ffffff";
+      context.font = `bold ${Math.max(16, Math.round(width * 0.022))}px Arial`;
+      context.fillText("@" + creatorUsername.replace(/[^\\p{L}\\p{N}_.-]/gu, "").slice(0,40), padding, height - padding);
+      context.restore();
 
       animationFrame = requestAnimationFrame(drawFrame);
     };
@@ -393,7 +402,7 @@ export default function VideoActionsMenu({
       const protectedDownloadUrl =
         `/api/videos/${encodeURIComponent(videoId)}?download=1`;
 
-      await downloadWithWatermark(protectedDownloadUrl);
+      await downloadWithWatermark(protectedDownloadUrl, creatorUsername);
 
       setOpen(false);
     } catch (error) {
