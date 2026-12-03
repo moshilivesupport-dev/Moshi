@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Clock3, EyeOff, Fist, LockKeyhole, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Clock3, LockKeyhole, X, Zap } from "lucide-react";
 
 export type MatchBoosterId = "glove" | "mist" | "time";
 
