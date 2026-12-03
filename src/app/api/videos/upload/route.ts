@@ -211,7 +211,7 @@ async function authenticate(request: NextRequest) {
   const authorization = request.headers.get("authorization");
   const path = new URL(request.url).pathname;
   const hasAuthorization = Boolean(authorization);
-  const bearerMatch = authorization?.match(/^Bearer\\s+(.+)$/i);
+  const bearerMatch = authorization?.match(/^Bearer\s+(.+)$/i);
 
   if (!bearerMatch) {
     console.warn("MOSHI_UPLOAD_AUTH", {
@@ -242,7 +242,7 @@ async function authenticate(request: NextRequest) {
       const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
       const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
       tokenExpired = typeof payload.exp === "number" ? payload.exp * 1000 <= Date.now() : null;
-      const expectedIssuer = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "")}/auth/v1`;
+      const expectedIssuer = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")}/auth/v1`;
       tokenIssuerMatchesProject = typeof payload.iss === "string" && payload.iss === expectedIssuer;
     }
   } catch {
