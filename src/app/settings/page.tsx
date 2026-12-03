@@ -491,6 +491,8 @@ export default function SettingsPage() {
             <span>{t(success)}</span>
           </div>
         )}
+        {settingsSaved && <div role="status" className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-xs font-semibold text-green-700"><Check className="h-4 w-4" />Enregistré</div>}
+        {settingsError && <div role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><AlertCircle className="h-4 w-4" />{settingsError}<button type="button" onClick={() => void retrySave()} className="ml-auto font-bold underline">Réessayer</button></div>}
 
         {role === "acheteur" && (
           <section className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm">
