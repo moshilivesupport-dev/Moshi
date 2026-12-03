@@ -304,31 +304,30 @@ export async function uploadVideoToR2({
     const { data: { session: currentSession }, error: sessionError } =
       await supabase.auth.getSession();
 
-    if (sessionError || !currentSession?.access_token) {
-      throw new Error("Ta session a expiré, reconnecte-toi.");
-    }
-
-    // Un transfert vidéo peut durer assez longtemps pour dépasser l'expiration
-    // du JWT. getSession() lit la session locale, mais ne force pas à lui seul
-    // le renouvellement d'un jeton presque expiré.
     let activeSession = currentSession;
-    const expiresAt = Number(currentSession.expires_at || 0);
-    const expiresSoon = !expiresAt || expiresAt * 1000 <= Date.now() + 90_000;
-
-    if (expiresSoon) {
-      const { data: refreshed, error: refreshError } =
-        await supabase.auth.refreshSession();
-
+    if (sessionError || !activeSession?.access_token) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
       if (refreshError || !refreshed.session?.access_token) {
         console.error("Renouvellement de session avant upload impossible :", {
-          message: refreshError?.message,
-          status: refreshError?.status,
-          code: refreshError?.code,
+          message: refreshError?.message, status: refreshError?.status, code: refreshError?.code,
         });
-        throw new Error("Ta session a expiré pendant l'envoi. Reconnecte-toi puis réessaie.");
+        throw new Error("Ta session a expiré, reconnecte-toi.");
       }
-
       activeSession = refreshed.session;
+    } else {
+      // Renouveler avant expiration, même si l'application est restée ouverte longtemps.
+      const expiresAt = Number(activeSession.expires_at || 0);
+      const expiresSoon = !expiresAt || expiresAt * 1000 <= Date.now() + 90_000;
+      if (expiresSoon) {
+        const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+        if (refreshError || !refreshed.session?.access_token) {
+          console.error("Renouvellement de session avant upload impossible :", {
+            message: refreshError?.message, status: refreshError?.status, code: refreshError?.code,
+          });
+          throw new Error("Ta session a expiré, reconnecte-toi.");
+        }
+        activeSession = refreshed.session;
+      }
     }
 
     return {
