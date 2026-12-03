@@ -245,7 +245,12 @@ export default function EditProfilePage() {
       return;
     }
 
-    if (usernameAvailable === false) {\n      setErrorMessage("Ce nom d’utilisateur est déjà utilisé.");\n      return;\n    }\n\n    if (!country.trim()) {
+    if (usernameAvailable === false) {
+      setErrorMessage("Ce nom d’utilisateur est déjà utilisé.");
+      return;
+    }
+
+    if (!country.trim()) {
       setErrorMessage("Choisis ton pays.");
       return;
     }
