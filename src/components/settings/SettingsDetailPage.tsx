@@ -106,7 +106,11 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
     return () => { active = false; };
   }, [screen, supabase]);
 
-  async function changeNotification<K extends keyof MoshiSettings["notifications"]>(key: K, value: MoshiSettings["notifications"][K]) {\n    await change("notifications", { ...settings.notifications, [key]: value });\n  }\n\n  async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
+  async function changeNotification<K extends keyof MoshiSettings["notifications"]>(key: K, value: MoshiSettings["notifications"][K]) {
+    await change("notifications", { ...settings.notifications, [key]: value });
+  }
+
+  async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
     await updateSetting(key, value);
     if (key === "language") setPreferences({ language: value as MoshiLanguage });
   }
