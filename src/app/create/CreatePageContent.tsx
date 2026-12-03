@@ -360,6 +360,7 @@ export default function CreatePageContent() {
         file,
         durationSeconds: duration,
         caption,
+        thumbnailDataUrl: thumbnailUrl,
         onProgress: setProgress,
         onStatus: setUploadStatus,
         signal: controller.signal,
@@ -444,7 +445,7 @@ export default function CreatePageContent() {
             <p className="text-center text-xs text-gray-400">
               MP4, MOV, WebM ou M4V
               <br />
-              Maximum 500 Mo · 45 secondes
+              Maximum 500 Mo · 45 secondes · envoi direct jusqu’à 50 Mo
             </p>
           </div>
         ) : (
