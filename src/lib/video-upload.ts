@@ -85,15 +85,16 @@ async function uploadPart(
         const providerCode = xhr.responseText
           .match(new RegExp("<Code>([^<]+)</Code>", "i"))?.[1];
         const detail = [providerCode, providerMessage].filter(Boolean).join(" — ");
+        const errorId = crypto.randomUUID().slice(0, 8);
         console.error("Erreur directe Cloudflare R2 :", {
+          errorId,
           status: xhr.status,
           code: providerCode,
           message: providerMessage,
+          response: xhr.responseText,
         });
         reject(new Error(
-          detail
-            ? `R2 HTTP ${xhr.status}: ${detail}`
-            : `Échec du transfert vers R2 (HTTP ${xhr.status}).`
+          `Impossible d'envoyer la vidéo. Réessaie (réf. ${errorId}).`
         ));
         return;
       }
