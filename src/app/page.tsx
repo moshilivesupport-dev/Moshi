@@ -52,8 +52,8 @@ export default function HomePage() {
     >
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-32 bg-gradient-to-b from-black/55 to-transparent"/>
       <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
-        <Link href="/live" aria-label="Voir les lives en cours" className="flex h-10 min-w-12 flex-col items-center justify-center rounded-xl bg-white/10 px-2 text-white backdrop-blur-sm">
-          <Tv2 size={19}/><span className="text-[8px] font-black tracking-wide">LIVE</span>
+        <Link href="/live" aria-label="Voir les lives en cours" className="flex h-10 min-w-12 flex-col items-center justify-center rounded-xl border border-white/15 bg-[#17131f]/55 px-2 text-white backdrop-blur-md">
+          <Tv2 size={19} className="text-[#FF8FB1]"/><span className="text-[8px] font-black tracking-wide">LIVE</span>
         </Link>
         <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-4 sm:gap-6">
           {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-white":"font-semibold text-white/65"}`}>
@@ -61,7 +61,7 @@ export default function HomePage() {
             {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
           </button>)}
         </nav>
-        <Link href="/search" aria-label="Rechercher" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm"><Search size={21}/></Link>
+        <Link href="/search" aria-label="Rechercher" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#17131f]/55 text-white backdrop-blur-md"><Search size={21}/></Link>
       </header>
       <HomeFeed mode={activeTab}/>
     </main>
