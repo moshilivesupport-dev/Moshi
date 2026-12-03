@@ -153,6 +153,69 @@ async function extractVideoFrame(file: File, second: number): Promise<string> {
   }
 }
 
+type CreateDraft = {
+  file: File;
+  caption: string;
+  visibility: "public" | "followers" | "private";
+  allowComments: boolean;
+  allowShare: boolean;
+  allowDownload: boolean;
+  soundId: string;
+  thumbnailUrl: string | null;
+  duration: number;
+  coverSecond: number;
+};
+
+const CREATE_DRAFT_DB = "moshi-create-video-draft";
+const CREATE_DRAFT_STORE = "drafts";
+
+function openCreateDraftDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(CREATE_DRAFT_DB, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(CREATE_DRAFT_STORE)) {
+        request.result.createObjectStore(CREATE_DRAFT_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB indisponible."));
+  });
+}
+
+async function saveCreateDraft(draft: CreateDraft): Promise<void> {
+  const db = await openCreateDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(CREATE_DRAFT_STORE, "readwrite");
+    transaction.objectStore(CREATE_DRAFT_STORE).put(draft, "current");
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error || new Error("Sauvegarde du brouillon impossible."));
+    transaction.onabort = () => reject(transaction.error || new Error("Sauvegarde du brouillon annulée."));
+  });
+  db.close();
+}
+
+async function readCreateDraft(): Promise<CreateDraft | null> {
+  const db = await openCreateDraftDb();
+  const draft = await new Promise<CreateDraft | null>((resolve, reject) => {
+    const request = db.transaction(CREATE_DRAFT_STORE, "readonly").objectStore(CREATE_DRAFT_STORE).get("current");
+    request.onsuccess = () => resolve((request.result as CreateDraft | undefined) || null);
+    request.onerror = () => reject(request.error || new Error("Lecture du brouillon impossible."));
+  });
+  db.close();
+  return draft;
+}
+
+async function clearCreateDraft(): Promise<void> {
+  const db = await openCreateDraftDb();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(CREATE_DRAFT_STORE, "readwrite");
+    transaction.objectStore(CREATE_DRAFT_STORE).delete("current");
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error || new Error("Suppression du brouillon impossible."));
+  });
+  db.close();
+}
+
 export default function CreatePageContent() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
@@ -179,11 +242,35 @@ export default function CreatePageContent() {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [authExpired, setAuthExpired] = useState(false);
 
   const hashtags = useMemo(
     () => extractHashtags(caption),
     [caption]
   );
+
+  // Restaurer le brouillon après reconnexion, y compris le fichier vidéo sélectionné.
+  useEffect(() => {
+    let cancelled = false;
+    void readCreateDraft().then((draft) => {
+      if (cancelled || !draft) return;
+      setFile(draft.file);
+      setPreviewUrl(URL.createObjectURL(draft.file));
+      setCaption(draft.caption);
+      setVisibility(draft.visibility);
+      setAllowComments(draft.allowComments);
+      setAllowShare(draft.allowShare);
+      setAllowDownload(draft.allowDownload);
+      setSoundId(draft.soundId);
+      setThumbnailUrl(draft.thumbnailUrl);
+      setDuration(draft.duration);
+      setCoverSecond(draft.coverSecond);
+      setError("Ton brouillon a été restauré. Tu peux reprendre la publication.");
+    }).catch((restoreError) => {
+      console.error("Restauration du brouillon vidéo impossible :", restoreError);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // La galerie s'ouvre uniquement à la demande de l'utilisateur.
   useEffect(() => {
@@ -371,6 +458,7 @@ export default function CreatePageContent() {
         soundId: soundId || null,
       });
 
+      await clearCreateDraft().catch((draftError) => console.warn("Nettoyage du brouillon après publication impossible :", draftError));
       router.replace("/");
       router.refresh();
     } catch (err) {
@@ -378,11 +466,26 @@ export default function CreatePageContent() {
         setError("Envoi annulé.");
       } else {
         console.error("Erreur publication vidéo :", err);
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Une erreur est survenue pendant la publication."
-        );
+        const message = err instanceof Error ? err.message : "Une erreur est survenue pendant la publication.";
+        if (message.toLowerCase().includes("session a expiré")) {
+          try {
+            if (file && duration !== null) {
+              await saveCreateDraft({
+                file, caption, visibility, allowComments, allowShare, allowDownload,
+                soundId, thumbnailUrl, duration, coverSecond,
+              });
+              setAuthExpired(true);
+              setError("Ta session a expiré, reconnecte-toi. Ton brouillon est conservé.");
+            } else {
+              setError(message);
+            }
+          } catch (draftError) {
+            console.error("Sauvegarde du brouillon avant reconnexion impossible :", draftError);
+            setError("Ta session a expiré. La sauvegarde du brouillon a échoué : garde cette page ouverte et reconnecte-toi.");
+          }
+        } else {
+          setError(message);
+        }
       }
     } finally {
       abortControllerRef.current = null;
@@ -663,6 +766,15 @@ export default function CreatePageContent() {
           <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-600">
             {error}
           </div>
+        )}
+        {authExpired && (
+          <button
+            type="button"
+            onClick={() => router.push("/auth/login?next=%2Fcreate")}
+            className="mt-3 w-full rounded-2xl bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 px-4 py-3 text-sm font-bold text-white"
+          >
+            Se reconnecter et reprendre la publication
+          </button>
         )}
 
         <div className="h-6" />
