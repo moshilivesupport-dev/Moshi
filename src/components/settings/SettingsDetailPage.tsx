@@ -221,6 +221,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
           <SettingRow title="Économiseur de données" description="Limite la qualité, désactive la lecture automatique et les vidéos en arrière-plan.">
             <Switch checked={settings.dataSaver} onChange={v => void change("dataSaver", v)} label="Économiseur de données" />
           </SettingRow>
+          <p className="px-4 pb-3 text-[11px] leading-5 text-gray-500">Sur certains iPhone, le navigateur ne communique pas l’état Wi-Fi/mobile à Moshi. Dans ce cas, le mode « Wi-Fi seulement » désactive la lecture automatique tant que le type de réseau n’est pas connu.</p>
           <SettingRow title="Lecture automatique des vidéos" description="Choisis quand les vidéos démarrent automatiquement.">
             <select value={settings.autoplay} onChange={e => void change("autoplay", e.target.value as MoshiSettings["autoplay"])} className="max-w-[145px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold">
               <option value="always">Toujours</option><option value="wifi">Wi-Fi seulement</option><option value="never">Jamais</option>
@@ -262,8 +263,14 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
           </SettingRow>)}
         </Group>
         <Group title="Visibilité">
-          <SettingRow title="Afficher mon statut en ligne"><Switch checked={settings.showOnlineStatus} onChange={v => void change("showOnlineStatus", v)} label="Afficher mon statut en ligne" /></SettingRow>
-          <SettingRow title="Apparaître dans les suggestions de comptes"><Switch checked={settings.accountSuggestions} onChange={v => void change("accountSuggestions", v)} label="Suggestions de comptes" /></SettingRow>
+          <div className="flex items-center gap-3 px-4 py-3.5 opacity-60" aria-disabled="true">
+            <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">Afficher mon statut en ligne</p><p className="text-xs text-gray-500">La présence globale sur les profils n’est pas encore disponible.</p></div>
+            <span className="text-[10px] font-bold text-gray-400">Bientôt</span>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3.5 opacity-60" aria-disabled="true">
+            <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">Apparaître dans les suggestions de comptes</p><p className="text-xs text-gray-500">Les suggestions de comptes ne sont pas encore activées dans Moshi.</p></div>
+            <span className="text-[10px] font-bold text-gray-400">Bientôt</span>
+          </div>
           <SettingRow title="Activité dans Top donateurs" description="Désactivé : ton nom est masqué dans le classement."><Switch checked={settings.showGiftActivity} onChange={v => void change("showGiftActivity", v)} label="Afficher mon activité de dons" /></SettingRow>
           <Link href="/settings/blocked" className="flex items-center gap-3 px-4 py-4 text-sm font-semibold text-gray-800"><EyeOff className="h-5 w-5 text-red-500" /> Utilisateurs bloqués <ChevronRight className="ml-auto h-5 w-5 text-moshi-purple" /></Link>
         </Group>
