@@ -267,9 +267,7 @@ export default function CreateMenu({
                     <button
                       type="button"
                       onClick={() => handleAction("/seller")}
-                      className={`flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition ${
-                        role === "admin" ? "col-span-2" : ""
-                      }`}
+                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
                     >
                       <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white shadow-sm">
                         <ShoppingBag size={18} />
