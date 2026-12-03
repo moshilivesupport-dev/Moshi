@@ -24,12 +24,13 @@ type Actor = {
 
 type NotificationItem = {
   id: string;
-  to_user_id: string;
-  from_user_id: string | null;
+  user_id: string;
+  actor_id: string | null;
   type: string;
-  video_id: string | null;
-  message: string | null;
-  read: boolean;
+  title: string;
+  body: string;
+  target_url: string | null;
+  read_at: string | null;
   created_at: string;
   actor?: Actor | null;
 };
@@ -72,7 +73,7 @@ export default function NotificationsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const unreadCount = items.filter((item) => !item.read).length;
+  const unreadCount = items.filter((item) => !item.read_at).length;
 
   const loadNotifications = useCallback(
     async (uid: string) => {
@@ -80,20 +81,22 @@ export default function NotificationsPage() {
         .from("notifications")
         .select(`
           id,
-          to_user_id,
-          from_user_id,
+          user_id,
+          actor_id,
           type,
-          video_id,
-          message,
-          read,
+          title,
+          body,
+          target_url,
+          read_at,
           created_at
         `)
-        .eq("to_user_id", uid)
+        .eq("user_id", uid)
         .order("created_at", { ascending: false })
         .limit(100);
 
       if (queryError) {
-        setError(queryError.message);
+        console.error("Chargement notifications impossible :", queryError);
+        setError("Impossible de charger tes notifications");
         return;
       }
 
@@ -102,7 +105,7 @@ export default function NotificationsPage() {
       const actorIds = Array.from(
         new Set(
           notifications
-            .map((item) => item.from_user_id)
+            .map((item) => item.actor_id)
             .filter((id): id is string => Boolean(id))
         )
       );
@@ -116,10 +119,11 @@ export default function NotificationsPage() {
           .in("id", actorIds);
 
         if (profileError) {
-          setError(profileError.message);
-        } else {
-          actors = (profiles || []) as Actor[];
+          console.error("Chargement des auteurs de notifications impossible :", profileError);
+          setError("Impossible de charger tes notifications");
+          return;
         }
+        actors = (profiles || []) as Actor[];
       }
 
       const actorMap = new Map(
@@ -129,8 +133,8 @@ export default function NotificationsPage() {
       setItems(
         notifications.map((item) => ({
           ...item,
-          actor: item.from_user_id
-            ? actorMap.get(item.from_user_id) || null
+          actor: item.actor_id
+            ? actorMap.get(item.actor_id) || null
             : null,
         }))
       );
@@ -173,7 +177,7 @@ export default function NotificationsPage() {
             event: "*",
             schema: "public",
             table: "notifications",
-            filter: `to_user_id=eq.${uid}`,
+            filter: `user_id=eq.${uid}`,
           },
           () => {
             void loadNotifications(uid);
@@ -205,56 +209,68 @@ export default function NotificationsPage() {
     if (!userId) return;
 
     const previous = items;
+    const readAt = new Date().toISOString();
 
     setItems((current) =>
       current.map((item) =>
-        item.id === id ? { ...item, read: true } : item
+        item.id === id ? { ...item, read_at: readAt } : item
       )
     );
 
-    const { error: updateError } = await supabase
+    const { data, error: updateError } = await supabase
       .from("notifications")
-      .update({ read: true })
+      .update({ read_at: readAt })
       .eq("id", id)
-      .eq("to_user_id", userId);
+      .eq("user_id", userId)
+      .is("read_at", null)
+      .select("id")
+      .maybeSingle();
 
-    if (updateError) {
+    if (updateError || !data) {
       setItems(previous);
+      console.error("Marquage notification comme lue impossible :", updateError ?? "Aucune ligne mise à jour");
       setError("Impossible de marquer cette notification comme lue.");
+      return;
     }
+    setError("");
   }
 
   async function markAllAsRead() {
     if (!userId || unreadCount === 0) return;
 
     const previous = items;
+    const readAt = new Date().toISOString();
 
     setItems((current) =>
       current.map((item) => ({
         ...item,
-        read: true,
+        read_at: item.read_at ?? readAt,
       }))
     );
 
     const { error: updateError } = await supabase
       .from("notifications")
-      .update({ read: true })
-      .eq("to_user_id", userId)
-      .eq("read", false);
+      .update({ read_at: readAt })
+      .eq("user_id", userId)
+      .is("read_at", null);
 
     if (updateError) {
       setItems(previous);
+      console.error("Marquage global des notifications impossible :", updateError);
       setError("Impossible de tout marquer comme lu.");
+      return;
     }
+    setError("");
+    await loadNotifications(userId);
   }
 
   function getNotificationLink(item: NotificationItem) {
-    if (item.video_id) {
-      return `/videos/${item.video_id}`;
+    if (item.target_url?.startsWith("/")) {
+      return item.target_url;
     }
 
-    if (item.from_user_id) {
-      return `/profile/${item.from_user_id}`;
+    if (item.actor_id) {
+      return `/profile/${item.actor_id}`;
     }
 
     return null;
@@ -297,7 +313,7 @@ export default function NotificationsPage() {
       <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
         {error && (
           <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
-            <p>{error}</p>
+            <p>{error === "Connecte-toi pour consulter tes notifications." ? error : "Impossible de charger tes notifications"}</p>
             <button type="button" onClick={() => userId ? void loadNotifications(userId) : window.location.reload()} className="mt-2 text-xs font-bold underline">Réessayer</button>
           </div>
         )}
@@ -331,7 +347,7 @@ export default function NotificationsPage() {
               const content = (
                 <div
                   className={`flex items-start gap-3 rounded-2xl border border-gray-100 p-4 shadow-sm transition ${
-                    item.read ? "bg-white" : "bg-purple-50"
+                    item.read_at ? "bg-white" : "bg-purple-50"
                   }`}
                 >
                   <div className="relative shrink-0">
@@ -354,11 +370,11 @@ export default function NotificationsPage() {
 
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-gray-800">
-                      {item.from_user_id && (
+                      {item.actor_id && (
                         <strong>{actorName} </strong>
                       )}
 
-                      {item.message ||
+                      {item.body || item.title ||
                         "Tu as une nouvelle notification."}
                     </p>
 
@@ -367,7 +383,7 @@ export default function NotificationsPage() {
                     </p>
                   </div>
 
-                  {!item.read && (
+                  {!item.read_at && (
                     <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-purple-600" />
                   )}
                 </div>
@@ -381,7 +397,7 @@ export default function NotificationsPage() {
                     <Link
                       href={href}
                       onClick={() => {
-                        if (!item.read) {
+                        if (!item.read_at) {
                           void markAsRead(item.id);
                         }
                       }}
@@ -392,7 +408,7 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (!item.read) {
+                        if (!item.read_at) {
                           void markAsRead(item.id);
                         }
                       }}
