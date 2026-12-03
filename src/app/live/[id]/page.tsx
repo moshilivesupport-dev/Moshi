@@ -54,6 +54,7 @@ import LiveGuestManager from "@/components/live/LiveGuestManager";
 import LiveGuestRequestsPanel from "@/components/live/LiveGuestRequestsPanel";
 import LiveMatchPanel, { BoxingGloves } from "@/components/live/LiveMatchPanel";
 import LiveTapSync from "@/components/live/LiveTapSync";
+import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 import type { LiveMediaControls } from "@/components/live/LiveKitRoom";
 
@@ -108,6 +109,7 @@ export default function LiveRoomPage() {
   const id = params.id;
 
   const supabase = useMemo(() => createClient(), []);
+  const { settings: moshiSettings } = useMoshiSettings();
 
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
@@ -282,7 +284,9 @@ export default function LiveRoomPage() {
       colorEnd: gradient.end,
     };
 
-    setHearts((previous) => [...previous, heart]);
+    if (!moshiSettings.reducedMotion) {
+      setHearts((previous) => [...previous, heart]);
+    }
 
     if (currentUser && id) {
       void supabase
@@ -299,11 +303,13 @@ export default function LiveRoomPage() {
         });
     }
 
-    window.setTimeout(() => {
-      setHearts((previous) =>
-        previous.filter((item) => item.id !== heart.id)
-      );
-    }, 2200);
+    if (!moshiSettings.reducedMotion) {
+      window.setTimeout(() => {
+        setHearts((previous) =>
+          previous.filter((item) => item.id !== heart.id)
+        );
+      }, 2200);
+    }
   };
 
   // LIKE VIA LE BOUTON CŒUR DE LA BARRE SPECTATEUR
