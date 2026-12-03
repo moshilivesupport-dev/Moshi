@@ -1394,55 +1394,6 @@ export default function LiveRoomPage() {
       </aside>
 
       {isHost && (
-        <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-zinc-950/75 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
-          <div className="mx-auto flex max-w-md items-center justify-around gap-3">
-            <button
-              type="button"
-              onClick={() => void openLiveProducts()}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-                <Package size={19} />
-              </span>
-              <span className="text-[10px] font-semibold">Produits</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-                <Users size={19} />
-              </span>
-              <span className="text-[10px] font-semibold">Invités</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("moshi-open-match"))}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
-              aria-label="Ouvrir Match Live"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15">
-                <BoxingGloves />
-              </span>
-              <span className="text-[10px] font-semibold">Match</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsMoreOpen(true)}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
-              aria-label="Plus d'options"
-            >
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-                <MoreHorizontal size={20} />
-              </span>
-              <span className="text-[10px] font-semibold">Plus</span>
-            </button>
-          </div>
-      {isHost && (
         isSellerLive ? (
           <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-zinc-950/75 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
             <div className="mx-auto flex max-w-md items-center justify-around gap-3">
