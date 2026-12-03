@@ -12,6 +12,7 @@ type UploadOptions = {
   visibility?: "public" | "followers" | "private";
   allowComments?: boolean;
   allowShare?: boolean;
+  allowDownload?: boolean;
   soundId?: string | null;
 };
 
@@ -128,6 +129,7 @@ export async function uploadVideoToR2({
   visibility = "public",
   allowComments = true,
   allowShare = true,
+  allowDownload = false,
   soundId = null,
 }: UploadOptions): Promise<string> {
   if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
@@ -300,6 +302,7 @@ export async function uploadVideoToR2({
         visibility,
         allowComments,
         allowShare,
+        allowDownload,
         soundId,
       }),
     });
