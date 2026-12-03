@@ -53,6 +53,57 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   return data;
 }
 
+async function uploadPart(
+  url: string,
+  token: string,
+  chunk: Blob,
+  onProgress: (loaded: number, total: number) => void,
+  signal?: AbortSignal
+): Promise<ApiResponse> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    const abort = () => xhr.abort();
+    if (signal?.aborted) {
+      reject(new DOMException("Envoi annulé.", "AbortError"));
+      return;
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+
+    xhr.upload.onprogress = (event: ProgressEvent) => {
+      if (event.lengthComputable) onProgress(event.loaded, event.total);
+    };
+    xhr.onload = () => {
+      signal?.removeEventListener("abort", abort);
+      let data: ApiResponse;
+      try {
+        data = JSON.parse(xhr.responseText) as ApiResponse;
+      } catch (parseError) {
+        console.error("Réponse JSON de la partie vidéo illisible :", parseError);
+        reject(new Error(`Réponse invalide du serveur d'upload (${xhr.status}).`));
+        return;
+      }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        const reference = data.errorId ? ` (réf. ${data.errorId})` : "";
+        reject(new Error(`${data.error || `Erreur serveur (${xhr.status}).`}${reference}`));
+        return;
+      }
+      resolve(data);
+    };
+    xhr.onerror = () => {
+      signal?.removeEventListener("abort", abort);
+      reject(new Error("Connexion interrompue, réessayer."));
+    };
+    xhr.onabort = () => {
+      signal?.removeEventListener("abort", abort);
+      reject(new DOMException("Envoi annulé.", "AbortError"));
+    };
+    xhr.send(chunk);
+  });
+}
+
 export async function uploadVideoToR2({
   supabase,
   file,
