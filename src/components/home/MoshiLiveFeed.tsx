@@ -119,23 +119,23 @@ export default function MoshiLiveFeed() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center bg-black">
-        <Loader2 className="h-9 w-9 animate-spin text-purple-400" />
+      <div className="flex min-h-[60dvh] items-center justify-center bg-moshi-bg">
+        <Loader2 className="h-9 w-9 animate-spin text-moshi-purple" />
       </div>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-black px-3 pb-24 pt-36">
+    <div className="min-h-[70dvh] overflow-y-auto bg-moshi-bg px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-5">
       <div className="mb-5 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
-            <h1 className="text-lg font-extrabold text-white">
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500" />
+            <h1 className="text-lg font-extrabold text-gray-900">
               Moshi Live
             </h1>
           </div>
-          <p className="mt-1 text-xs text-white/55">
+          <p className="mt-1 text-xs text-gray-500">
             {lives.length} direct{lives.length > 1 ? "s" : ""} en cours
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function MoshiLiveFeed() {
           type="button"
           onClick={() => void loadLives(true)}
           disabled={refreshing}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-50"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-gray-600 shadow-sm disabled:opacity-50"
           aria-label="Actualiser les lives"
         >
           <RefreshCw
@@ -154,13 +154,33 @@ export default function MoshiLiveFeed() {
         </button>
       </div>
 
+      {lives.length > 0 && (
+        <section className="mb-5">
+          <h2 className="mb-3 text-sm font-extrabold text-gray-900">En direct</h2>
+          <div className="flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {lives.map((live) => {
+              const hostName = live.profiles?.full_name || live.profiles?.username || "Diffuseur";
+              return <Link key={live.id} href={`/live/${live.id}`} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+                <span className="relative h-[62px] w-[62px] rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[3px]">
+                  <span className="relative block h-full w-full overflow-hidden rounded-full border-2 border-white bg-gray-100">
+                    {live.profiles?.avatar_url ? <Image src={live.profiles.avatar_url} alt={hostName} fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-sm font-bold text-purple-600">{hostName.charAt(0).toUpperCase()}</span>}
+                  </span>
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-rose-500 px-2 py-0.5 text-[8px] font-extrabold text-white">LIVE</span>
+                </span>
+                <span className="w-full truncate text-center text-[10px] font-semibold text-gray-600">{hostName}</span>
+              </Link>;
+            })}
+          </div>
+        </section>
+      )}
+
       {error && (
-        <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 p-3">
-          <p className="text-sm text-red-300">{error}</p>
+        <div className="mb-4 rounded-xl border border-red-100 bg-red-50 p-3">
+          <p className="text-sm text-red-700">{error}</p>
           <button
             type="button"
             onClick={() => void loadLives()}
-            className="mt-2 text-xs font-bold text-white underline"
+            className="mt-2 text-xs font-bold text-red-700 underline"
           >
             Réessayer
           </button>
@@ -168,16 +188,16 @@ export default function MoshiLiveFeed() {
       )}
 
       {lives.length === 0 ? (
-        <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
-          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/10">
+        <div className="flex min-h-[42vh] flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 bg-white px-5 text-center">
+          <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-purple-50">
             <PlayCircle size={42} className="text-white/50" />
           </div>
 
-          <h2 className="text-base font-bold text-white">
+          <h2 className="text-base font-bold text-gray-900">
             Aucun live pour le moment
           </h2>
 
-          <p className="mt-2 max-w-[250px] text-sm text-white/50">
+          <p className="mt-2 max-w-[250px] text-sm text-gray-500">
             Les diffusions en direct apparaîtront ici dès leur démarrage.
           </p>
 
@@ -200,7 +220,7 @@ export default function MoshiLiveFeed() {
               <Link
                 href={`/live/${live.id}`}
                 key={live.id}
-                className="group relative aspect-[9/16] overflow-hidden rounded-2xl border border-white/10 bg-zinc-900"
+                className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white bg-white shadow-sm ring-1 ring-gray-100 transition-transform duration-200 active:scale-[0.99]"
               >
                 {live.profiles?.avatar_url ? (
                   <Image
@@ -208,13 +228,13 @@ export default function MoshiLiveFeed() {
                     alt={hostName}
                     fill
                     unoptimized
-                    className="object-cover opacity-65 transition-transform duration-300 group-hover:scale-105"
+                    className="object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="absolute inset-0 bg-gradient-to-br from-purple-900 via-pink-900 to-black" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-300 via-pink-200 to-blue-300" />
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/30" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-black/10" />
 
                 <div className="absolute left-2 top-2 flex items-center gap-1.5">
                   <span className="flex items-center gap-1 rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white">
