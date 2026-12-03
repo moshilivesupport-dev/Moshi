@@ -475,7 +475,7 @@ export default function MessagesPage() {
       )}
 
       <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
-        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
           {(["Tous", "Non lus"] as const).map(tab => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold ${activeFilter === tab ? "moshi-gradient text-white" : "bg-white text-gray-500"}`}>{tab}</button>)}
           <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Commandes</span>
           <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Demandes</span>
@@ -528,7 +528,7 @@ export default function MessagesPage() {
                       {name.charAt(0).toUpperCase()}
                     </div>
                   )}
-                </div>
+                </div></div>
 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2">
