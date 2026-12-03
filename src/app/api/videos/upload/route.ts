@@ -606,6 +606,71 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Reprendre une session existante après interruption ou rechargement.
+    if (body.action === "resume") {
+      const sessionId = String(body.sessionId || "");
+      if (!validUuid(sessionId)) return jsonError("Session invalide.");
+      const session = await getSession(sessionId, user.id);
+      if (!session) return jsonError("Session introuvable.", 404);
+
+      const existingVideoId = await findExistingVideo(session.object_key, user.id);
+      if (existingVideoId) {
+        return NextResponse.json({ success: true, completedVideoId: existingVideoId });
+      }
+      if (!isValidSession(session)) return jsonError("Session expirée ou introuvable.", 404);
+
+      const metadata = session.metadata || {};
+      if (
+        metadata.file_name !== String(body.fileName || "") ||
+        Number(metadata.file_size) !== Number(body.fileSize) ||
+        metadata.mime_type !== String(body.mimeType || "")
+      ) {
+        return jsonError("Le fichier sélectionné ne correspond pas à cette session.", 409);
+      }
+
+      const bucket = await getBucket();
+      const directObject = !session.upload_id ? await bucket.head(session.object_key) : null;
+      const directUploaded = Boolean(directObject && directObject.size === session.file_size);
+      const uploadedParts = Array.isArray(metadata.uploaded_parts)
+        ? metadata.uploaded_parts as UploadedPart[]
+        : [];
+
+      return NextResponse.json({
+        success: true,
+        sessionId: session.id,
+        uploadMode: session.upload_id ? "multipart" : "direct",
+        partSize: PART_SIZE,
+        expectedParts: session.expected_parts,
+        uploadedParts,
+        directUploaded,
+      });
+    }
+
+    // Enregistrer chaque ETag côté serveur pour permettre la reprise après fermeture.
+    if (body.action === "recordPart") {
+      const sessionId = String(body.sessionId || "");
+      const partNumber = Number(body.partNumber);
+      const etag = String(body.etag || "");
+      if (!validUuid(sessionId) || !Number.isInteger(partNumber) || partNumber < 1 || !etag || etag.length > 256) {
+        return jsonError("Confirmation de partie invalide.");
+      }
+      const session = await getSession(sessionId, user.id);
+      if (!session || !session.upload_id || !isValidSession(session) || partNumber > session.expected_parts) {
+        return jsonError("Session expirée ou introuvable.", 404);
+      }
+      const metadata = session.metadata || {};
+      const previous = Array.isArray(metadata.uploaded_parts) ? metadata.uploaded_parts as UploadedPart[] : [];
+      const uploadedParts = [...previous.filter((part) => part.partNumber !== partNumber), { partNumber, etag }]
+        .sort((a, b) => a.partNumber - b.partNumber);
+      const { error: updateError } = await admin
+        .from("video_upload_sessions")
+        .update({ metadata: { ...metadata, uploaded_parts: uploadedParts } })
+        .eq("id", session.id)
+        .eq("user_id", user.id);
+      if (updateError) throw new Error(`SUPABASE_RECORD_PART_FAILED code=${updateError.code || "unknown"} message=${updateError.message}`);
+      return NextResponse.json({ success: true, uploadedParts });
+    }
+
     // Générer une URL signée courte pour transférer chaque partie directement vers R2.
     if (body.action === "signPart") {
       const sessionId = String(body.sessionId || "");
@@ -816,12 +881,18 @@ export async function POST(request: NextRequest) {
     return jsonError("Action POST inconnue.");
   } catch (error) {
     const errorId = crypto.randomUUID().slice(0, 8);
+    const errorMessage = error instanceof Error ? error.message : "Erreur inconnue";
+    const missingVariables = errorMessage.includes("Identifiants R2 absents")
+      ? ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
+      : [];
     console.error("Erreur API upload vidéo :", {
       errorId,
       provider: "Cloudflare R2 / Supabase",
       httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
       code: (error as { code?: string })?.code ?? null,
-      message: error instanceof Error ? error.message : "Erreur inconnue",
+      missingVariables,
+      message: errorMessage,
+      storageResponse: (error as { response?: unknown })?.response ?? null,
       stack: error instanceof Error ? error.stack : undefined,
     });
 
