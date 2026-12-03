@@ -26,7 +26,6 @@ import {
   Users,
   Heart,
   Share2,
-  MoreHorizontal,
 } from "lucide-react";
 
 type Profile = {
@@ -647,13 +646,6 @@ export default function LiveMatchPage() {
   const percentA = total > 0 ? (scoreA / total) * 100 : 50;
 
   const active = live.match_status === "active";
-
-  const leader =
-    scoreA > scoreB
-      ? hostName
-      : scoreB > scoreA
-      ? opponentName
-      : "Égalité";
 
   return (
     <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black text-white">
