@@ -93,17 +93,24 @@ function FeedVideo({
   item,
   onQualifiedView,
   onDoubleTap,
+  onNotInterested,
+  onSave,
+  onReport,
   children,
 }: {
   item: FeedItem;
   onQualifiedView: (videoId: string) => void;
   onDoubleTap: () => void;
+  onNotInterested: () => void;
+  onSave: () => void;
+  onReport: () => void;
   children?: ReactNode;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const viewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const firstGestureRef = useRef(false);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -115,6 +122,8 @@ function FeedVideo({
   const [duration, setDuration] = useState(0);
   const [scrubbing, setScrubbing] = useState(false);
   const [subtitlesVisible, setSubtitlesVisible] = useState(true);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const { settings } = useMoshiSettings();
   const [isWifi, setIsWifi] = useState(false);
   const canAutoPlay = !settings.dataSaver && settings.autoplay !== "never" &&
@@ -224,6 +233,7 @@ function FeedVideo({
       if (tapTimerRef.current) {
         clearTimeout(tapTimerRef.current);
       }
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
 
       video?.pause();
     };
