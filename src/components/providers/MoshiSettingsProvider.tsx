@@ -193,15 +193,41 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (!session?.user) {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const uid = session?.user?.id ?? null;
+      setUserId(uid);
+      if (!uid) {
         setPendingDeletion(null);
         return;
       }
-      const { data } = await supabase.from("account_deletion_requests")
-        .select("scheduled_for").eq("user_id", session.user.id).eq("status", "pending")
-        .order("requested_at", { ascending: false }).limit(1).maybeSingle();
-      setPendingDeletion(data?.scheduled_for ? { scheduled_for: data.scheduled_for } : null);
+      // Différer les appels Supabase après le callback d’auth pour éviter
+      // de bloquer le verrou interne de session.
+      window.setTimeout(() => {
+        const queued = readJson(QUEUE_KEY);
+        if (queued && navigator.onLine) {
+          const nextSettings = { ...DEFAULT_MOSHI_SETTINGS, ...queued } as MoshiSettings;
+          void supabase.from("user_settings").upsert(
+            { user_id: uid, settings: nextSettings, updated_at: new Date().toISOString() },
+            { onConflict: "user_id" }
+          ).then(({ error: queueError }) => {
+            if (!queueError) {
+              window.localStorage.removeItem(QUEUE_KEY);
+              window.localStorage.setItem(LOCAL_KEY, JSON.stringify(nextSettings));
+              setSettings(nextSettings);
+              applySettings(nextSettings);
+              setError(null);
+              setSaved(true);
+              window.setTimeout(() => setSaved(false), 2000);
+            } else {
+              setError("Les réglages restent enregistrés sur cet appareil. Réessaie la synchronisation.");
+            }
+          });
+        }
+        void supabase.from("account_deletion_requests")
+          .select("scheduled_for").eq("user_id", uid).eq("status", "pending")
+          .order("requested_at", { ascending: false }).limit(1).maybeSingle()
+          .then(({ data }) => setPendingDeletion(data?.scheduled_for ? { scheduled_for: data.scheduled_for } : null));
+      }, 0);
     });
     return () => subscription.unsubscribe();
   }, [supabase]);
