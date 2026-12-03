@@ -715,6 +715,8 @@ export default function LiveMatchPage() {
         onGiftClick={() => setIsGiftPanelOpen(true)}
         onShareClick={() => void handleMatchShare()}
         onMoreClick={() => setIsMoreOpen(true)}
+        teamAUserId={live.host_id}
+        teamBUserId={live.opponent_id || undefined}
       />
 
       {isMoreOpen && (
