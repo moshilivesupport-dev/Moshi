@@ -1218,6 +1218,18 @@ export default function LiveRoomPage() {
         </div>
       )}
 
+      {!isHost && !isModerator && isMoreOpen && (
+        <div className="absolute inset-0 z-[70] flex items-end bg-black/55" onClick={() => setIsMoreOpen(false)}>
+          <section className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950/95 p-5 pb-[max(env(safe-area-inset-bottom),24px)] backdrop-blur-2xl" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-white">Plus d’options</p><p className="mt-0.5 text-[10px] text-white/45">Interactions du live</p></div><button type="button" onClick={() => setIsMoreOpen(false)} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10"><X size={17}/></button></div>
+            <button type="button" onClick={() => { setIsMoreOpen(false); void handleRequestToJoin(); }} disabled={guestRequestLoading || guestRequestSent} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left disabled:opacity-60">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-600/35 to-pink-500/35 text-fuchsia-200"><UserPlus size={19}/></span>
+              <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-white">{guestRequestSent ? "Demande envoyée" : "Demander à rejoindre"}</span><span className="mt-0.5 block text-[10px] text-white/45">{guestRequestLoading ? "Envoi de la demande…" : "Rejoindre le direct en tant qu’invité"}</span></span><span className="text-xs text-white/50">›</span>
+            </button>
+            <button type="button" onClick={handleShare} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><Share2 size={18}/></span><span className="text-xs font-bold text-white">Partager le live</span></button>
+          </section>
+        </div>
+      )}
       {(isHost || isModerator) && isMoreOpen && (
         <div
           className="absolute inset-0 z-[70] flex items-end bg-black/55"
