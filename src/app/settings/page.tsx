@@ -156,6 +156,10 @@ export default function SettingsPage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
+  const [deletionStep, setDeletionStep] = useState(1);
+  const [deletionReason, setDeletionReason] = useState("");
+  const [deletionUnderstood, setDeletionUnderstood] = useState(false);
+  const [pendingDeletion, setPendingDeletion] = useState<{ scheduled_for: string } | null>(null);
   const { settings: appSettings, updateSetting: updateAppSetting, saved: settingsSaved, error: settingsError, retrySave } = useMoshiSettings();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -412,11 +416,10 @@ export default function SettingsPage() {
 
   async function handleDeleteAccount() {
     if (deletingAccount) return;
-    const confirmed = window.confirm(t("Supprimer ton compte Moshi est définitif. Tes informations et ton accès seront supprimés. Continuer ?"));
-    if (!confirmed) return;
-    const typed = window.prompt(t("Pour confirmer, écris exactement SUPPRIMER."));
-    if (typed !== "SUPPRIMER") return;
     setDeletePassword("");
+    setDeletionStep(1);
+    setDeletionReason("");
+    setDeletionUnderstood(false);
     setShowDeletePassword(true);
   }
 
@@ -428,7 +431,7 @@ export default function SettingsPage() {
       const response = await fetch("/api/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: deletePassword }),
+        body: JSON.stringify({ password: deletePassword, reason: deletionReason, understood: deletionUnderstood }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || t("Impossible de supprimer le compte."));
@@ -848,14 +851,40 @@ export default function SettingsPage() {
       </div>
 
       {showDeletePassword && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
-            <h2 id="delete-account-title" className="text-base font-extrabold text-red-700">{t("Confirmer la suppression")}</h2>
-            <p className="mt-2 text-xs leading-5 text-gray-600">{t("Saisis ton mot de passe pour supprimer définitivement ton compte Moshi.")}</p>
-            <input type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder={t("Mot de passe actuel")} className="mt-4 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
-            <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setShowDeletePassword(false)} disabled={deletingAccount} className="flex-1 rounded-xl border border-gray-200 px-3 py-3 text-sm font-bold text-gray-700">{t("Annuler")}</button>
-              <button type="button" onClick={() => void confirmDeleteAccount()} disabled={!deletePassword || deletingAccount} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-50">{deletingAccount && <Loader2 className="h-4 w-4 animate-spin" />}{t("Supprimer définitivement")}</button>
+        <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/50 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+          <div className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div><p className="text-[10px] font-extrabold uppercase tracking-widest text-red-500">Étape {deletionStep}/4</p><h2 id="delete-account-title" className="mt-1 text-lg font-extrabold text-gray-900">Supprimer mon compte</h2></div>
+              <button type="button" onClick={() => setShowDeletePassword(false)} className="rounded-full bg-gray-100 px-3 py-2 text-sm font-bold text-gray-600">Fermer</button>
+            </div>
+            <div className="mb-5 flex gap-1.5">{[1,2,3,4].map(n => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= deletionStep ? "bg-red-500" : "bg-gray-100"}`} />)}</div>
+            {deletionStep === 1 && <>
+              <h3 className="font-bold text-gray-900">Ce qui change après ta demande</h3>
+              <p className="mt-2 text-sm leading-6 text-gray-600">Ton profil sera masqué et tu seras déconnecté. Après 30 jours, le compte et ses données personnelles seront supprimés.</p>
+              <div className="mt-3 rounded-2xl bg-red-50 p-4 text-sm text-red-800"><p className="font-bold">Supprimés</p><p className="mt-1 text-xs leading-5">Profil, publications, médias associés et préférences personnelles.</p><p className="mt-3 font-bold">Conservés lorsque la loi l’exige</p><p className="mt-1 text-xs leading-5">Commandes, factures et justificatifs comptables nécessaires.</p></div>
+              <p className="mt-3 text-xs leading-5 text-amber-700">Vérifie avant de continuer : commandes en cours, solde du portefeuille, gains vendeur non retirés et abonnements actifs peuvent nécessiter une régularisation.</p>
+            </>}
+            {deletionStep === 2 && <>
+              <h3 className="font-bold text-gray-900">Avant de partir</h3>
+              <p className="mt-2 text-sm text-gray-600">Tu peux choisir une solution moins définitive.</p>
+              <Link href="/settings/data" onClick={() => setShowDeletePassword(false)} className="mt-3 block rounded-2xl border border-purple-100 p-4"><p className="text-sm font-bold text-moshi-purple">Télécharger mes données</p><p className="mt-1 text-xs text-gray-500">Récupérer une copie de tes informations.</p></Link>
+              <div className="mt-2 rounded-2xl border border-gray-100 p-4"><p className="text-sm font-bold text-gray-800">Désactiver temporairement</p><p className="mt-1 text-xs text-gray-500">Tu peux simplement te déconnecter et revenir plus tard ; la désactivation temporaire dédiée n’est pas encore disponible.</p></div>
+            </>}
+            {deletionStep === 3 && <>
+              <h3 className="font-bold text-gray-900">Pourquoi souhaites-tu partir ?</h3>
+              <p className="mt-2 text-xs text-gray-500">Cette réponse est facultative et nous aide à améliorer Moshi.</p>
+              <select value={deletionReason} onChange={e => setDeletionReason(e.target.value)} className="mt-3 w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm"><option value="">Je préfère ne pas répondre</option><option value="not_useful">Je n’utilise plus Moshi</option><option value="privacy">Confidentialité</option><option value="technical">Problème technique</option><option value="other">Autre raison</option></select>
+            </>}
+            {deletionStep === 4 && <>
+              <h3 className="font-bold text-gray-900">Confirmation sécurisée</h3>
+              <p className="mt-2 text-xs leading-5 text-gray-600">La demande peut être annulée en te reconnectant dans les 30 jours.</p>
+              <input type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder="Mot de passe actuel" className="mt-3 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
+              <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-gray-700"><input type="checkbox" checked={deletionUnderstood} onChange={e => setDeletionUnderstood(e.target.checked)} className="mt-1 h-4 w-4 accent-red-600" />Je comprends que mon compte sera supprimé définitivement après 30 jours.</label>
+              <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Après confirmation, ton profil sera masqué et ta session sera fermée immédiatement.</p>
+            </>}
+            <div className="mt-5 flex gap-2">
+              <button type="button" onClick={() => deletionStep === 1 ? setShowDeletePassword(false) : setDeletionStep(v => Math.max(1,v-1))} disabled={deletingAccount} className="flex-1 rounded-xl border border-gray-200 px-3 py-3 text-sm font-bold text-gray-700">{deletionStep === 1 ? "Annuler" : "Retour"}</button>
+              {deletionStep < 4 ? <button type="button" onClick={() => setDeletionStep(v => Math.min(4,v+1))} className="flex-1 rounded-xl moshi-gradient px-3 py-3 text-sm font-bold text-white">Continuer</button> : <button type="button" onClick={() => void confirmDeleteAccount()} disabled={!deletePassword || !deletionUnderstood || deletingAccount} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-40">{deletingAccount && <Loader2 className="h-4 w-4 animate-spin" />}Programmer la suppression</button>}
             </div>
           </div>
         </div>
