@@ -262,8 +262,8 @@ export default function NotificationsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F7FC] pb-28">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 py-4 backdrop-blur">
+    <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-4 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Link
             href="/"
@@ -295,10 +295,11 @@ export default function NotificationsPage() {
         </button>
       </header>
 
-      <section className="mx-auto max-w-xl px-4 py-4">
+      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
         {error && (
-          <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">
-            {error}
+          <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+            <p>{error}</p>
+            <button type="button" onClick={() => userId ? void loadNotifications(userId) : window.location.reload()} className="mt-2 text-xs font-bold underline">Réessayer</button>
           </div>
         )}
 
@@ -332,7 +333,7 @@ export default function NotificationsPage() {
 
               const content = (
                 <div
-                  className={`flex items-start gap-3 rounded-2xl p-4 transition ${
+                  className={`flex items-start gap-3 rounded-2xl border border-gray-100 p-4 shadow-sm transition ${
                     item.read ? "bg-white" : "bg-purple-50"
                   }`}
                 >
