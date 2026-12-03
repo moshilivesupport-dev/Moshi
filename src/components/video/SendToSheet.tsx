@@ -50,8 +50,9 @@ export default function SendToSheet({ videoId, videoUrl, allowDownload, onClose,
     setBusy(contact.id); setError("");
     try {
       const pair = [userId, contact.id].sort().join(":");
-      let { data: conversation, error: convError } = await supabase.from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
+      const { data: existingConversation, error: convError } = await supabase.from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
       if (convError) throw convError;
+      let conversation = existingConversation;
       if (!conversation) {
         const created = await supabase.from("conversations").insert({ type: "direct", created_by: userId, direct_pair_key: pair }).select("id").single();
         if (created.error) throw created.error;
