@@ -152,12 +152,6 @@ export default function LiveMatchPanel({
   const [autoSearching, setAutoSearching] = useState(false);
   const [autoMessage, setAutoMessage] = useState("");
 
-  const handleMatchButtonClick = useCallback(() => {
-    setOpen((value) => !value);
-    setError("");
-    setNotice("");
-  }, []);
-
   useEffect(() => {
     const openMatch = () => {
       setOpen(true);
@@ -695,7 +689,7 @@ export default function LiveMatchPanel({
             </button>
           )}
         </div>
-      ) : null)}
+      ) : null}
 
       {open && isHost && !active && (
         <div className="mb-2 max-h-[68dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#160D25] p-4 text-white shadow-2xl">
