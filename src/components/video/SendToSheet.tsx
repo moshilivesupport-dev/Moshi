@@ -114,7 +114,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           <p className="mb-3 text-xs font-bold text-white/55">PARTAGER</p>
           <div className="flex gap-3 overflow-x-auto pb-3">
             {[
-              {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;onShared();})},
+              {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
               {label:"Copier le lien",icon:Copy,fn:copyLink},
               {label:"WhatsApp",icon:MessageCircle,fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
               {label:"Statut WhatsApp",icon:Smartphone,fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
