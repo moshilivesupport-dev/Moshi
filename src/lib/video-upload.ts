@@ -60,7 +60,7 @@ async function readResponse(response: Response): Promise<ApiResponse> {
       throw new Error(`Session expirée, reconnecte-toi (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
     }
     if (response.status === 413) {
-      throw new Error("Vidéo trop lourde (max 500 Mo).");
+      throw new Error(`Vidéo trop lourde (max 500 Mo) (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
     }
     if (response.status >= 500) {
       console.error("Échec serveur de l'envoi vidéo :", { status: response.status, errorId: data?.errorId, reason: data?.reason });
@@ -111,7 +111,7 @@ async function uploadDirect(
             status: xhr.status, errorId: data.errorId, reason: data.reason,
           });
           const message = xhr.status === 413
-            ? "Vidéo trop lourde (max 500 Mo)."
+            ? `Vidéo trop lourde (max 500 Mo) (réf. ${data.errorId || "non disponible"}).`
             : xhr.status >= 500
               ? `Service d'envoi indisponible (réf. ${data.errorId || "non disponible"}).`
               : (data.error || `Échec de l'envoi vidéo (HTTP ${xhr.status}).`);
