@@ -139,6 +139,10 @@ export default function LiveRoomPage() {
   const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
   const [isSoundboardOpen, setIsSoundboardOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isLiveProductsOpen, setIsLiveProductsOpen] = useState(false);
+  const [liveSellerProducts, setLiveSellerProducts] = useState<any[]>([]);
+  const [liveProductsLoading, setLiveProductsLoading] = useState(false);
+  const [liveProductSaving, setLiveProductSaving] = useState(false);
 
   const [giftQueue, setGiftQueue] = useState<GiftAnimationItem[]>([]);
   const [mediaControls, setMediaControls] =
@@ -870,6 +874,57 @@ export default function LiveRoomPage() {
     }
   };
 
+  // Produits vendeur : gestion de l'épinglage pendant le direct.
+  const openLiveProducts = async () => {
+    if (!isHost || !currentUser?.id) return;
+    setIsMoreOpen(false);
+    setIsLiveProductsOpen(true);
+    setLiveProductsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("products")
+        .select("id,title,price,currency,stock,images")
+        .eq("seller_id", currentUser.id)
+        .eq("status", "active")
+        .gt("stock", 0)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setLiveSellerProducts(data || []);
+    } catch (error) {
+      console.error("Chargement des produits du live :", error);
+      alert("Impossible de charger les produits disponibles.");
+    } finally {
+      setLiveProductsLoading(false);
+    }
+  };
+
+  const handlePinLiveProduct = async (product: any | null) => {
+    if (!isHost || !currentUser?.id || !live?.id || liveProductSaving) return;
+    setLiveProductSaving(true);
+    try {
+      const { error } = await supabase
+        .from("lives")
+        .update({ product_id: product?.id ?? null })
+        .eq("id", live.id)
+        .eq("host_id", currentUser.id);
+      if (error) throw error;
+      const image = Array.isArray(product?.images)
+        ? product.images.find((item: any) => typeof item === "string" ? item.trim() : typeof item?.url === "string" && item.url.trim())
+        : null;
+      const imageUrl = typeof image === "string" ? image : image?.url || null;
+      setLive((previous: any) => ({
+        ...previous,
+        product: product ? { ...product, image_url: imageUrl, price: Number(product.price || 0) } : null,
+      }));
+      setIsLiveProductsOpen(false);
+    } catch (error: any) {
+      console.error("Modification du produit épinglé :", error);
+      alert(error?.message || "Impossible de modifier le produit du live.");
+    } finally {
+      setLiveProductSaving(false);
+    }
+  };
+
   // TERMINER LE LIVE
   const handleEndLive = async () => {
     if (!live || !isHost) return;
@@ -1439,6 +1494,11 @@ export default function LiveRoomPage() {
                 <Users size={23} /><span className="text-[11px]">Invités</span>
               </button>
               {isHost && (
+                <button type="button" onClick={openLiveProducts} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
+                  <Package size={23} /><span className="text-[11px]">Produits du live</span>
+                </button>
+              )}
+              {isHost && (
                 <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-moderators")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
                   <ShieldCheck size={23} /><span className="text-[11px]">Modérateurs</span>
                 </button>
@@ -1488,6 +1548,56 @@ export default function LiveRoomPage() {
                 : "Copier le lien du live"}
             </button>
           </div>
+        </div>
+      )}
+
+      {isHost && isLiveProductsOpen && (
+        <div className="absolute inset-0 z-[85] flex items-end bg-black/65" onClick={() => setIsLiveProductsOpen(false)}>
+          <section className="max-h-[78dvh] w-full overflow-y-auto rounded-t-3xl border-t border-white/15 bg-zinc-950 p-5 pb-[max(env(safe-area-inset-bottom),24px)] text-white" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-extrabold">Produits du live</h2>
+                <p className="text-xs text-white/60">Épingle ou remplace un produit sans interrompre la vidéo.</p>
+              </div>
+              <button type="button" onClick={() => setIsLiveProductsOpen(false)} aria-label="Fermer"><X size={22} /></button>
+            </div>
+            {live.product && (
+              <button type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(null)} className="mb-3 w-full rounded-xl border border-pink-400/40 bg-pink-500/10 px-4 py-3 text-left text-sm font-semibold text-pink-200 disabled:opacity-50">
+                Retirer le produit actuellement épinglé
+              </button>
+            )}
+            {liveProductsLoading ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-white/70"><span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />Chargement des produits…</div>
+            ) : liveSellerProducts.length === 0 ? (
+              <div className="rounded-2xl bg-white/5 p-5 text-center">
+                <Package className="mx-auto mb-2 text-white/60" size={28} />
+                <p className="text-sm font-semibold">Aucun produit disponible</p>
+                <p className="mt-1 text-xs text-white/55">Ajoute des produits en stock dans ta boutique pour les présenter ici.</p>
+                <button type="button" onClick={() => router.push("/seller")} className="mt-4 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-5 py-2.5 text-xs font-bold">Ouvrir ma boutique</button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {liveSellerProducts.map((product) => {
+                  const isPinned = live.product?.id === product.id;
+                  const image = Array.isArray(product.images) ? product.images.find((item: any) => typeof item === "string" ? item.trim() : typeof item?.url === "string" && item.url.trim()) : null;
+                  const imageUrl = typeof image === "string" ? image : image?.url || null;
+                  return (
+                    <button key={product.id} type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(product)} className={cn("flex w-full items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-50", isPinned ? "border-purple-300 bg-purple-500/20" : "border-white/10 bg-white/5")}>
+                      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10">
+                        {imageUrl ? <Image src={imageUrl} alt={product.title} width={56} height={56} className="h-full w-full object-cover" unoptimized /> : <Package size={22} className="text-white/50" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold">{product.title}</p>
+                        <p className="text-xs text-white/70">{Number(product.price || 0).toLocaleString("fr-FR")} {product.currency || "XOF"} · Stock : {product.stock}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-bold">{isPinned ? "Épinglé ✓" : "Épingler"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {liveProductSaving && <p className="mt-3 text-center text-xs text-white/60">Mise à jour du produit…</p>}
+          </section>
         </div>
       )}
 
