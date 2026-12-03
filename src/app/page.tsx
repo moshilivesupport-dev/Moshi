@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Search, Tv2 } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
+import { createClient } from "@/lib/supabase/client";
 
 type Tab = "community" | "following" | "forYou";
 
@@ -15,6 +16,27 @@ const tabs: {id:Tab; label:string}[] = [
 
 export default function HomePage() {
   const [activeTab,setActiveTab] = useState<Tab>("forYou");
+  const [hasNewFollowing,setHasNewFollowing] = useState(false);
+  const supabase = useMemo(() => createClient(), []);
+  useEffect(() => {
+    let active = true;
+    const check = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: follows, error: followError } = await supabase.from("follows").select("following_id").eq("follower_id", user.id);
+      if (followError || !follows?.length) return;
+      const ids = follows.map(row => row.following_id);
+      const { data: newest, error: videoError } = await supabase.from("videos").select("created_at").eq("status","published").eq("is_public",true).is("product_id",null).in("user_id",ids).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if (videoError) { console.warn("Nouvelles vidéos suivies :", videoError); return; }
+      const lastSeen = localStorage.getItem("moshi:following:lastSeen") || "1970-01-01T00:00:00.000Z";
+      if (active) setHasNewFollowing(!!newest && new Date(newest.created_at).getTime() > new Date(lastSeen).getTime());
+    };
+    void check();
+    return () => { active = false; };
+  }, [supabase]);
+  useEffect(() => {
+    if (activeTab === "following") { localStorage.setItem("moshi:following:lastSeen", new Date().toISOString()); setHasNewFollowing(false); }
+  }, [activeTab]);
   const touchStart = useRef<{x:number;y:number}|null>(null);
   const changeTab = useCallback((direction:number) => {
     setActiveTab(current => {
@@ -35,7 +57,7 @@ export default function HomePage() {
         </Link>
         <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-4 sm:gap-6">
           {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-white":"font-semibold text-white/65"}`}>
-            {tab.label}
+            {tab.label}{tab.id === "following" && hasNewFollowing && <span className="absolute -right-2 top-0 h-2 w-2 rounded-full bg-red-500" />}
             {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
           </button>)}
         </nav>
