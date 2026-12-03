@@ -38,8 +38,8 @@ import {
   Share2,
   X,
   Package,
-  BarChart3,
   ClipboardList,
+  Store,
   Copy,
   Check,
   // ShieldCheck retiré de l'import
