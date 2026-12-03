@@ -257,6 +257,7 @@ export default function LiveMatchPage() {
   const [host, setHost] = useState<Profile | null>(null);
   const [opponent, setOpponent] = useState<Profile | null>(null);
   const [opponentLiveId, setOpponentLiveId] = useState("");
+  const [opponentWasConnected, setOpponentWasConnected] = useState(false);
   const [donorsA, setDonorsA] = useState<Donor[]>([]);
   const [donorsB, setDonorsB] = useState<Donor[]>([]);
   const [remaining, setRemaining] = useState(0);
@@ -289,6 +290,10 @@ export default function LiveMatchPage() {
     void loadViewerWallet();
     return () => { cancelled = true; };
   }, [supabase]);
+
+  useEffect(() => {
+    if (opponentLiveId) setOpponentWasConnected(true);
+  }, [opponentLiveId]);
 
   const handleMatchGift = async (
     gift: { id: string; price: number },
@@ -667,7 +672,7 @@ export default function LiveMatchPage() {
             </div>
           </section>
           <section className="relative min-w-0 overflow-hidden">
-            {opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-center"><Loader2 className="mb-2 h-6 w-6 animate-spin text-white/65" /><p className="text-[10px] text-white/60">En attente…</p></div>}
+            {opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-center"><Loader2 className="mb-2 h-6 w-6 animate-spin text-white/65" /><p className="text-[10px] text-white/60">{opponentWasConnected ? "Connexion perdue…" : "En attente…"}</p></div>}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10 text-right">
               <p className="truncate text-[11px] font-extrabold">{opponentName}</p>
               <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-blue-600 to-sky-400 px-2 py-0.5 text-[8px] font-black">STREAMER 2</span>
