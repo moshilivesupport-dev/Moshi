@@ -128,6 +128,7 @@ export default function LiveRoomPage() {
   const [userAvatar, setUserAvatar] = useState<string | null>(null);
 
   const [chatMessage, setChatMessage] = useState("");
+  const [chatReady, setChatReady] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeCommentMenuId, setActiveCommentMenuId] = useState<string | null>(null);
   const [commentActionLoading, setCommentActionLoading] = useState(false);
@@ -475,6 +476,31 @@ export default function LiveRoomPage() {
     };
   }, [id, currentUser?.id, isHost]);
 
+  // Actualiser les badges et permissions dès qu'un rôle change en base.
+  useEffect(() => {
+    if (!id || !currentUser?.id) return;
+    let cancelled = false;
+    const refreshRoles = async () => {
+      try {
+        const response = await fetch(`/api/live/moderators?liveId=${encodeURIComponent(id)}`, { cache: "no-store" });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || cancelled) return;
+        setIsModerator(result.isModerator === true);
+        setModeratorIds(Array.isArray(result.moderatorIds) ? result.moderatorIds.filter((value: unknown): value is string => typeof value === "string") : []);
+      } catch (error) {
+        console.error("Synchronisation rôle modérateur :", error);
+      }
+    };
+    const channel = supabase
+      .channel(`live-moderators-${id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_moderators", filter: `live_id=eq.${id}` }, () => { void refreshRoles(); })
+      .subscribe();
+    return () => {
+      cancelled = true;
+      void supabase.removeChannel(channel);
+    };
+  }, [id, currentUser?.id, supabase]);
+
   // SYNCHRONISATION DES J'AIME EN TEMPS RÉEL
   useEffect(() => {
     if (!id) return;
@@ -537,16 +563,18 @@ export default function LiveRoomPage() {
       .channel(`live-chat-${id}`, {
         config: { broadcast: { self: false } },
       })
-      .on("broadcast", { event: "message" }, ({ payload }) => {
-        const message = payload as ChatMessage;
-
-        if (!message?.id) return;
-
-        setMessages((previous) =>
-          previous.some((item) => item.id === message.id)
-            ? previous
-            : [...previous, message]
-        );
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_messages", filter: `live_id=eq.${id}` }, async ({ new: row }) => {
+        const record = row as { id: string; user_id: string; content: string; created_at: string };
+        if (!record?.id || !record.user_id) return;
+        const { data: profile } = await supabase.from("profiles").select("username,full_name,avatar_url").eq("id", record.user_id).maybeSingle();
+        const incoming: ChatMessage = {
+          id: record.id,
+          userId: record.user_id,
+          name: profile?.full_name || profile?.username || "Viewer",
+          text: record.content,
+          avatar: profile?.avatar_url || null,
+        };
+        setMessages((previous) => previous.some((item) => item.id === incoming.id) ? previous : [...previous, incoming]);
       })
       .on("broadcast", { event: "delete_message" }, ({ payload }) => {
         const messageId = (payload as { messageId?: string } | null)?.messageId;
@@ -567,6 +595,7 @@ export default function LiveRoomPage() {
         ]);
       })
       .subscribe((status) => {
+        setChatReady(status === "SUBSCRIBED");
         if (status === "SUBSCRIBED") {
           void channel.send({
             type: "broadcast",
@@ -581,36 +610,93 @@ export default function LiveRoomPage() {
 
     chatChannelRef.current = channel;
 
+    let historyCancelled = false;
+    void (async () => {
+      const { data: rows, error } = await supabase
+        .from("live_messages")
+        .select("id,user_id,content,created_at")
+        .eq("live_id", id)
+        .order("created_at", { ascending: true })
+        .limit(60);
+      if (historyCancelled || error || !rows?.length) return;
+      const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id,username,full_name,avatar_url")
+        .in("id", userIds);
+      if (historyCancelled) return;
+      const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+      const history: ChatMessage[] = rows.map((row) => {
+        const profile = profileMap.get(row.user_id);
+        return {
+          id: row.id,
+          userId: row.user_id,
+          name: profile?.full_name || profile?.username || "Viewer",
+          text: row.content,
+          avatar: profile?.avatar_url || null,
+        };
+      });
+      setMessages((previous) => {
+        const known = new Set(previous.map((item) => item.id));
+        return [...history.filter((item) => !known.has(item.id)), ...previous].slice(-100);
+      });
+    })();
+
     return () => {
+      historyCancelled = true;
+      setChatReady(false);
       chatChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
   }, [id, supabase, userName, userAvatar]);
 
-  // CADEAUX EN TEMPS RÉEL
+  // CADEAUX EN TEMPS RÉEL : la base est la seule source de vérité.
   useEffect(() => {
     if (!id) return;
-
+    const seenGiftIds = new Set<string>();
     const channel = supabase
-      .channel(`live-gifts-${id}`, {
-        config: { broadcast: { self: false } },
-      })
-      .on("broadcast", { event: "gift" }, ({ payload }) => {
-        const gift = payload as GiftAnimationItem;
-
-        if (!gift?.id || !gift?.icon || !gift?.name) return;
-
-        setGiftQueue((previous) => [...previous, gift]);
+      .channel(`live-gifts-db-${id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "live_gifts",
+        filter: `live_id=eq.${id}`,
+      }, async ({ new: row }) => {
+        const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
+        if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
+        seenGiftIds.add(giftRow.id);
+        const [{ data: gift }, { data: sender }] = await Promise.all([
+          supabase.from("gifts").select("name,icon").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
+        ]);
+        if (!gift?.name) return;
+        const senderName = sender?.full_name || sender?.username || "Un spectateur";
+        const animation: GiftAnimationItem = {
+          id: giftRow.id,
+          icon: gift.icon || "🎁",
+          name: gift.name,
+          senderName,
+          quantity: Number(giftRow.quantity || 1),
+        };
+        setGiftQueue((previous) => previous.some((item) => item.id === animation.id) ? previous : [...previous, animation]);
+        const giftMessage: ChatMessage = {
+          id: `gift-${giftRow.id}`,
+          name: senderName,
+          text: `a envoyé ${animation.quantity > 1 ? `${animation.quantity} × ` : ""}${animation.icon} ${animation.name} !`,
+          avatar: sender?.avatar_url || null,
+          isGift: true,
+          userId: giftRow.sender_id,
+        };
+        setMessages((previous) => previous.some((item) => item.id === giftMessage.id) ? previous : [...previous, giftMessage]);
+        void loadTopDonors();
       })
       .subscribe();
-
     giftChannelRef.current = channel;
-
     return () => {
       giftChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [id, supabase]);
+  }, [id, supabase, loadTopDonors]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -618,26 +704,23 @@ export default function LiveRoomPage() {
 
   // ENVOYER UN MESSAGE
   const handleSendMessage = async () => {
-    const text = chatMessage.trim();
-
-    if (!text) return;
-
-    const message: ChatMessage = {
-      id: `${Date.now()}-${Math.random()}`,
-      name: userName,
-      text,
-      avatar: userAvatar,
-      userId: currentUser?.id,
-    };
-
-    setMessages((previous) => [...previous, message]);
-    setChatMessage("");
-
-    await chatChannelRef.current?.send({
-      type: "broadcast",
-      event: "message",
-      payload: message,
+    const content = chatMessage.trim().slice(0, 500);
+    if (!content || !currentUser?.id || !id) return;
+    if (!chatReady || !chatChannelRef.current) {
+      alert("Connexion au chat en cours. Réessaie dans un instant.");
+      return;
+    }
+    const { error } = await supabase.from("live_messages").insert({
+      live_id: id,
+      user_id: currentUser.id,
+      content,
     });
+    if (error) {
+      console.error("Enregistrement commentaire live :", error);
+      alert(error.message || "Le commentaire n'a pas pu être envoyé.");
+      return;
+    }
+    setChatMessage("");
   };
 
   // ACTIONS SUR UN COMMENTAIRE
@@ -883,40 +966,9 @@ export default function LiveRoomPage() {
 
       setWalletBalance(newBalance);
 
-      const animation: GiftAnimationItem = {
-        id: `${Date.now()}-${Math.random()}`,
-        icon: gift.icon,
-        name: gift.name,
-        senderName: userName,
-        quantity: safeQuantity,
-      };
-
-      setGiftQueue((previous) => [...previous, animation]);
-
-      await giftChannelRef.current?.send({
-        type: "broadcast",
-        event: "gift",
-        payload: animation,
-      });
-
-      const giftMessage: ChatMessage = {
-        id: animation.id,
-        name: userName,
-        text: `a envoyé ${
-          safeQuantity > 1 ? `${safeQuantity} × ` : ""
-        }${gift.icon} ${gift.name} !`,
-        avatar: userAvatar,
-        isGift: true,
-        userId: currentUser?.id,
-      };
-
-      setMessages((previous) => [...previous, giftMessage]);
-
-      await chatChannelRef.current?.send({
-        type: "broadcast",
-        event: "message",
-        payload: giftMessage,
-      });
+      // L'animation et le message cadeau sont déclenchés par l'INSERT
+      // confirmé dans live_gifts, pas par une animation optimiste.
+      void giftResult;
 
       await loadTopDonors();
     } catch (error: any) {
