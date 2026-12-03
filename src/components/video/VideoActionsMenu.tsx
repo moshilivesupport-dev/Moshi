@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   MoreHorizontal,
   Repeat2,
@@ -11,6 +12,7 @@ import {
   Loader2,
   Lock,
   Check,
+  Captions,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,6 +20,7 @@ interface VideoActionsMenuProps {
   videoId: string;
   videoUrl: string;
   creatorUsername: string;
+  creatorId: string;
   allowDownload: boolean;
 }
 
@@ -247,6 +250,7 @@ export default function VideoActionsMenu({
   videoId,
   videoUrl,
   creatorUsername,
+  creatorId,
   allowDownload,
 }: VideoActionsMenuProps) {
   const [open, setOpen] = useState(false);
@@ -538,6 +542,17 @@ export default function VideoActionsMenu({
               <Share2 size={19} />
               Partager
             </button>
+
+            {userId === creatorId && (
+              <Link
+                href={"/video/" + videoId + "/subtitles"}
+                onClick={() => setOpen(false)}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition hover:bg-white/10"
+              >
+                <Captions size={19} />
+                Modifier les sous-titres
+              </Link>
+            )}
 
             <div className="my-1 border-t border-white/10" />
 
