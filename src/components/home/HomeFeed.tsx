@@ -1385,9 +1385,9 @@ export default function HomeFeed({
                 aria-label="Partager cette vidéo"
               >
                 <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
-                  <Share2 size={20} className="text-white" />
+                  <Share2 size={26} className="text-white" />
                 </div>
-                <span className="text-[11px] font-semibold text-white">{formatNumber(item.share_count || 0)}</span>
+                <span className="text-[13px] font-bold text-white">{formatNumber(item.share_count || 0)}</span>
               </button>
 
               <VideoActionsMenu
