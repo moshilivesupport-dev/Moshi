@@ -50,17 +50,12 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
     if (!userId) { setError("Connecte-toi pour envoyer cette vidéo."); return; }
     setBusy(contact.id); setError("");
     try {
-      const pair = [userId, contact.id].sort().join(":");
-      const { data: existingConversation, error: convError } = await supabase.from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
-      if (convError) throw convError;
-      let conversation = existingConversation;
-      if (!conversation) {
-        const created = await supabase.from("conversations").insert({ type: "direct", created_by: userId, direct_pair_key: pair }).select("id").single();
-        if (created.error) throw created.error;
-        conversation = created.data;
-      }
+      const { data: conversationId, error: conversationError } = await supabase.rpc("create_conversation", { participant_ids: [userId, contact.id] });
+      if (conversationError) throw conversationError;
+      if (!conversationId) throw new Error("La conversation n’a pas pu être créée.");
+
       const { error: messageError } = await supabase.from("messages").insert({
-        conversation_id: conversation.id, sender_id: userId, receiver_id: contact.id,
+        conversation_id: conversationId, sender_id: userId, receiver_id: contact.id,
         content: note.trim() || "Je te partage cette vidéo Moshi",
         attachment_url: shareUrl, message_type: "video", read: false
       });
