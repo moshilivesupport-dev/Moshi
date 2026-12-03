@@ -26,6 +26,7 @@ import {
   Users,
   Heart,
   Share2,
+  MoreHorizontal,
 } from "lucide-react";
 
 type Profile = {
@@ -221,69 +222,26 @@ function DonorRanking({
   loading: boolean;
   color: "pink" | "blue";
 }) {
-  const accent =
-    color === "pink"
-      ? "text-pink-300"
-      : "text-blue-300";
-
+  const accent = color === "pink" ? "text-fuchsia-200" : "text-sky-200";
+  const border = color === "pink" ? "border-fuchsia-300/25" : "border-sky-300/25";
   return (
-    <div className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/40 p-2">
-      <p className={`mb-2 truncate text-[10px] font-extrabold ${accent}`}>
-        {title}
-      </p>
-
-      {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-white/50" />
-      ) : donors.length ? (
-        <div className="space-y-2">
-          {donors.map((donor, index) => {
-            const name =
-              donor.profile?.full_name ||
-              donor.profile?.username ||
-              "Donateur";
-
-            return (
-              <div
-                key={donor.id}
-                className="flex min-w-0 items-center gap-2"
-              >
-                <span className="w-3 shrink-0 text-[10px] font-black text-yellow-300">
-                  {index + 1}
-                </span>
-
-                <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-white/10">
-                  {donor.profile?.avatar_url ? (
-                    <Image
-                      src={donor.profile.avatar_url}
-                      alt={name}
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                  ) : (
-                    <span className="flex h-full items-center justify-center text-[10px] font-bold">
-                      {name.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[10px] font-semibold text-white">
-                    {name}
-                  </p>
-                  <p className="text-[9px] text-white/50">
-                    {formatNumber(donor.total_price)} points
-                  </p>
-                </div>
+    <div className="min-w-0 flex-1 px-2 py-1.5">
+      <p className={`mb-1 truncate text-[9px] font-extrabold uppercase tracking-[0.1em] ${accent}`}>{title}</p>
+      <div className="flex items-start gap-3">
+        {loading ? <Loader2 className="h-4 w-4 animate-spin text-white/50" /> : [0,1,2].map((index) => {
+          const donor = donors[index];
+          const name = donor?.profile?.full_name || donor?.profile?.username || "Donateur";
+          return (
+            <div key={index} className="flex min-w-0 flex-1 flex-col items-center">
+              <div className={`relative h-8 w-8 overflow-hidden rounded-full border ${border} ${donor ? "bg-white/10" : "bg-white/[0.04]"}`}>
+                {donor?.profile?.avatar_url ? <Image src={donor.profile.avatar_url} alt={name} fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-white/45">{donor ? name.charAt(0).toUpperCase() : "—"}</span>}
+                <span className="absolute -bottom-0.5 -right-0.5 text-[10px] drop-shadow">{["👑","🥈","🥉"][index]}</span>
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="text-[9px] text-white/40">
-          Aucun donateur
-        </p>
-      )}
+              <span className="mt-0.5 max-w-full truncate text-[8px] text-white/65">{donor ? formatNumber(donor.total_price) : "—"}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -308,6 +266,9 @@ export default function LiveMatchPage() {
   const [walletBalance, setWalletBalance] = useState(0);
   const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
   const [isRankingOpen, setIsRankingOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [countdown, setCountdown] = useState(0);
+  const countdownStarted = useMemo(() => ({ current: false }), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -594,6 +555,30 @@ export default function LiveMatchPage() {
   }, [id, supabase, loadLive, loadDonors]);
 
   useEffect(() => {
+    if (live?.match_status !== "active") {
+      countdownStarted.current = false;
+      setCountdown(0);
+      return;
+    }
+    if (countdownStarted.current) return;
+    countdownStarted.current = true;
+    setCountdown(3);
+    let value = 3;
+    const timer = window.setInterval(() => {
+      value -= 1;
+      setCountdown(value > 0 ? value : 0);
+      if (value <= 0) window.clearInterval(timer);
+    }, 850);
+    return () => window.clearInterval(timer);
+  }, [live?.match_status, countdownStarted]);
+
+  useEffect(() => {
+    if (live?.match_status !== "finished") return;
+    const timer = window.setTimeout(() => router.push(`/live/${id}`), 8000);
+    return () => window.clearTimeout(timer);
+  }, [live?.match_status, id, router]);
+
+  useEffect(() => {
     if (!live?.match_ends_at || live.match_status !== "active") {
       setRemaining(0);
       return;
@@ -655,176 +640,89 @@ export default function LiveMatchPage() {
 
   return (
     <main className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-black text-white">
-      <div className="absolute inset-0 flex">
-        <section className="relative w-1/2 overflow-hidden border-r border-white/20">
-          <MatchVideo liveId={id} label={hostName} />
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-12">
-            <p className="truncate text-xs font-extrabold">{hostName}</p>
-            <span className="mt-1 inline-flex rounded-full bg-pink-600 px-2 py-1 text-[9px] font-bold">
-              ÉQUIPE A
-            </span>
-          </div>
-        </section>
-
-        <section className="relative w-1/2 overflow-hidden">
-          {opponentLiveId ? (
-            <MatchVideo liveId={opponentLiveId} label={opponentName} />
-          ) : (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 px-3 text-center">
-              <VideoOff className="mb-3 h-9 w-9 text-white/30" />
-              <p className="text-xs font-bold">{opponentName}</p>
-              <p className="mt-1 text-[10px] text-white/45">
-                Flux de l'adversaire indisponible
-              </p>
+      <style jsx global>{`
+        @keyframes matchCount { 0% { transform: scale(2.5) rotate(-12deg); opacity:0; } 35% { transform:scale(1); opacity:1; } 100% { transform:scale(.65); opacity:0; } }
+        @keyframes matchConfetti { 0% { transform:translateY(10px) rotate(0) scale(.5); opacity:0; } 25% { opacity:1; } 100% { transform:translateY(-40px) rotate(160deg) scale(1.2); opacity:0; } }
+      `}</style>
+      <div className="absolute left-0 right-0 top-[166px] z-[5] h-[min(43dvh,420px)] min-h-[220px]">
+        <div className="absolute inset-0 grid grid-cols-2">
+          <section className="relative min-w-0 overflow-hidden border-r border-white/35">
+            <MatchVideo liveId={id} label={hostName} />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10">
+              <p className="truncate text-[11px] font-extrabold">{hostName}</p>
+              <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-2 py-0.5 text-[8px] font-black">STREAMER 1</span>
+              {live.match_status === "finished" && <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-[8px] font-black ${scoreA===scoreB?"bg-zinc-600":"text-zinc-950 bg-amber-300"}`}>{scoreA===scoreB?"ÉGALITÉ":scoreA>scoreB?"👑 GAGNÉ":"PERDU"}</span>}
             </div>
-          )}
-
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-12">
-            <p className="truncate text-right text-xs font-extrabold">
-              {opponentName}
-            </p>
-            <div className="mt-1 flex justify-end">
-              <span className="rounded-full bg-blue-600 px-2 py-1 text-[9px] font-bold">
-                ÉQUIPE B
-              </span>
+          </section>
+          <section className="relative min-w-0 overflow-hidden">
+            {opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-center"><Loader2 className="mb-2 h-6 w-6 animate-spin text-white/65" /><p className="text-[10px] text-white/60">En attente…</p></div>}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10 text-right">
+              <p className="truncate text-[11px] font-extrabold">{opponentName}</p>
+              <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-blue-600 to-sky-400 px-2 py-0.5 text-[8px] font-black">STREAMER 2</span>
+              {live.match_status === "finished" && <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-[8px] font-black ${scoreA===scoreB?"bg-zinc-600":"text-zinc-950 bg-amber-300"}`}>{scoreA===scoreB?"ÉGALITÉ":scoreB>scoreA?"👑 GAGNÉ":"PERDU"}</span>}
             </div>
-          </div>
-        </section>
-      </div>
-
-      <div className="pointer-events-none absolute left-1/2 top-[43%] z-10 -translate-x-1/2 -translate-y-1/2">
-        <div className="rounded-full border-2 border-white/70 bg-black/80 px-3 py-2 text-xl font-black italic shadow-xl">
-          VS
+          </section>
         </div>
+        <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-gradient-to-br from-violet-600 to-pink-500 px-3 py-1.5 text-sm font-black italic shadow-[0_0_22px_rgba(217,70,239,0.6)]">VS</div>
+        {live.match_status === "finished" && scoreA !== scoreB && <div className={`pointer-events-none absolute inset-y-0 ${scoreA>scoreB?"left-0":"right-0"} w-1/2 overflow-hidden`}>{Array.from({length:18}).map((_,i)=><span key={i} className="absolute animate-[matchConfetti_2s_ease-out_infinite] text-sm" style={{left:`${(i*17)%94}%`,top:`${(i*29)%88}%`,animationDelay:`${i*65}ms`}}>✦</span>)}</div>}
       </div>
-
-      <header className="relative z-20 p-3 pt-safe">
+      <div className="absolute left-2 right-2 top-[calc(166px+min(43dvh,420px)+4px)] z-10 flex rounded-xl border border-white/10 bg-black/45 backdrop-blur-xl">
+        <DonorRanking title={`TOP · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
+        <div className="my-2 w-px bg-white/10" />
+        <DonorRanking title={`TOP · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
+      </div>
+      {countdown > 0 && <div className="pointer-events-none absolute inset-0 z-[80] flex items-center justify-center bg-black/45"><span key={countdown} className="animate-[matchCount_850ms_ease-out] text-8xl font-black italic text-white drop-shadow-[0_0_35px_rgba(217,70,239,0.9)]">{countdown}</span></div>}
+      <header className="relative z-20 px-3 pt-[max(env(safe-area-inset-top),10px)]">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-pink-500 to-purple-600 font-black">
-              M
-            </div>
-            <span className="text-lg font-black">moshi</span>
-            <span className="rounded-full bg-purple-600 px-2.5 py-1 text-[10px] font-bold">
-              <Trophy className="mr-1 inline h-3 w-3" />
-              MATCH LIVE
-            </span>
-          </div>
-
-          <button
-            onClick={() => router.push("/")}
-            aria-label="Quitter le Match Live"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 backdrop-blur"
-          >
-            <X size={19} />
-          </button>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <Crown className="h-4 w-4 shrink-0 text-yellow-400" />
-            <span className="truncate text-[10px] font-bold">
-              Classement des supporters
-            </span>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-violet-500 to-pink-500 font-black">M</div>
+            <span className="text-base font-black">moshi</span>
+            <span className="rounded-full border border-fuchsia-300/20 bg-white/10 px-2 py-1 text-[9px] font-extrabold tracking-wider"><Trophy className="mr-1 inline h-3 w-3 text-amber-300" />BATTLE</span>
           </div>
-
-          <div className="flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-xs">
-            <Eye size={14} />
-            {formatNumber(Number(live.viewer_count || 0))}
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[10px] text-white/80"><Eye size={12} />{formatNumber(Number(live.viewer_count||0))}</span>
+            <button onClick={()=>router.push(`/live/${id}`)} aria-label="Quitter le Match Live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45"><X size={17}/></button>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setIsRankingOpen((value) => !value)}
-          className="mt-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold text-white/85 backdrop-blur"
-        >
-          {isRankingOpen ? "Masquer le classement" : "Voir le classement des supporters"}
-        </button>
-        {isRankingOpen && (
-          <div className="absolute left-3 right-3 top-[112px] z-50 grid grid-cols-2 gap-2">
-            <DonorRanking title={`ÉQUIPE A · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
-            <DonorRanking title={`ÉQUIPE B · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
-          </div>
-        )}
-
-        <div className="mt-4 overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-lg">
+        <div className="mt-2 overflow-hidden rounded-full border border-white/15 bg-black/55 shadow-[0_0_18px_rgba(139,92,246,0.15)]">
           <div className="flex h-9 w-full">
-            <div
-              className="flex items-center justify-start gap-1 bg-gradient-to-r from-pink-600 to-red-500 px-3 transition-all"
-              style={{ width: `${percentA}%` }}
-            >
-              <Gift size={13} />
-              <span className="text-xs font-black">
-                {formatNumber(scoreA)}
-              </span>
-            </div>
-
-            <div className="flex flex-1 items-center justify-end gap-1 bg-gradient-to-r from-blue-500 to-cyan-500 px-3">
-              <span className="text-xs font-black">
-                {formatNumber(scoreB)}
-              </span>
-              <Gift size={13} />
-            </div>
+            <div className="flex items-center justify-start bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 px-3 transition-[width] duration-500" style={{width:`${percentA}%`}}><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreA)}</span></div>
+            <div className="flex flex-1 items-center justify-end bg-gradient-to-r from-blue-600 to-sky-400 px-3"><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreB)}</span></div>
           </div>
         </div>
-
-        <div className="mt-2 flex justify-center">
-          <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/70 px-4 py-1.5 text-xs font-black">
-            <Clock3 size={14} className="text-yellow-300" />
-            {active ? formatTime(remaining) : "Match non actif"}
-          </div>
+        <div className="mt-1 flex items-center justify-center">
+          <div className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-black tabular-nums ${active&&remaining<=10?"animate-pulse border-red-300/60 bg-red-600 text-white":"border-white/15 bg-black/55 text-white"}`}><Clock3 size={12}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>
         </div>
+        {active&&remaining>0&&remaining<=30&&<p className="mt-1 text-center text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-200">⚡ Points x2</p>}
       </header>
 
       <div className="flex-1" />
 
-      <aside className="pointer-events-auto absolute bottom-[190px] right-3 z-40 flex flex-col items-center gap-4">
-        <button type="button" onClick={() => setIsGiftPanelOpen(true)} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Envoyer un cadeau">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-pink-500 to-purple-600 shadow-xl"><Gift size={23} /></span>
-          <span className="text-[10px] font-bold">Cadeaux</span>
-        </button>
-        <button type="button" onClick={() => void handleMatchLike()} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Aimer le match">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 backdrop-blur"><Heart size={22} className="fill-pink-500 text-pink-500" /></span>
-          <span className="text-[10px] font-bold">J'aime</span>
-        </button>
-        <button type="button" onClick={() => void handleMatchShare()} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Partager le match">
-          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 backdrop-blur"><Share2 size={20} /></span>
-          <span className="text-[10px] font-bold">Partager</span>
-        </button>
-      </aside>
+      <LiveMatchChat
+        liveId={live.id}
+        onGiftClick={() => setIsGiftPanelOpen(true)}
+        onShareClick={() => void handleMatchShare()}
+        onMoreClick={() => setIsMoreOpen(true)}
+      />
 
-      <footer className="relative z-20 space-y-3 p-4 pb-safe">
-        <div className="flex justify-center">
-          <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-[11px] font-bold backdrop-blur">
-            <Trophy size={14} className="text-yellow-400" />
-            {leader === "Égalité"
-              ? "Les équipes sont à égalité"
-              : `${leader} mène le match`}
-          </div>
+      {isMoreOpen && (
+        <div className="fixed inset-0 z-[55] flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setIsMoreOpen(false)}>
+          <section className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950 p-5 pb-[max(env(safe-area-inset-bottom),20px)]" onClick={(event)=>event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between"><h2 className="text-sm font-extrabold">Plus d’options</h2><button onClick={()=>setIsMoreOpen(false)} aria-label="Fermer" className="rounded-full bg-white/10 p-2"><X size={17}/></button></div>
+            <button type="button" onClick={()=>{setIsMoreOpen(false);setIsRankingOpen(value=>!value);}} className="flex w-full items-center gap-3 rounded-xl bg-white/5 p-3 text-left text-xs font-semibold"><Crown size={18} className="text-amber-300"/>Classement des donateurs</button>
+            <button type="button" onClick={()=>{setIsMoreOpen(false);void handleMatchLike();}} className="mt-2 flex w-full items-center gap-3 rounded-xl bg-white/5 p-3 text-left text-xs font-semibold"><Heart size={18} className="fill-pink-500 text-pink-500"/>Envoyer un J’aime</button>
+            <button type="button" onClick={()=>{setIsMoreOpen(false);void handleMatchShare();}} className="mt-2 flex w-full items-center gap-3 rounded-xl bg-white/5 p-3 text-left text-xs font-semibold"><Share2 size={18}/>Partager le match</button>
+          </section>
         </div>
-
-        <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/65 p-3 backdrop-blur">
-          <div className="min-w-0">
-            <p className="text-xs font-bold">Match Live</p>
-            <p className="mt-1 text-[10px] text-white/55">
-              {active
-                ? "Les cadeaux font évoluer les scores en direct."
-                : live.match_status === "finished"
-                ? "Ce duel est terminé."
-                : "En attente du démarrage du duel."}
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 text-[10px] text-white/60">
-            <Users size={14} />
-            {formatNumber(Number(live.viewer_count || 0))}
-          </div>
+      )}
+      {isRankingOpen && (
+        <div className="fixed inset-0 z-[56] flex items-end bg-black/55" onClick={()=>setIsRankingOpen(false)}>
+          <section className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950 p-4 pb-[max(env(safe-area-inset-bottom),20px)]" onClick={(event)=>event.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-extrabold">Top donateurs</h2><button onClick={()=>setIsRankingOpen(false)}><X size={18}/></button></div>
+            <div className="flex rounded-xl bg-white/5"><DonorRanking title={hostName} donors={donorsA} loading={donorsLoading} color="pink"/><div className="w-px bg-white/10"/><DonorRanking title={opponentName} donors={donorsB} loading={donorsLoading} color="blue"/></div>
+          </section>
         </div>
-
-        <LiveMatchChat liveId={live.id} />
-      </footer>
+      )}
 
       <GiftPanel
         isOpen={isGiftPanelOpen}
