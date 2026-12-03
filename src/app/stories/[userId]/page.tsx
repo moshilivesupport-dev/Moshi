@@ -325,18 +325,11 @@ export default function StoryViewerPage() {
     if (!currentStory || !currentUserId || isOwner || !replyText.trim() || sendingReply) return;
     setSendingReply(true);
     try {
-      const pair = [currentUserId, userId].sort().join(":");
-      const { data: existingConversation, error: conversationError } = await supabase
-        .from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
+      const { data: conversationId, error: conversationError } = await supabase.rpc("create_conversation", { participant_ids: [currentUserId, userId] });
       if (conversationError) throw conversationError;
-      let conversation = existingConversation;
-      if (!conversation) {
-        const created = await supabase.from("conversations").insert({ type: "direct", created_by: currentUserId, direct_pair_key: pair }).select("id").single();
-        if (created.error) throw created.error;
-        conversation = created.data;
-      }
+      if (!conversationId) throw new Error("La conversation n’a pas pu être créée.");
       const { error: messageError } = await supabase.from("messages").insert({
-        conversation_id: conversation.id, sender_id: currentUserId, receiver_id: userId,
+        conversation_id: conversationId, sender_id: currentUserId, receiver_id: userId,
         content: replyText.trim().slice(0,500), attachment_url: currentStory.media_url, message_type: "story_reply", read: false
       });
       if (messageError) throw messageError;
