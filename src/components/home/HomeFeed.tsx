@@ -1244,7 +1244,7 @@ export default function HomeFeed({
     <div
       className="moshi-feed fixed left-0 right-0 top-0 z-0 bg-black"
       style={{
-        height: "calc(100dvh - 88px)",
+        height: "100dvh",
         scrollSnapType: "y mandatory",
         overflowY: "auto",
         overscrollBehaviorY: "contain",
