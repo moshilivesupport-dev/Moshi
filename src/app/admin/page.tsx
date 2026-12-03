@@ -11,6 +11,7 @@ import {
   CreditCard,
   CircleDollarSign,
   Gavel,
+  Flag,
   LayoutDashboard,
   Package,
   Settings,
@@ -105,6 +106,13 @@ const modules: AdminModule[] = [
     status: "coming",
   },
   {
+    title: "Modération",
+    description: "Signalements de vidéos et commentaires, revue et décisions.",
+    href: "/admin/moderation",
+    icon: Flag,
+    status: "active",
+  },
+  {
     title: "Activités",
     description: "Historique des actions et journal administratif.",
     href: "/admin/activities",
@@ -145,6 +153,12 @@ const activeShortcuts = [
       "Suivre les demandes et contrôler les versements vendeurs.",
     href: "/admin/payouts",
     icon: Wallet,
+  },
+  {
+    title: "File de modération",
+    description: "Traiter les signalements des vidéos et commentaires.",
+    href: "/admin/moderation",
+    icon: Flag,
   },
   {
     title: "Journal administratif",
