@@ -18,6 +18,7 @@ import {
   Clock3,
   Play,
   ImagePlus,
+  Music,
 } from "lucide-react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -168,6 +169,9 @@ export default function CreatePageContent() {
   const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
   const [allowComments, setAllowComments] = useState(true);
   const [allowShare, setAllowShare] = useState(true);
+  const [sounds, setSounds] = useState<Array<{ id: string; title: string; artist: string | null }>>([]);
+  const [soundId, setSoundId] = useState("");
+  const [soundLoading, setSoundLoading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState<"idle" | "preparing" | "uploading" | "processing">("idle");
   const [duration, setDuration] = useState<number | null>(null);
   const [caption, setCaption] = useState("");
@@ -181,6 +185,26 @@ export default function CreatePageContent() {
   );
 
   // La galerie s'ouvre uniquement à la demande de l'utilisateur.
+  useEffect(() => {
+    let cancelled = false;
+    const loadSounds = async () => {
+      setSoundLoading(true);
+      const { data, error: soundsError } = await supabase
+        .from("sounds")
+        .select("id,title,artist")
+        .order("usage_count", { ascending: false })
+        .limit(30);
+      if (soundsError) {
+        console.error("Chargement des sons disponibles impossible :", soundsError);
+      } else if (!cancelled) {
+        setSounds(data ?? []);
+      }
+      if (!cancelled) setSoundLoading(false);
+    };
+    void loadSounds();
+    return () => { cancelled = true; };
+  }, [supabase]);
+
   // Vérifier la session utilisateur.
   useEffect(() => {
     let cancelled = false;
@@ -341,6 +365,7 @@ export default function CreatePageContent() {
         visibility,
         allowComments,
         allowShare,
+        soundId: soundId || null,
       });
 
       router.replace("/");
@@ -611,9 +636,17 @@ export default function CreatePageContent() {
             Autoriser le partage
             <input type="checkbox" checked={allowShare} disabled={uploading} onChange={(event) => setAllowShare(event.target.checked)} className="h-4 w-4 accent-violet-600" />
           </label>
-          <button type="button" disabled className="flex w-full items-center justify-between text-xs font-semibold text-gray-400">
-            Ajouter un son <span>Choisir un son · Bientôt</span>
-          </button>
+          <label className="flex items-center justify-between gap-3 text-xs font-semibold text-gray-700">
+            <span className="flex items-center gap-2"><Music size={15} className="text-violet-600" /> Ajouter un son</span>
+            <select value={soundId} disabled={uploading || soundLoading} onChange={(event) => setSoundId(event.target.value)} className="max-w-[175px] rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs">
+              <option value="">{soundLoading ? "Chargement…" : "Aucun son"}</option>
+              {sounds.map((sound) => (
+                <option key={sound.id} value={sound.id}>
+                  {sound.title}{sound.artist ? ` — ${sound.artist}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
         </section>
 
         {error && (
