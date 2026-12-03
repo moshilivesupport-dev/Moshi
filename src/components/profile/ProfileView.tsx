@@ -760,6 +760,7 @@ export default function ProfileView({
                 </div>
               )}
             </div>
+            {activeLive && <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-rose-500 px-3 py-0.5 text-[9px] font-extrabold text-white shadow-sm">LIVE</span>}
           </div>
         </div>
 
