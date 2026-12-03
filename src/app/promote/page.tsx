@@ -1,12 +1,12 @@
 "use client";
 import {Suspense,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
 import {ArrowLeft,Megaphone,Eye,MousePointerClick,Heart,PauseCircle} from "lucide-react";
 import {createClient} from "@/lib/supabase/client";
 type Campaign={id:string;video_id:string;budget_xof:number;duration_days:number;status:string;estimated_reach_min:number;estimated_reach_max:number};
 function PromoteContent(){
- const params=useSearchParams();const videoId=params.get("video")||"";const supabase=useMemo(()=>createClient(),[]);
+ const [videoId,setVideoId]=useState("");const supabase=useMemo(()=>createClient(),[]);
+ useEffect(()=>{setVideoId(new URLSearchParams(window.location.search).get("video")||"");},[]);
  const [budget,setBudget]=useState("5000");const [days,setDays]=useState("3");const [country,setCountry]=useState("TG");const [minAge,setMinAge]=useState("18");const [maxAge,setMaxAge]=useState("45");const [interests,setInterests]=useState("");const [campaigns,setCampaigns]=useState<Campaign[]>([]);const [stats,setStats]=useState<Record<string,{views:number;clicks:number;likes:number}>>({});const [busy,setBusy]=useState(false);const [error,setError]=useState("");
  const estimate=Math.round((Number(budget)||0)/12);
  const load=async()=>{
