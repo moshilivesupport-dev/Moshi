@@ -748,7 +748,7 @@ export default function LiveMatchPage() {
               </section>
               <section className="relative min-w-0 overflow-hidden">
                 {opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-center"><Loader2 className="mb-2 h-6 w-6 animate-spin text-white/65" /><p className="text-[10px] text-white/60">{opponentWasConnected ? "Connexion perdue…" : "En attente…"}</p></div>}
-                {activeBoosters.b === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-sky-400 shadow-[inset_0_0_24px_rgba(56,189,248,.35)] ${boosterFading.b?"animate-pulse opacity-30":"animate-pulse opacity-100"}`} />}
+                {activeBoosters.b === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-sky-400 shadow-[inset_0_0_24px_rgba(56,189,248,.35)] ${boosterFading.b?"animate-pulse opacity-30":"animate-pulse opacity-100"} transition-opacity duration-300`} />}
                 <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">{scoreB>scoreA?"1er 👑":"2e"}</div>
                 {activeBoosters.b && <BoosterIndicator booster={activeBoosters.b} fading={boosterFading.b} />}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10 text-right">
