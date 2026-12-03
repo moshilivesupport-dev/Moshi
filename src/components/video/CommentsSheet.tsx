@@ -19,6 +19,8 @@ import {
   Square,
   Trash2,
   CornerUpLeft,
+  Flag,
+  Pin,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -38,6 +40,7 @@ interface Comment {
   voice_object_key: string | null;
   voice_content_type: string | null;
   voice_duration_ms: number | null;
+  is_pinned?: boolean;
   profiles: CommentProfile | null;
 }
 
@@ -120,6 +123,7 @@ export default function CommentsSheet({
   const [newComment, setNewComment] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [currentUser, setCurrentUser] = useState<string | null>(null);
+  const [creatorId, setCreatorId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<CommentProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -207,6 +211,11 @@ export default function CommentsSheet({
         setCurrentUser(user?.id ?? null);
         setAuthReady(true);
 
+        const { data: videoOwner, error: ownerError } = await supabase.from("videos").select("user_id").eq("id", videoId).maybeSingle();
+        if (ownerError) throw ownerError;
+        if (cancelled()) return;
+        setCreatorId(videoOwner?.user_id || null);
+
         let ownProfile: CommentProfile | null = null;
 
         if (user) {
@@ -226,9 +235,11 @@ export default function CommentsSheet({
         const { data: rows, error: commentsError } = await supabase
           .from("video_comments")
           .select(
-            "id, content, created_at, user_id, parent_comment_id, voice_url, voice_object_key, voice_content_type, voice_duration_ms"
+            "id, content, created_at, user_id, parent_comment_id, voice_url, voice_object_key, voice_content_type, voice_duration_ms, is_pinned"
           )
           .eq("video_id", videoId)
+          .eq("is_hidden", false)
+          .order("is_pinned", { ascending: false })
           .order("created_at", { ascending: true });
 
         if (commentsError) throw commentsError;
@@ -727,11 +738,28 @@ export default function CommentsSheet({
     }
   };
 
+  const moderateComment = async (commentId: string, action: "report" | "pin" | "delete", pinned?: boolean) => {
+    try {
+      const reason = action === "report" ? (window.prompt("Motif du signalement : spam, harcèlement, haine, nudité, violence ou autre", "other") || "") : "";
+      if (action === "report" && !reason) return;
+      const normalized = reason.toLowerCase().includes("spam") ? "spam" : reason.toLowerCase().includes("harc") ? "harassment" : reason.toLowerCase().includes("haine") ? "hate" : reason.toLowerCase().includes("nud") ? "nudity" : reason.toLowerCase().includes("viol") ? "violence" : "other";
+      const response = await fetch("/api/comments/moderation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commentId, action, pinned, reason: normalized }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Action impossible.");
+      if (action === "delete") setComments(previous => previous.filter(item => item.id !== commentId && item.parent_comment_id !== commentId));
+      if (action === "pin") setComments(previous => previous.map(item => ({ ...item, is_pinned: item.id === commentId ? !!pinned : pinned ? false : item.is_pinned })));
+      if (action === "report") setErrorMessage("Signalement envoyé à l’équipe de modération.");
+    } catch (error) {
+      console.error("Modération commentaire :", error);
+      setErrorMessage(error instanceof Error ? error.message : "Action impossible.");
+    }
+  };
+
   const roots = comments
     .filter((comment) => !comment.parent_comment_id)
-    .sort((a,b) => sortMode === "popular"
+    .sort((a,b) => Number(!!b.is_pinned)-Number(!!a.is_pinned) || (sortMode === "popular"
       ? (likes[b.id] || 0) - (likes[a.id] || 0) || new Date(b.created_at).getTime()-new Date(a.created_at).getTime()
-      : new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+      : new Date(b.created_at).getTime()-new Date(a.created_at).getTime()));
 
   const repliesFor = (commentId: string) =>
     comments.filter((comment) => comment.parent_comment_id === commentId);
@@ -791,7 +819,7 @@ export default function CommentsSheet({
             />
           )}
 
-          <div className="mt-2 flex items-center gap-5">
+          <div className="mt-2 flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={() => void toggleCommentLike(comment.id)}
@@ -823,6 +851,9 @@ export default function CommentsSheet({
                 Répondre
               </button>
             )}
+            <button type="button" onClick={() => void moderateComment(comment.id,"report")} className="flex items-center gap-1 text-xs text-gray-400"><Flag size={13}/> Signaler</button>
+            {creatorId === currentUser && <button type="button" onClick={() => void moderateComment(comment.id,"pin",!comment.is_pinned)} className="flex items-center gap-1 text-xs text-purple-600"><Pin size={13}/>{comment.is_pinned?"Désépingler":"Épingler"}</button>}
+            {(creatorId === currentUser || comment.user_id === currentUser) && <button type="button" onClick={() => void moderateComment(comment.id,"delete")} className="flex items-center gap-1 text-xs text-red-500"><Trash2 size={13}/> Supprimer</button>}
           </div>
 
           {!isReply && replies.length > 0 && (
