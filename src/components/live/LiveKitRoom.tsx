@@ -10,7 +10,7 @@ import {
   useParticipants,
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
-import { Track, VideoQuality as LiveKitVideoQuality } from "livekit-client";
+import { Track, VideoPresets, VideoQuality as LiveKitVideoQuality } from "livekit-client";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -321,6 +321,14 @@ function LiveVideoLayout({
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
   const { settings } = useMoshiSettings();
+  const [isWifiNetwork, setIsWifiNetwork] = useState(false);
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
+    const updateNetwork = () => setIsWifiNetwork(connection?.type === "wifi");
+    updateNetwork();
+    connection?.addEventListener("change", updateNetwork);
+    return () => connection?.removeEventListener("change", updateNetwork);
+  }, []);
   const cameraTracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: false }],
     { onlySubscribed: false }
@@ -331,11 +339,12 @@ function LiveVideoLayout({
   );
 
   useEffect(() => {
+    const networkQuality = isWifiNetwork ? settings.wifiQuality : settings.mobileQuality;
     const selected = settings.dataSaver
       ? "low"
       : settings.playbackQuality !== "auto"
         ? settings.playbackQuality
-        : settings.mobileQuality;
+        : networkQuality;
     const quality = selected === "low"
       ? LiveKitVideoQuality.LOW
       : selected === "medium"
@@ -348,7 +357,7 @@ function LiveVideoLayout({
       const publication = track.publication as typeof track.publication & { setVideoQuality?: (value: LiveKitVideoQuality) => void };
       publication?.setVideoQuality?.(quality);
     });
-  }, [visibleTracks, settings.dataSaver, settings.playbackQuality, settings.mobileQuality]);
+  }, [visibleTracks, isWifiNetwork, settings.dataSaver, settings.playbackQuality, settings.mobileQuality, settings.wifiQuality]);
 
   const findCameraTrack = (identity: string) =>
     visibleTracks.find((track) => track.participant.identity === identity);
@@ -415,12 +424,38 @@ function LiveVideoLayout({
     if (!canPublish) return;
     try {
       const next = !localParticipant.isCameraEnabled;
-      await localParticipant.setCameraEnabled(next);
+      const capture = settings.sellerUploadQuality === "1080p"
+        ? { resolution: VideoPresets.h1080.resolution }
+        : settings.sellerUploadQuality === "720p"
+          ? { resolution: VideoPresets.h720.resolution }
+          : settings.sellerUploadQuality === "480p"
+            ? { resolution: VideoPresets.h480.resolution }
+            : undefined;
+      await localParticipant.setCameraEnabled(next, capture);
       setCameraEnabled(next);
     } catch (error) {
       console.error("Erreur caméra :", error);
     }
   }
+
+  useEffect(() => {
+    if (!canPublish || !localParticipant.isCameraEnabled || settings.sellerUploadQuality === "auto") return;
+    const capture = settings.sellerUploadQuality === "1080p"
+      ? { resolution: VideoPresets.h1080.resolution }
+      : settings.sellerUploadQuality === "720p"
+        ? { resolution: VideoPresets.h720.resolution }
+        : { resolution: VideoPresets.h480.resolution };
+    let cancelled = false;
+    void (async () => {
+      try {
+        await localParticipant.setCameraEnabled(false);
+        if (!cancelled) await localParticipant.setCameraEnabled(true, capture);
+      } catch (error) {
+        console.error("Application de la qualité caméra vendeur :", error);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [canPublish, localParticipant, settings.sellerUploadQuality]);
 
   async function toggleMicrophone() {
     if (!canPublish) return;
