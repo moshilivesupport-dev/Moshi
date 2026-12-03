@@ -41,6 +41,7 @@ interface FeedItem {
   sound_id?: string | null;
   sound_title?: string | null;
   live_id?: string | null;
+  has_story?: boolean;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -634,6 +635,12 @@ export default function HomeFeed({
 
       const uniqueIds = [...new Set(userIds)];
       const profilesMap: Record<string, FeedItem["profiles"]> = {};
+      const storyCreatorIds = new Set<string>();
+      if (uniqueIds.length > 0) {
+        const { data: activeStories, error: storiesError } = await supabase.from("stories").select("user_id").in("user_id", uniqueIds).gt("expires_at", new Date().toISOString());
+        if (storiesError) console.warn("Anneaux de stories indisponibles :", storiesError);
+        (activeStories || []).forEach(story => storyCreatorIds.add(story.user_id));
+      }
 
       if (uniqueIds.length > 0) {
         const { data: profiles, error } = await supabase
@@ -668,6 +675,7 @@ export default function HomeFeed({
         sound_id: video.sound_id || null,
         sound_title: video.sound_id ? soundMap.get(video.sound_id) || null : null,
         live_id: (livesData || []).find(live => live.host_id === video.user_id)?.id || null,
+        has_story: storyCreatorIds.has(video.user_id),
         caption: video.caption,
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
@@ -1315,7 +1323,7 @@ export default function HomeFeed({
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <div className="relative mb-1">
-                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id ? "animate-pulse" : "")}>
+                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id || item.has_story ? "animate-pulse" : "")}>
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
                     {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
