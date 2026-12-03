@@ -1,5 +1,6 @@
 
 name: Moshi Cloudflare Build
+# Re-run typecheck and Cloudflare build after the R2 upload pipeline fix.
 
 on:
   workflow_dispatch:
