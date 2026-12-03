@@ -7,6 +7,8 @@ type UploadOptions = {
   durationSeconds: number;
   caption?: string;
   onProgress?: (progress: number) => void;
+  onStatus?: (status: "preparing" | "uploading" | "processing") => void;
+  signal?: AbortSignal;
 };
 
 type ApiResponse = {
@@ -17,6 +19,7 @@ type ApiResponse = {
   etag?: string;
   videoId?: string;
   success?: boolean;
+  errorId?: string;
 };
 
 const API_URL = "/api/videos/upload";
@@ -38,7 +41,10 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   }
 
   if (!response.ok) {
-    throw new Error(data?.error || `Erreur serveur (${response.status}).`);
+    const reference = data?.errorId ? ` (réf. ${data.errorId})` : "";
+    throw new Error(
+      `${data?.error || `Erreur serveur (${response.status}).`}${reference}`
+    );
   }
 
   return data;
@@ -50,6 +56,8 @@ export async function uploadVideoToR2({
   durationSeconds,
   caption = "",
   onProgress,
+  onStatus,
+  signal,
 }: UploadOptions): Promise<string> {
   if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
     throw new Error("La vidéo doit faire au maximum 500 Mo.");
@@ -91,7 +99,8 @@ export async function uploadVideoToR2({
   let finalizationStarted = false;
 
   try {
-    onProgress?.(1);
+    onStatus?.("preparing");
+    onProgress?.(0);
 
     // 1. Créer la session R2.
     const createResponse = await fetch(API_URL, {
@@ -100,8 +109,10 @@ export async function uploadVideoToR2({
         ...headers,
         "Content-Type": "application/json",
       },
+      signal,
       body: JSON.stringify({
         action: "create",
+        fileName: file.name,
         fileSize: file.size,
         mimeType: file.type,
         durationSeconds,
@@ -129,44 +140,63 @@ export async function uploadVideoToR2({
       throw new Error("Le nombre de parties annoncé est incorrect.");
     }
 
-    // 2. Envoyer les parties une par une.
+    // 2. Envoyer les parties avec progression réelle et reprise sur erreur réseau.
+    onStatus?.("uploading");
     const uploadedParts: Array<{
       partNumber: number;
       etag: string;
     }> = [];
+    let completedBytes = 0;
 
     for (let index = 0; index < totalParts; index++) {
+      if (signal?.aborted) throw new DOMException("Envoi annulé.", "AbortError");
       const partNumber = index + 1;
       const start = index * PART_SIZE;
       const end = Math.min(start + PART_SIZE, file.size);
       const chunk = file.slice(start, end);
+      let partResult: ApiResponse | null = null;
+      let lastError: unknown;
 
-      const partResponse = await fetch(
-        `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
-        {
-          method: "PUT",
-          headers,
-          body: chunk,
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          partResult = await uploadPart(
+            `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
+            session.access_token,
+            chunk,
+            (loaded) => {
+              const percent = Math.round(
+                ((completedBytes + loaded) / file.size) * 90
+              );
+              onProgress?.(Math.min(90, percent));
+            },
+            signal
+          );
+          break;
+        } catch (partError) {
+          lastError = partError;
+          if (signal?.aborted || (partError instanceof DOMException && partError.name === "AbortError")) {
+            throw partError;
+          }
+          if (attempt === 3) throw partError;
+          await new Promise((resolve) => window.setTimeout(resolve, 500 * attempt));
         }
-      );
-
-      const partResult = await readResponse(partResponse);
-
-      if (!partResult.etag) {
-        throw new Error(`La partie ${partNumber} n'a pas été confirmée.`);
       }
 
-      uploadedParts.push({
-        partNumber,
-        etag: partResult.etag,
-      });
+      if (!partResult?.etag) {
+        throw lastError instanceof Error
+          ? lastError
+          : new Error(`La partie ${partNumber} n'a pas été confirmée.`);
+      }
 
-      onProgress?.(
-        Math.min(90, Math.round(((index + 1) / totalParts) * 90))
-      );
+      uploadedParts.push({ partNumber, etag: partResult.etag });
+      completedBytes += chunk.size;
+      onProgress?.(Math.min(90, Math.round((completedBytes / file.size) * 90)));
     }
 
+    if (signal?.aborted) throw new DOMException("Envoi annulé.", "AbortError");
+
     // 3. Finaliser l'upload et enregistrer la vidéo.
+    onStatus?.("processing");
     finalizationStarted = true;
 
     const completeResponse = await fetch(API_URL, {
