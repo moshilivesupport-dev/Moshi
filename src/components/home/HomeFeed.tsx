@@ -137,7 +137,7 @@ function FeedVideo({
 
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
-    const updateNetwork = () => setIsWifi(connection?.type === "wifi");
+    const updateNetwork = () => setIsWifi(!connection || connection.type === "wifi");
     updateNetwork();
     connection?.addEventListener("change", updateNetwork);
     return () => connection?.removeEventListener("change", updateNetwork);
