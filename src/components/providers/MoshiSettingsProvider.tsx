@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { MotionConfig } from "framer-motion";
 
 export type MoshiTheme = "light" | "dark" | "system";
 export type MoshiAccent = "moshi" | "blue" | "orange" | "green";
@@ -176,7 +177,7 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ settings, ready, saving, saved, error, updateSetting, retrySave }), [settings, ready, saving, saved, error, updateSetting, retrySave]);
 
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return <MotionConfig reducedMotion={settings.reducedMotion ? "always" : "never"}><Context.Provider value={value}>{children}</Context.Provider></MotionConfig>;
 }
 
 export function useMoshiSettings() {
