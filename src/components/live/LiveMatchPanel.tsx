@@ -133,6 +133,7 @@ export default function LiveMatchPanel({
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const autoFinishStarted = useRef(false);
+  const countdownStarted = useRef(false);
 
   const [live, setLive] = useState<LiveMatch | null>(null);
   const [guests, setGuests] = useState<AcceptedGuest[]>([]);
@@ -151,6 +152,7 @@ export default function LiveMatchPanel({
   const [notice, setNotice] = useState("");
   const [autoSearching, setAutoSearching] = useState(false);
   const [autoMessage, setAutoMessage] = useState("");
+  const [matchCountdown, setMatchCountdown] = useState(0);
 
   useEffect(() => {
     const openMatch = () => {
@@ -368,6 +370,24 @@ export default function LiveMatchPanel({
       window.clearInterval(interval);
     };
   }, [autoSearching, currentUserId, supabase, loadAcceptedGuests]);
+
+  useEffect(() => {
+    if (live?.match_status !== "active") {
+      countdownStarted.current = false;
+      setMatchCountdown(0);
+      return;
+    }
+    if (countdownStarted.current) return;
+    countdownStarted.current = true;
+    setMatchCountdown(3);
+    let value = 3;
+    const timer = window.setInterval(() => {
+      value -= 1;
+      setMatchCountdown(value > 0 ? value : 0);
+      if (value <= 0) window.clearInterval(timer);
+    }, 850);
+    return () => window.clearInterval(timer);
+  }, [live?.match_status]);
 
   useEffect(() => {
     if (
@@ -622,73 +642,41 @@ export default function LiveMatchPanel({
   });
 
   return (
+    <style jsx global>{`
+      @keyframes battleCount {
+        0% { transform: scale(2.6) rotate(-12deg); opacity: 0; }
+        35% { transform: scale(1) rotate(0); opacity: 1; }
+        80% { transform: scale(0.92); opacity: 1; }
+        100% { transform: scale(0.65); opacity: 0; }
+      }
+    `}</style>
     <div className="pointer-events-auto fixed bottom-24 left-3 right-3 z-40 mx-auto max-w-md">
       {active ? (
-        <div className="rounded-2xl border border-pink-400/30 bg-black/85 p-3 text-white shadow-2xl backdrop-blur-xl">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BoxingGloves />
-              <span className="text-xs font-extrabold uppercase tracking-wider">
-                Match Live
-              </span>
+        <>
+          <section className="pointer-events-auto fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+88px)] z-40 mx-auto max-w-md text-white">
+            <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/55 shadow-[0_0_24px_rgba(139,92,246,0.12)] backdrop-blur-xl">
+              <div className="relative flex h-12 items-center justify-between px-3">
+                <div className="flex min-w-0 items-center gap-2"><span className="text-lg font-black tabular-nums text-fuchsia-200">{hostScore.toLocaleString("fr-FR")}</span><span className="max-w-[70px] truncate text-[10px] font-bold text-fuchsia-100/80">MOI</span></div>
+                <div className={`absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-black tabular-nums shadow-lg ${remaining <= 10 ? "animate-pulse border-red-300/60 bg-red-600 text-white" : "border-white/20 bg-zinc-950/95 text-white"}`}><Clock3 size={12} />{formatTime(remaining)}</div>
+                <div className="flex min-w-0 items-center justify-end gap-2"><span className="max-w-[80px] truncate text-right text-[10px] font-bold text-sky-100/80">{opponentName}</span><span className="text-lg font-black tabular-nums text-sky-200">{opponentScore.toLocaleString("fr-FR")}</span></div>
+              </div>
+              <div className="relative h-2 overflow-hidden bg-white/10">
+                <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(hostScore/(hostScore+opponentScore))*100:50}%`}} />
+                <div className="absolute inset-y-0 right-0 bg-gradient-to-l from-blue-600 to-sky-400 transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(opponentScore/(hostScore+opponentScore))*100:50}%`}} />
+                <div className="absolute inset-y-[-3px] z-10 w-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_rgba(255,255,255,0.65)]" style={{left:`${hostScore+opponentScore>0?(hostScore/(hostScore+opponentScore))*100:50}%`,transition:"left 450ms ease-out"}} />
+              </div>
             </div>
-
-            <div className="flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-1 text-xs font-bold text-red-300">
-              <Clock3 size={13} />
-              {formatTime(remaining)}
+            <div className="mt-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/55"><span className="text-fuchsia-200/80">Top donateurs · équipe A</span><span className="text-sky-200/80">Top donateurs · équipe B</span></div>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              {[0,1].map(side=><div key={side} className="flex items-center gap-1.5">{[0,1,2].map(rank=><div key={rank} className="flex flex-col items-center"><div className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] ${side===0?"border-fuchsia-300/30 bg-fuchsia-500/15":"border-sky-300/30 bg-sky-500/15"}`}>{rank===0?"👑":rank===1?"🥈":"🥉"}</div><span className="text-[8px] text-white/50">—</span></div>)}</div>)}
             </div>
-          </div>
-
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div className="text-center">
-              <p className="truncate text-xs font-bold">Équipe A</p>
-              <p className="text-2xl font-black text-pink-400">
-                {hostScore.toLocaleString("fr-FR")}
-              </p>
-            </div>
-
-            <span className="text-xs font-black text-white/40">
-              VS
-            </span>
-
-            <div className="text-center">
-              <p className="truncate text-xs font-bold">
-                {opponentName}
-              </p>
-              <p className="text-2xl font-black text-purple-400">
-                {opponentScore.toLocaleString("fr-FR")}
-              </p>
-            </div>
-          </div>
-
-          {remaining === 0 && (
-            <p className="mt-2 text-center text-[11px] font-semibold text-yellow-300">
-              Temps écoulé — fin du duel en cours
-            </p>
-          )}
-
-          {error && (
-            <p className="mt-2 rounded-lg bg-red-500/10 p-2 text-xs text-red-300">
-              {error}
-            </p>
-          )}
-
-          {isHost && (
-            <button
-              type="button"
-              onClick={() => void finishMatch(false)}
-              disabled={processing}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 py-2 text-xs font-bold disabled:opacity-50"
-            >
-              {processing ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <Square size={13} />
-              )}
-              Terminer maintenant
-            </button>
-          )}
-        </div>
+            {remaining>0&&remaining<=30&&<div className="mt-1 text-center text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]">⚡ Points x2</div>}
+            {remaining===0&&<p className="mt-2 text-center text-[10px] font-semibold text-amber-200">Temps écoulé — fin du duel en cours</p>}
+            {error&&<p className="mt-2 rounded-lg bg-red-500/10 p-2 text-xs text-red-300">{error}</p>}
+            {isHost&&<button type="button" onClick={()=>void finishMatch(false)} disabled={processing} className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white/10 py-1.5 text-[10px] font-bold disabled:opacity-50">{processing?<Loader2 size={12} className="animate-spin"/>:<Square size={11}/>} Terminer maintenant</button>}
+          </section>
+          {matchCountdown>0&&<div className="pointer-events-none fixed inset-0 z-[80] flex items-center justify-center bg-black/45"><div key={matchCountdown} className="animate-[battleCount_850ms_ease-out] text-8xl font-black italic text-white drop-shadow-[0_0_35px_rgba(217,70,239,0.85)]">{matchCountdown}</div></div>}
+        </>
       ) : null}
 
       {open && isHost && !active && (
@@ -947,7 +935,7 @@ export default function LiveMatchPanel({
       )}
 
       {live.match_status === "finished" && (
-        <div className="rounded-xl bg-black/85 p-3 text-white shadow-xl backdrop-blur">
+        <div className="pointer-events-auto fixed bottom-[calc(env(safe-area-inset-bottom)+84px)] left-3 right-3 z-40 mx-auto max-w-md rounded-2xl border border-white/15 bg-black/75 p-4 text-white shadow-xl backdrop-blur-xl">
           <div className="mb-2 flex items-center justify-center gap-2 text-xs font-bold">
             <Trophy size={16} className="text-yellow-400" />
             Match Live terminé
