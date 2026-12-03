@@ -642,6 +642,7 @@ export default function LiveMatchPanel({
   });
 
   return (
+    <>
     <style jsx global>{`
       @keyframes battleCount {
         0% { transform: scale(2.6) rotate(-12deg); opacity: 0; }
@@ -656,7 +657,7 @@ export default function LiveMatchPanel({
           <section className="pointer-events-auto fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+88px)] z-40 mx-auto max-w-md text-white">
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/55 shadow-[0_0_24px_rgba(139,92,246,0.12)] backdrop-blur-xl">
               <div className="relative flex h-12 items-center justify-between px-3">
-                <div className="flex min-w-0 items-center gap-2"><span className="text-lg font-black tabular-nums text-fuchsia-200">{hostScore.toLocaleString("fr-FR")}</span><span className="max-w-[70px] truncate text-[10px] font-bold text-fuchsia-100/80">MOI</span></div>
+                <div className="flex min-w-0 items-center gap-2"><span className="text-lg font-black tabular-nums text-fuchsia-200">{hostScore.toLocaleString("fr-FR")}</span><span className="max-w-[70px] truncate text-[10px] font-bold text-fuchsia-100/80">ÉQUIPE A</span></div>
                 <div className={`absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-black tabular-nums shadow-lg ${remaining <= 10 ? "animate-pulse border-red-300/60 bg-red-600 text-white" : "border-white/20 bg-zinc-950/95 text-white"}`}><Clock3 size={12} />{formatTime(remaining)}</div>
                 <div className="flex min-w-0 items-center justify-end gap-2"><span className="max-w-[80px] truncate text-right text-[10px] font-bold text-sky-100/80">{opponentName}</span><span className="text-lg font-black tabular-nums text-sky-200">{opponentScore.toLocaleString("fr-FR")}</span></div>
               </div>
@@ -973,5 +974,6 @@ export default function LiveMatchPanel({
         </div>
       )}
     </div>
+    </>
   );
 }
