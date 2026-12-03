@@ -767,18 +767,6 @@ export default function ProfileView({
         <div className="mx-4 mb-4 grid grid-cols-3 rounded-2xl border border-gray-100 bg-white px-2 py-3 shadow-sm">
           <button
             type="button"
-            onClick={() => setFollowListType("following")}
-            className="text-center"
-            aria-label="Voir les abonnements"
-          >
-            <p className="text-lg font-bold">
-              {formatNumber(stats.following_count)}
-            </p>
-            <p className="text-[11px] font-medium text-gray-500">Abonnements</p>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setFollowListType("followers")}
             className="text-center"
             aria-label="Voir les abonnés"
@@ -787,6 +775,18 @@ export default function ProfileView({
               {formatNumber(stats.followers_count)}
             </p>
             <p className="text-[11px] font-medium text-gray-500">Abonnés</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFollowListType("following")}
+            className="text-center"
+            aria-label="Voir les abonnements"
+          >
+            <p className="text-lg font-bold">
+              {formatNumber(stats.following_count)}
+            </p>
+            <p className="text-[11px] font-medium text-gray-500">Abonnements</p>
           </button>
 
           <div className="text-center">
