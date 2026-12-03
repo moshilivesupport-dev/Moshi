@@ -1399,68 +1399,65 @@ export default function LiveRoomPage() {
       </aside>
 
       {isHost && (
-        <nav className="absolute bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-white/10 bg-black/35 px-2 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl">
-          <button
-            onClick={() => void mediaControls?.toggleMicrophone()}
-            disabled={!mediaControls}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 text-white disabled:opacity-40"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-              {mediaControls?.microphoneEnabled ? (
-                <Mic size={22} />
-              ) : (
-                <MicOff size={22} className="text-red-400" />
-              )}
-            </span>
-            <span className="text-[10px] font-semibold">Micro</span>
-          </button>
+        <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-zinc-950/75 px-2 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-xl items-center justify-around gap-1">
+            <button
+              type="button"
+              onClick={() => void mediaControls?.toggleMicrophone()}
+              disabled={!mediaControls}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40"
+            >
+              <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.microphoneEnabled ? "bg-white/15" : "bg-rose-500/25 text-rose-300")}>
+                {mediaControls?.microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+              </span>
+              <span className="text-[10px] font-semibold">Micro</span>
+            </button>
 
-          <button
-            onClick={() => void mediaControls?.toggleCamera()}
-            disabled={!mediaControls}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 text-white disabled:opacity-40"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-              {mediaControls?.cameraEnabled ? (
-                <Camera size={22} />
-              ) : (
-                <CameraOff size={22} className="text-red-400" />
-              )}
-            </span>
-            <span className="text-[10px] font-semibold">Caméra</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => void mediaControls?.toggleCamera()}
+              disabled={!mediaControls}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40"
+            >
+              <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.cameraEnabled ? "bg-white/15" : "bg-rose-500/25 text-rose-300")}>
+                {mediaControls?.cameraEnabled ? <Camera size={20} /> : <CameraOff size={20} />}
+              </span>
+              <span className="text-[10px] font-semibold">Caméra</span>
+            </button>
 
-          <button
-            onClick={() =>
-              window.dispatchEvent(new Event("moshi-open-invite"))
-            }
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 text-white"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-              <UserPlus size={22} />
-            </span>
-            <span className="text-[10px] font-semibold">Inviter</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => void openLiveProducts()}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg shadow-purple-900/40">
+                <Package size={20} />
+              </span>
+              <span className="text-[10px] font-semibold">Produits</span>
+            </button>
 
-          <button
-            onClick={() => setIsSoundboardOpen(true)}
-            className="flex min-w-0 flex-1 flex-col items-center gap-1 text-white"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-              <Music size={22} />
-            </span>
-            <span className="text-[10px] font-semibold">Musique</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15">
+                <Users size={20} />
+              </span>
+              <span className="text-[10px] font-semibold">Invités</span>
+            </button>
 
-          <button
-            onClick={() => setIsMoreOpen(true)}
-            className="flex min-w-0 flex-col items-center gap-1 text-white"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15">
-              <MoreHorizontal size={23} />
-            </span>
-            <span className="text-[10px] font-semibold">Plus</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsMoreOpen(true)}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15">
+                <MoreHorizontal size={21} />
+              </span>
+              <span className="text-[10px] font-semibold">Outils</span>
+            </button>
+          </div>
         </nav>
       )}
 
@@ -1483,55 +1480,51 @@ export default function LiveRoomPage() {
               </button>
             </div>
 
-            <div className="mb-4 grid grid-cols-3 gap-3">
-              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
-                <UserPlus size={23} /><span className="text-[11px]">Inviter</span>
-              </button>
-              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guest-requests")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
-                <ClipboardList size={23} /><span className="text-[11px]">Demandes</span>
-              </button>
-              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guests")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
-                <Users size={23} /><span className="text-[11px]">Invités</span>
-              </button>
+            <div className="space-y-5">
+              <section>
+                <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">
+                  <Users size={13} /> Gestion du direct
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <UserPlus size={22} /><span className="text-[11px]">Inviter</span>
+                  </button>
+                  <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guest-requests")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <ClipboardList size={22} /><span className="text-[11px]">Demandes</span>
+                  </button>
+                  <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guests")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <Users size={22} /><span className="text-[11px]">Participants</span>
+                  </button>
+                  {isHost && (
+                    <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-moderators")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <ShieldCheck size={22} /><span className="text-[11px]">Modérateurs</span>
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setIsMoreOpen(false); setIsSoundboardOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                    <Music size={22} /><span className="text-[11px]">Musique</span>
+                  </button>
+                </div>
+              </section>
+
               {isHost && (
-                <button type="button" onClick={openLiveProducts} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
-                  <Package size={23} /><span className="text-[11px]">Produits du live</span>
-                </button>
-              )}
-              {isHost && (
-                <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-moderators")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
-                  <ShieldCheck size={23} /><span className="text-[11px]">Modérateurs</span>
-                </button>
+                <section>
+                  <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">
+                    <ShoppingBag size={13} /> Espace vendeur
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <button type="button" onClick={() => { void openLiveProducts(); }} className="flex flex-col items-center gap-2 rounded-2xl border border-purple-300/25 bg-gradient-to-br from-pink-500/20 to-purple-600/20 p-3">
+                      <Package size={22} /><span className="text-[11px]">Épingler produit</span>
+                    </button>
+                    <button type="button" onClick={() => router.push("/seller")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <Store size={22} /><span className="text-[11px]">Ma boutique</span>
+                    </button>
+                    <button type="button" onClick={() => router.push("/seller/orders")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                      <ClipboardList size={22} /><span className="text-[11px]">Commandes</span>
+                    </button>
+                  </div>
+                </section>
               )}
             </div>
-
-            {isHost && (
-            <div className="grid grid-cols-3 gap-4">
-              <button
-                onClick={() => router.push("/seller")}
-                className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-4"
-              >
-                <Package size={25} />
-                <span className="text-xs">Produits</span>
-              </button>
-
-              <button
-                onClick={() => router.push("/seller")}
-                className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-4"
-              >
-                <BarChart3 size={25} />
-                <span className="text-xs">Statistiques</span>
-              </button>
-
-              <button
-                onClick={() => router.push("/seller/orders")}
-                className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-4"
-              >
-                <ClipboardList size={25} />
-                <span className="text-xs">Commandes</span>
-              </button>
-            </div>
-            )}
 
             <button
               onClick={handleShare}
