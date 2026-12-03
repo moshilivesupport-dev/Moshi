@@ -121,7 +121,10 @@ export async function GET(request: Request) {
     if (categories.includes("profile")) {
       const { data, error } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
       if (error) throw error;
-      output.profile = data;
+      const { data: preferences, error: settingsError } = await supabase
+        .from("user_settings").select("settings,updated_at").eq("user_id", user.id).maybeSingle();
+      if (settingsError) throw settingsError;
+      output.profile = { profile: data, preferences: preferences?.settings || {} };
     }
     if (categories.includes("posts")) {
       const [videos, shortVideos, stories, products] = await Promise.all([
@@ -157,7 +160,11 @@ export async function GET(request: Request) {
         if (error) throw error;
         messages = data || [];
       }
-      output.messages = messages;
+      const { data: liveComments, error: liveCommentsError } = await supabase
+        .from("live_messages").select("id,live_id,user_id,content,created_at")
+        .eq("user_id", user.id).order("created_at", { ascending: true });
+      if (liveCommentsError) throw liveCommentsError;
+      output.messages = { conversations: messages, liveComments: liveComments || [] };
     }
 
     const json = new TextEncoder().encode(JSON.stringify(payload, null, 2));
