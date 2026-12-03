@@ -27,6 +27,8 @@ import {
   Camera,
   CameraOff,
   UserPlus,
+  Users,
+  ShieldCheck,
   Gift,
   MoreHorizontal,
   Send,
@@ -963,15 +965,27 @@ export default function LiveRoomPage() {
             priority
           />
 
-          {isHost ? (
-            <button
-              onClick={handleEndLive}
-              className="pointer-events-auto flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold shadow-lg"
-            >
-              <span className="h-3 w-3 rounded-sm bg-white" />
-              Terminer live
-            </button>
-          ) : null}
+          <div className="pointer-events-auto flex items-center gap-2">
+            {(isHost || isModerator) && (
+              <button
+                type="button"
+                onClick={() => setIsMoreOpen(true)}
+                className="flex h-9 items-center gap-2 rounded-full border border-white/20 bg-black/55 px-3 text-xs font-bold text-white backdrop-blur"
+              >
+                <MoreHorizontal size={17} />
+                Outils
+              </button>
+            )}
+            {isHost && (
+              <button
+                onClick={handleEndLive}
+                className="flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold shadow-lg"
+              >
+                <span className="h-3 w-3 rounded-sm bg-white" />
+                Terminer
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="pointer-events-auto mt-3 grid grid-cols-[1.25fr_1fr_auto] items-center gap-2">
@@ -1395,7 +1409,7 @@ export default function LiveRoomPage() {
         </nav>
       )}
 
-      {isHost && isMoreOpen && (
+      {(isHost || isModerator) && isMoreOpen && (
         <div
           className="absolute inset-0 z-[70] flex items-end bg-black/55"
           onClick={() => setIsMoreOpen(false)}
@@ -1414,6 +1428,24 @@ export default function LiveRoomPage() {
               </button>
             </div>
 
+            <div className="mb-4 grid grid-cols-3 gap-3">
+              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
+                <UserPlus size={23} /><span className="text-[11px]">Inviter</span>
+              </button>
+              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guest-requests")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
+                <ClipboardList size={23} /><span className="text-[11px]">Demandes</span>
+              </button>
+              <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guests")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
+                <Users size={23} /><span className="text-[11px]">Invités</span>
+              </button>
+              {isHost && (
+                <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-moderators")); }} className="flex flex-col items-center gap-2 rounded-2xl bg-white/10 p-3">
+                  <ShieldCheck size={23} /><span className="text-[11px]">Modérateurs</span>
+                </button>
+              )}
+            </div>
+
+            {isHost && (
             <div className="grid grid-cols-3 gap-4">
               <button
                 onClick={() => router.push("/seller")}
@@ -1439,6 +1471,7 @@ export default function LiveRoomPage() {
                 <span className="text-xs">Commandes</span>
               </button>
             </div>
+            )}
 
             <button
               onClick={handleShare}
