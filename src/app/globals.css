@@ -156,3 +156,18 @@ html[data-reduced-motion="true"] *::after {
     padding-bottom: calc(128px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+.bg-moshi-gradient {
+  background-image: linear-gradient(110deg, var(--moshi-accent-start), var(--moshi-accent-mid) 55%, var(--moshi-accent-end)) !important;
+}
+[class*="text-[#9D7BEA]"] { color: var(--moshi-accent-mid) !important; }
+[class*="bg-[#9D7BEA]"] { background-color: var(--moshi-accent-mid) !important; }
+[class*="border-[#9D7BEA]"] { border-color: var(--moshi-accent-mid) !important; }
+html[data-theme="dark"] .bg-white\/95 { background-color: rgb(31 41 55 / 0.95) !important; }
+html[data-theme="dark"] .bg-purple-50,
+html[data-theme="dark"] .bg-indigo-50,
+html[data-theme="dark"] .bg-blue-50,
+html[data-theme="dark"] .bg-pink-50,
+html[data-theme="dark"] .bg-sky-50,
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-orange-50 { background-color: #293548 !important; }
