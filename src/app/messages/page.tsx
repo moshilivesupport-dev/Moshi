@@ -474,11 +474,14 @@ export default function MessagesPage() {
         </p>
       )}
 
-      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">\n        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">\n          {(["Tous", "Non lus"] as const).map(tab => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold ${activeFilter === tab ? "moshi-gradient text-white" : "bg-white text-gray-500"}`}>{tab}</button>)}\n          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Commandes</span>\n          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Demandes</span>\n        </div>
+      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
+        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {(["Tous", "Non lus"] as const).map(tab => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold ${activeFilter === tab ? "moshi-gradient text-white" : "bg-white text-gray-500"}`}>{tab}</button>)}
+          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Commandes</span>
+          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Demandes</span>
+        </div>
         {loading ? (
-          <div className="space-y-3 py-2">{[1,2,3,4].map(n => <div key={n} className="h-[76px] animate-pulse rounded-2xl bg-white" />)}</div>\n          <p className="hidden text-center py-16 text-sm text-gray-500">
-            Chargement des conversations...
-          </p>
+          <div className="space-y-3 py-2">{[1,2,3,4].map(n => <div key={n} className="h-[76px] animate-pulse rounded-2xl bg-white" />)}</div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
             <MessageCircle className="w-12 h-12 text-gray-300" />
