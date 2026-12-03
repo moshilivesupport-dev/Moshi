@@ -1088,6 +1088,7 @@ export default function HomeFeed({
       ...previous,
       [videoId]: !wasSaved,
     }));
+    setItems(previous => previous.map(item => item.id === videoId && item.type === "video" ? { ...item, save_count: Math.max(0, (item.save_count || 0) + (wasSaved ? -1 : 1)) } : item));
 
     try {
       if (wasSaved) {
@@ -1115,6 +1116,7 @@ export default function HomeFeed({
         ...previous,
         [videoId]: wasSaved,
       }));
+      setItems(previous => previous.map(item => item.id === videoId && item.type === "video" ? { ...item, save_count: Math.max(0, (item.save_count || 0) + (wasSaved ? 1 : -1)) } : item));
     } finally {
       setPendingSaves((previous) => ({
         ...previous,
@@ -1378,7 +1380,7 @@ export default function HomeFeed({
                 </div>
 
                 <span className="text-[11px] font-semibold text-white">
-                  Favori
+                  {formatNumber(item.save_count || 0)}
                 </span>
               </button>
             </div>
