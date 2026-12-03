@@ -541,8 +541,9 @@ export default function HomeFeed({
       if (mode === "forYou") {
         const { data: campaigns, error: campaignError } = await supabase.rpc("get_active_video_promotions");
         if (campaignError) console.warn("Campagnes sponsorisées indisponibles :", campaignError);
-        promotedIds = new Set((campaigns || []).map(c => c.video_id));
-        promotionMap = new Map((campaigns || []).map(c => [c.video_id,c.promotion_id]));
+        const campaignRows = (campaigns || []) as { video_id: string; promotion_id: string }[];
+        promotedIds = new Set(campaignRows.map(campaign => campaign.video_id));
+        promotionMap = new Map(campaignRows.map(campaign => [campaign.video_id,campaign.promotion_id]));
       }
       let communityVideos = (videosData || []).filter(video => !excludedIds.has(video.id));
       if (mode === "community") {
