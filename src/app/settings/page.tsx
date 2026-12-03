@@ -34,6 +34,7 @@ import {
   type MoshiLanguage,
 } from "@/lib/currency";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
+import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 type AccountRole = "acheteur" | "vendeur" | "admin";
 type ConversionStatus =
@@ -152,6 +153,8 @@ export default function SettingsPage() {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const { settings: appSettings, updateSetting: updateAppSetting } = useMoshiSettings();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -401,6 +404,33 @@ export default function SettingsPage() {
     }
   }
 
+  async function handleDeleteAccount() {
+    if (deletingAccount) return;
+    const confirmed = window.confirm(t("Supprimer ton compte Moshi est définitif. Tes informations et ton accès seront supprimés. Continuer ?"));
+    if (!confirmed) return;
+    const typed = window.prompt(t("Pour confirmer, écris exactement SUPPRIMER."));
+    if (typed !== "SUPPRIMER") return;
+    const password = window.prompt(t("Saisis ton mot de passe pour confirmer la suppression."));
+    if (!password) return;
+    setDeletingAccount(true);
+    setError("");
+    try {
+      const response = await fetch("/api/account/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || t("Impossible de supprimer le compte."));
+      await supabase.auth.signOut();
+      router.replace("/auth/login");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Impossible de supprimer le compte."));
+      setDeletingAccount(false);
+    }
+  }
+
   function goBack() {
     if (userId) {
       router.push(`/profile/${userId}`);
@@ -436,7 +466,7 @@ export default function SettingsPage() {
         <Settings className="h-6 w-6 text-moshi-purple" />
       </header>
 
-      <div className="mx-auto max-w-xl space-y-5 px-4 py-5">
+      <div className="moshi-settings-scroll mx-auto max-w-xl space-y-5 px-4 py-5 pb-[calc(140px+env(safe-area-inset-bottom))]">
         {error && (
           <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
             <AlertCircle className="h-5 w-5 shrink-0" />
@@ -670,45 +700,17 @@ export default function SettingsPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 px-4 py-3 opacity-70">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-moshi-purple">
-                <Palette className="h-5 w-5" />
-              </div>
+            <Link href="/settings/appearance" className="flex min-h-[62px] items-center gap-3 px-4 py-3 transition hover:bg-purple-50/40">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-50 text-moshi-purple"><Palette className="h-5 w-5" /></div>
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">{t("Apparence")}</p><p className="text-xs text-gray-500">{t("Personnalisation de l'affichage")}</p></div>
+              <ChevronRight className="h-5 w-5 shrink-0 text-moshi-purple" />
+            </Link>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-gray-900">
-                  {t("Apparence")}
-                </p>
-
-                <p className="text-xs text-gray-500">
-                  {t("Personnalisation de l'affichage")}
-                </p>
-              </div>
-
-              <span className="text-[10px] font-semibold text-gray-400">
-                {t("Bientôt")}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 px-4 py-3 opacity-70">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                <Video className="h-5 w-5" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-gray-900">
-                  {t("Qualité vidéo")}
-                </p>
-
-                <p className="text-xs text-gray-500">
-                  {t("Qualité de lecture et consommation de données")}
-                </p>
-              </div>
-
-              <span className="text-[10px] font-semibold text-gray-400">
-                {t("Bientôt")}
-              </span>
-            </div>
+            <Link href="/settings/video" className="flex min-h-[62px] items-center gap-3 px-4 py-3 transition hover:bg-purple-50/40">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600"><Video className="h-5 w-5" /></div>
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">{t("Qualité vidéo")}</p><p className="text-xs text-gray-500">{t("Qualité de lecture et consommation de données")}</p></div>
+              <ChevronRight className="h-5 w-5 shrink-0 text-moshi-purple" />
+            </Link>
           </div>
 
           {saving && (
@@ -726,9 +728,9 @@ export default function SettingsPage() {
               title: "Confidentialité",
               description:
                 "Contrôle de la visibilité de ton compte",
+              href: "/settings/privacy",
               icon: Lock,
               iconStyle: "bg-indigo-50 text-indigo-600",
-              disabled: true,
             },
             {
               title: "Utilisateurs bloqués",
@@ -742,12 +744,34 @@ export default function SettingsPage() {
               title: "Télécharger mes données",
               description:
                 "Obtenir une copie de tes informations",
+              href: "/settings/data",
               icon: Download,
               iconStyle: "bg-gray-100 text-gray-600",
-              disabled: true,
             },
           ]}
         />
+
+        <section>
+          <h2 className="mb-2 px-1 text-sm font-bold text-gray-900">{t("Notifications")}</h2>
+          <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm divide-y divide-gray-100">
+            {([
+              ["Lives et invitations", "live"],
+              ["Messages", "messages"],
+              ["Commandes", "orders"],
+              ["Promotions", "promotions"],
+            ] as const).map(([label, key]) => (
+              <div key={key} className="flex items-center gap-3 px-4 py-3.5">
+                <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">{t(label)}</p><p className="text-xs text-gray-500">{t("Notifications dans Moshi")}</p></div>
+                <button type="button" role="switch" aria-checked={appSettings.notifications[key]} aria-label={label}
+                  onClick={() => void updateAppSetting("notifications", { ...appSettings.notifications, [key]: !appSettings.notifications[key] })}
+                  className={`relative h-7 w-12 rounded-full transition-colors ${appSettings.notifications[key] ? "moshi-gradient" : "bg-gray-200"}`}>
+                  <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${appSettings.notifications[key] ? "translate-x-6" : "translate-x-1"}`} />
+                </button>
+              </div>
+            ))}
+            <Link href="/settings/notifications" className="flex items-center justify-between px-4 py-3 text-xs font-bold text-moshi-purple">{t("Gérer toutes les notifications")}<ChevronRight className="h-4 w-4" /></Link>
+          </div>
+        </section>
 
         <SettingSection
           title="Assistance"
@@ -770,37 +794,16 @@ export default function SettingsPage() {
         />
 
         <section>
-          <h2 className="mb-2 px-1 text-sm font-bold text-gray-900">
-            {t("Session")}
-          </h2>
-
-          <div className="overflow-hidden rounded-2xl border border-red-100 bg-white shadow-sm">
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50 disabled:opacity-60"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                {loggingOut ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <LogOut className="h-5 w-5" />
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-red-600">
-                  {loggingOut
-                    ? t("Déconnexion...")
-                    : t("Se déconnecter")}
-                </p>
-
-                <p className="text-xs text-gray-500">
-                  {t("Fermer ta session sur cet appareil")}
-                </p>
-              </div>
-
+          <h2 className="mb-2 px-1 text-sm font-bold text-gray-900">{t("Zone sensible")}</h2>
+          <div className="overflow-hidden rounded-2xl border border-red-100 bg-white shadow-sm divide-y divide-red-50">
+            <button type="button" onClick={handleLogout} disabled={loggingOut} className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50 disabled:opacity-60">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">{loggingOut ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogOut className="h-5 w-5" />}</div>
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-red-600">{loggingOut ? t("Déconnexion...") : t("Se déconnecter")}</p><p className="text-xs text-gray-500">{t("Fermer ta session sur cet appareil")}</p></div>
+              <ChevronRight className="h-5 w-5 text-gray-400" />
+            </button>
+            <button type="button" onClick={() => void handleDeleteAccount()} disabled={deletingAccount} className="flex w-full items-center gap-3 p-4 text-left transition hover:bg-red-50 disabled:opacity-60">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">{deletingAccount ? <Loader2 className="h-5 w-5 animate-spin" /> : <AlertCircle className="h-5 w-5" />}</div>
+              <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-red-700">{deletingAccount ? t("Suppression...") : t("Supprimer mon compte")}</p><p className="text-xs text-gray-500">{t("Suppression définitive après double confirmation")}</p></div>
               <ChevronRight className="h-5 w-5 text-gray-400" />
             </button>
           </div>
