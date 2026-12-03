@@ -194,7 +194,11 @@ export default function BottomNav() {
             }
 
             const badgeCount =
-              link.href === "/messages" ? unreadMessageCount : null;
+              link.href === "/messages"
+                ? unreadMessageCount
+                : link.href === "/"
+                  ? unreadNotificationCount
+                  : null;
             const badgeLabel =
               badgeCount !== null && badgeCount > 99 ? "99+" : badgeCount;
 
