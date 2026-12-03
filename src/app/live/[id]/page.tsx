@@ -1241,13 +1241,14 @@ export default function LiveRoomPage() {
         </div>
       )}
 
+      {/* Barre de commentaire basse, séparée des actions rapides comme sur TikTok. */}
       <div
         className={cn(
-          "pointer-events-auto absolute left-3 right-3 z-40 flex items-center gap-1.5",
+          "pointer-events-auto absolute left-3 right-[76px] z-40 flex items-center",
           live.product ? "bottom-[78px]" : "bottom-[100px]"
         )}
       >
-        <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/25 bg-black/35 px-2.5 backdrop-blur-xl">
+        <div className="flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 backdrop-blur-xl">
           <Smile size={16} className="shrink-0 text-white/75" />
           <input
             value={chatMessage}
@@ -1255,7 +1256,7 @@ export default function LiveRoomPage() {
             onKeyDown={(e) => {
               if (e.key === "Enter") void handleSendMessage();
             }}
-            placeholder="Commenter..."
+            placeholder="Ajouter un commentaire..."
             aria-label="Écrire un commentaire"
             className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65"
           />
@@ -1267,48 +1268,66 @@ export default function LiveRoomPage() {
             <Send size={16} />
           </button>
         </div>
+      </div>
 
+      {/* Rail vertical d'interactions rapides : cadeaux toujours accessibles. */}
+      <aside className="pointer-events-auto absolute bottom-[190px] right-3 z-40 flex flex-col items-center gap-4">
         <button
+          type="button"
           onClick={() => setIsGiftPanelOpen(true)}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 shadow-lg"
+          className="flex flex-col items-center gap-1 text-white drop-shadow-lg"
           aria-label="Envoyer un cadeau"
-          title="Cadeau"
+          title="Cadeaux"
         >
-          <Gift size={19} />
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-pink-500 to-purple-600 shadow-xl">
+            <Gift size={23} />
+          </span>
+          <span className="text-[10px] font-bold">Cadeaux</span>
         </button>
 
         <button
+          type="button"
           onClick={() => void handleQuickLike()}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-pink-300/30 bg-pink-500/20 text-pink-100 backdrop-blur-md"
+          className="flex flex-col items-center gap-1 text-white drop-shadow-lg"
           aria-label="Aimer le live"
           title="J'aime"
         >
-          <Heart size={19} className="fill-current" />
+          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/45 backdrop-blur">
+            <Heart size={22} className="fill-pink-500 text-pink-500" />
+          </span>
+          <span className="text-[10px] font-bold">{likeCount.toLocaleString("fr-FR")}</span>
         </button>
 
         {!isHost && !isModerator && (
           <button
+            type="button"
             onClick={() => void handleRequestToJoin()}
             disabled={guestRequestLoading || guestRequestSent}
-            className="flex h-10 shrink-0 items-center justify-center gap-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-2.5 text-[10px] font-bold disabled:opacity-60"
+            className="flex flex-col items-center gap-1 text-white disabled:opacity-60"
             aria-label="Demander à rejoindre le live"
           >
-            <UserPlus size={14} />
-            <span className="whitespace-nowrap">
-              {guestRequestLoading ? "Envoi..." : guestRequestSent ? "Envoyée" : "Demander"}
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/45 backdrop-blur">
+              <UserPlus size={21} />
+            </span>
+            <span className="text-[10px] font-bold">
+              {guestRequestLoading ? "Envoi…" : guestRequestSent ? "Envoyée" : "Rejoindre"}
             </span>
           </button>
         )}
 
         <button
+          type="button"
           onClick={handleShare}
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/35 backdrop-blur-md"
+          className="flex flex-col items-center gap-1 text-white drop-shadow-lg"
           aria-label="Partager le live"
           title="Partager"
         >
-          <Share2 size={18} />
+          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/45 backdrop-blur">
+            <Share2 size={20} />
+          </span>
+          <span className="text-[10px] font-bold">Partager</span>
         </button>
-      </div>
+      </aside>
 
       {isHost && (
         <nav className="absolute bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-white/10 bg-black/35 px-2 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl">
