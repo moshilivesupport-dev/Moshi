@@ -21,6 +21,8 @@ import {
   Loader2,
   ArrowLeft,
   Ban,
+  Radio,
+  Users,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -47,6 +49,7 @@ interface VideoData {
 
 type ProfileTab = "videos" | "private" | "saved" | "liked";
 type FollowListType = "followers" | "following";
+type ProfileLive = { id: string; title: string | null; viewer_count: number | null };
 
 interface ProfileViewProps {
   profile: ProfileData;
@@ -85,6 +88,7 @@ export default function ProfileView({
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("videos");
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [activeLive, setActiveLive] = useState<ProfileLive | null>(null);
   const [videos, setVideos] = useState<VideoData[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -120,6 +124,30 @@ export default function ProfileView({
 
     router.replace("/");
   };
+
+  useEffect(() => {
+    let active = true;
+    const loadActiveLive = async () => {
+      const { data, error } = await supabase.from("lives")
+        .select("id,title,viewer_count").eq("host_id", profile.id).eq("status", "live")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!active) return;
+      if (error) {
+        console.warn("Profil : impossible de charger le live actif.", error);
+        setActiveLive(null);
+      } else {
+        setActiveLive(data as ProfileLive | null);
+      }
+    };
+    void loadActiveLive();
+    const channel = supabase.channel(`profile-live-${profile.id}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "lives", filter: `host_id=eq.${profile.id}` }, () => void loadActiveLive())
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [profile.id, supabase]);
 
   const loadVideos = useCallback(async () => {
     setLoading(true);
@@ -778,6 +806,16 @@ export default function ProfileView({
           <div className="mb-4 px-4">
             <p className={`whitespace-pre-wrap text-sm leading-relaxed ${bioExpanded ? "" : "line-clamp-3"}`}>{profile.bio}</p>
             {profile.bio.length > 110 && <button type="button" onClick={() => setBioExpanded(v => !v)} className="mt-1 text-xs font-bold text-moshi-purple">{bioExpanded ? "Voir moins" : "Voir plus"}</button>}
+          </div>
+        )}
+
+        {activeLive && (
+          <div className="mx-4 mb-4 overflow-hidden rounded-2xl border border-purple-100 bg-white shadow-sm">
+            <div className="flex items-center gap-3 p-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl moshi-gradient text-white"><Radio className="h-5 w-5" /></div>
+              <div className="min-w-0 flex-1"><p className="flex items-center gap-1.5 text-xs font-extrabold text-rose-600"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" /> EN DIRECT MAINTENANT</p><p className="mt-1 truncate text-sm font-bold text-gray-900">{activeLive.title || "Live en direct"}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-gray-500"><Users className="h-3 w-3" />{Number(activeLive.viewer_count || 0).toLocaleString("fr-FR")} spectateurs</p></div>
+              <Link href={`/live/${activeLive.id}`} className="moshi-gradient rounded-full px-4 py-2 text-xs font-bold text-white">Rejoindre</Link>
+            </div>
           </div>
         )}
 
