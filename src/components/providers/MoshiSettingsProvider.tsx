@@ -90,6 +90,7 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDeletion, setPendingDeletion] = useState<{ scheduled_for: string } | null>(null);
 
   const persist = useCallback(async (next: MoshiSettings, uid = userId) => {
     window.localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
@@ -151,6 +152,10 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!active) return;
       setUserId(user?.id ?? null);
+      if (user) {
+        const { data: deletion } = await supabase.from("account_deletion_requests").select("scheduled_for").eq("user_id", user.id).eq("status", "pending").order("requested_at", { ascending: false }).limit(1).maybeSingle();
+        if (deletion?.scheduled_for) setPendingDeletion({ scheduled_for: deletion.scheduled_for });
+      }
       let remote: Partial<MoshiSettings> = {};
       if (user) {
         const { data } = await supabase.from("user_settings").select("settings").eq("user_id", user.id).maybeSingle();
@@ -188,6 +193,36 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session?.user) {
+        setPendingDeletion(null);
+        return;
+      }
+      const { data } = await supabase.from("account_deletion_requests")
+        .select("scheduled_for").eq("user_id", session.user.id).eq("status", "pending")
+        .order("requested_at", { ascending: false }).limit(1).maybeSingle();
+      setPendingDeletion(data?.scheduled_for ? { scheduled_for: data.scheduled_for } : null);
+    });
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  async function restoreAccount() {
+    const { error: restoreError } = await supabase.rpc("cancel_account_deletion");
+    if (restoreError) {
+      setError("Impossible de restaurer le compte. Réessaie.");
+      return;
+    }
+    setPendingDeletion(null);
+    window.location.reload();
+  }
+
+  async function continueDeletion() {
+    await supabase.auth.signOut();
+    setPendingDeletion(null);
+    window.location.assign("/auth/login");
+  }
+
+  useEffect(() => {
     applySettings(settings);
   }, [settings]);
 
@@ -206,7 +241,20 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ settings, ready, saving, saved, error, updateSetting, retrySave }), [settings, ready, saving, saved, error, updateSetting, retrySave]);
 
-  return <MotionConfig reducedMotion={settings.reducedMotion ? "always" : "never"}><Context.Provider value={value}>{children}</Context.Provider></MotionConfig>;
+  return <MotionConfig reducedMotion={settings.reducedMotion ? "always" : "never"}>
+    <Context.Provider value={value}>
+      {children}
+      {pendingDeletion && <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/55 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="restore-moshi-title">
+        <div className="w-full max-w-md rounded-3xl bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-2xl">
+          <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-gray-200 sm:hidden" />
+          <h2 id="restore-moshi-title" className="text-lg font-extrabold text-gray-900">Restaurer ton compte Moshi ?</h2>
+          <p className="mt-2 text-sm leading-6 text-gray-600">Une demande de suppression est en cours. La suppression est prévue le {new Date(pendingDeletion.scheduled_for).toLocaleDateString("fr-FR")}. Tu peux encore restaurer ton compte avant cette date.</p>
+          <button type="button" onClick={() => void restoreAccount()} className="moshi-gradient mt-5 w-full rounded-xl px-4 py-3 text-sm font-bold text-white">Restaurer mon compte</button>
+          <button type="button" onClick={() => void continueDeletion()} className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm font-bold text-gray-600">Continuer la suppression</button>
+        </div>
+      </div>}
+    </Context.Provider>
+  </MotionConfig>;
 }
 
 export function useMoshiSettings() {
