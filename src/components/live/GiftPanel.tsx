@@ -313,8 +313,8 @@ export default function GiftPanel({
                     </button>
                   ))}
                   {Array.from({ length: Math.max(0, previewPlayerCount - recipients.length) }).map((_, index) => (
-                    <div key={`pending-${index}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 opacity-35">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full border border-dashed border-white/30 bg-white/[0.03] text-lg text-white/60">+</span>
+                    <div key={`pending-${index}`} className="flex min-w-0 flex-1 flex-col items-center gap-1 opacity-40">
+                      <span className={cn("flex h-11 w-11 items-center justify-center rounded-full border border-dashed bg-white/[0.03] text-lg text-white/60", recipients.length + index === 2 ? "border-violet-300/50" : "border-amber-300/50")}>+</span>
                       <span className="max-w-full truncate text-[9px] font-bold text-white/55">À connecter</span>
                       <span className="text-[8px] text-white/35">Streamer {recipients.length + index + 1}</span>
                     </div>
