@@ -43,6 +43,8 @@ export default function LiveTapSync({ liveId }: LiveTapSyncProps) {
       }, 2200);
     };
 
+    let channelReady = false;
+
     channel
       .on("broadcast", { event: "tap-heart" }, ({ payload }) => {
         if (
@@ -65,9 +67,12 @@ export default function LiveTapSync({ liveId }: LiveTapSyncProps) {
               : "#F472B6",
         });
       })
-      .subscribe();
+      .subscribe((status) => {
+        channelReady = status === "SUBSCRIBED";
+      });
 
     const handlePointerDown = (event: PointerEvent) => {
+      if (!channelReady) return;
       const target = event.target;
 
       if (!(target instanceof Element)) return;
@@ -95,6 +100,12 @@ export default function LiveTapSync({ liveId }: LiveTapSyncProps) {
           y,
           color: "#F472B6",
         },
+      }).then((result) => {
+        if (result !== "ok") {
+          console.warn("Diffusion du cœur non confirmée :", result);
+        }
+      }).catch((error) => {
+        console.error("Diffusion du cœur impossible :", error);
       });
     };
 
