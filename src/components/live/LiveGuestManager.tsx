@@ -182,6 +182,17 @@ export default function LiveGuestManager({
   );
 
   useEffect(() => {
+    const openHandler = () => {
+      if (!canManage) return;
+      setError("");
+      setSuccess("");
+      setIsOpen(true);
+    };
+    window.addEventListener("moshi-open-guests", openHandler);
+    return () => window.removeEventListener("moshi-open-guests", openHandler);
+  }, [canManage]);
+
+  useEffect(() => {
     if (!isOpen || !roleChecked || !canManage) return;
 
     void loadGuests();
@@ -263,24 +274,7 @@ export default function LiveGuestManager({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setError("");
-          setSuccess("");
-          setIsOpen(true);
-        }}
-        className="fixed right-4 top-[46%] z-[80] flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-3 py-2.5 text-xs font-bold text-white shadow-xl backdrop-blur-xl"
-        aria-label="Gérer les invités du live"
-      >
-        <Users size={17} className="text-pink-400" />
 
-        Invités
-
-        <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1 text-[10px]">
-          {guests.length}
-        </span>
-      </button>
 
       {isOpen && (
         <div
