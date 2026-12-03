@@ -154,10 +154,10 @@ export default function BottomNav() {
         <nav
           aria-label={t("Navigation principale")}
           className={cn(
-            "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2",
+            "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2 backdrop-blur-xl",
             pathname === "/"
-              ? "border-white/10 bg-black shadow-none"
-              : "border-white/70 bg-white shadow-lg"
+              ? "border-white/10 bg-[#111018]/90 shadow-[0_-8px_28px_rgba(0,0,0,0.22)]"
+              : "border-[var(--moshi-border)] bg-[var(--moshi-surface)] shadow-lg"
           )}
         >
           {links.map((link) => {
@@ -181,16 +181,15 @@ export default function BottomNav() {
                   className="relative flex h-full w-[54px] shrink-0 items-center justify-center"
                 >
                   <motion.span
-                    whileTap={{ scale: 0.92 }}
-                    className="relative flex h-[40px] w-[56px] items-center justify-center"
+                    whileTap={{ scale: 0.9, rotate: isCreateMenuOpen ? -8 : 0 }}
+                    className="relative flex h-[46px] w-[46px] items-center justify-center"
                   >
-                    <span aria-hidden="true" className="absolute inset-0 translate-x-[-4px] rounded-[14px] bg-[#FF4D91]" />
-                    <span aria-hidden="true" className="absolute inset-0 translate-x-[4px] rounded-[14px] bg-[#54B9FF]" />
-                    <span className="relative z-10 flex h-[38px] w-[56px] items-center justify-center rounded-[10px] bg-white text-black shadow-md">
+                    <span aria-hidden="true" className="absolute inset-0 rounded-[17px] moshi-gradient opacity-25 blur-[7px]" />
+                    <span className="relative flex h-[44px] w-[44px] items-center justify-center rounded-[16px] border border-white/35 moshi-gradient text-white shadow-[0_5px_16px_rgba(157,123,234,0.32)] ring-1 ring-black/10">
                       {isCreateMenuOpen ? (
-                        <X className="h-[22px] w-[22px] text-black" strokeWidth={3.2} />
+                        <X className="h-[21px] w-[21px]" strokeWidth={2.7} />
                       ) : (
-                        <Plus className="h-[25px] w-[25px] text-black" strokeWidth={3.4} />
+                        <Plus className="h-[25px] w-[25px]" strokeWidth={2.8} />
                       )}
                     </span>
                   </motion.span>
@@ -212,12 +211,12 @@ export default function BottomNav() {
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? pathname === "/" ? "text-white" : "text-[#9D7BEA]" : pathname === "/" ? "text-white/60" : "text-gray-600"
+                      isActive ? pathname === "/" ? "text-white" : "text-moshi-purple" : pathname === "/" ? "text-white/60" : "text-gray-600"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
                   {badgeCount !== null && badgeCount > 0 && (
-                    <span className="absolute -right-2 -top-2 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[#FF4B72] px-1 text-[9px] font-bold leading-none text-white">
+                    <span className="absolute -right-2 -top-2 flex min-h-4 min-w-4 items-center justify-center rounded-full moshi-gradient px-1 text-[9px] font-bold leading-none text-white">
                       {badgeLabel}
                     </span>
                   )}
@@ -225,7 +224,7 @@ export default function BottomNav() {
                 <span
                   className={cn(
                     "whitespace-nowrap text-[11px] font-semibold leading-none transition-colors",
-                    isActive ? (pathname === "/" ? "text-white" : "text-[#9D7BEA]") : pathname === "/" ? "text-white/60" : "text-gray-600"
+                    isActive ? (pathname === "/" ? "text-white" : "text-moshi-purple") : pathname === "/" ? "text-white/60" : "text-gray-600"
                   )}
                 >
                   {t(link.label)}
