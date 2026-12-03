@@ -1110,7 +1110,7 @@ export default function LiveRoomPage() {
 
       <section className="pointer-events-none absolute bottom-[76px] left-3 z-30 flex max-h-[30dvh] w-[min(72%,320px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
         {messages.slice(-12).map((message) => (
-          <div key={message.id} className="pointer-events-auto flex items-end gap-1.5">
+          <div key={message.id} onContextMenu={(event) => { if (isModerator) { event.preventDefault(); setActiveCommentMenuId(message.id); } }} className="pointer-events-auto flex items-end gap-1.5">
             <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-zinc-800/90">
               {message.avatar ? <Image src={message.avatar} alt={message.name} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-[8px] font-bold">{message.name.charAt(0)}</span>}
             </div>
