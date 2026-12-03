@@ -21,9 +21,11 @@ type Props = {
   onGiftClick?: () => void;
   onShareClick?: () => void;
   onMoreClick?: () => void;
+  teamAUserId?: string;
+  teamBUserId?: string;
 };
 
-export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMoreClick }: Props) {
+export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMoreClick, teamAUserId, teamBUserId }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -174,14 +176,14 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
 
   return (
     <section className="pointer-events-auto absolute bottom-[max(env(safe-area-inset-bottom),10px)] left-3 right-3 z-30 mx-auto flex max-w-2xl flex-col">
-      <div className="mb-2 flex max-h-[25dvh] w-[72%] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
+      <div className="mb-2 flex max-h-[20dvh] w-[72%] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
         {messages.slice(-12).map((item) => (
           <div key={item.id} className="flex items-end gap-1.5">
             <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-black/70">
               {item.avatar ? <Image src={item.avatar} alt="" fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold">{item.name.charAt(0).toUpperCase()}</span>}
             </div>
             <p className="max-w-[90%] rounded-2xl bg-black/40 px-2.5 py-1.5 text-[12px] leading-snug text-white backdrop-blur-md">
-              <span className="mr-1 font-extrabold text-fuchsia-200">{item.name}</span>{item.text}
+              <span className={`mr-1 font-extrabold ${item.userId === teamAUserId ? "text-fuchsia-200" : item.userId === teamBUserId ? "text-sky-200" : "text-white/85"}`}>{item.name}</span>{item.text}
             </p>
           </div>
         ))}
