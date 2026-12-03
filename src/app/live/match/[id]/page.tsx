@@ -844,6 +844,7 @@ export default function LiveMatchPage() {
       <LiveMatchChat
         liveId={live.id}
         onGiftClick={() => setIsGiftPanelOpen(true)}
+        onBoosterClick={() => setIsBoosterOpen(true)}
         onShareClick={() => void handleMatchShare()}
         onMoreClick={() => setIsMoreOpen(true)}
         teamAUserId={live.host_id}
@@ -877,6 +878,16 @@ export default function LiveMatchPage() {
         }
         balance={walletBalance}
         liveId={live.id}
+        previewPlayerCount={previewPlayerCount}
+      />
+      <MatchBoosterPanel
+        isOpen={isBoosterOpen}
+        onClose={() => setIsBoosterOpen(false)}
+        target={boosterTarget}
+        onTargetChange={setBoosterTarget}
+        activeByTarget={activeBoosters}
+        onActivate={activateBoosterPreview}
+        names={{ a: hostName, b: opponentName }}
       />
     </main>
   );
