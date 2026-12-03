@@ -36,7 +36,7 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
-  sponsored?: boolean;
+  sponsored?: boolean;\n  viewer_count?: number;
   allow_download: boolean;
   user_id: string;
   profiles: {
@@ -480,7 +480,7 @@ export default function HomeFeed({
 
       let livesQuery = supabase
         .from("lives")
-        .select("id, title, host_id")
+        .select("id, title, host_id, playback_url, viewer_count, mode")
         .eq("status", "live");
 
       if (followedIds) {
@@ -1077,6 +1077,8 @@ export default function HomeFeed({
                 scrollSnapAlign: "start",
               }}
             >
+              {item.url && <video src={item.url} muted playsInline autoPlay loop className="absolute inset-0 h-full w-full object-cover opacity-60" />}
+              <div className="absolute inset-0 bg-black/45" />
               <Link
                 href={`/live/${item.id}`}
                 className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center"
