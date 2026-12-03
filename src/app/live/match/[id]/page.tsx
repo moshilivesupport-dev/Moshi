@@ -3,6 +3,7 @@
 
 import LiveMatchChat from "@/components/live/LiveMatchChat";
 import GiftPanel from "@/components/live/GiftPanel";
+import MatchBoosterPanel, { type MatchBoosterId } from "@/components/live/MatchBoosterPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -25,6 +26,8 @@ import {
   Users,
   Heart,
   Share2,
+  Zap,
+  EyeOff,
 } from "lucide-react";
 
 type Profile = {
@@ -268,6 +271,14 @@ export default function LiveMatchPage() {
   const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
   const [isRankingOpen, setIsRankingOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isBoosterOpen, setIsBoosterOpen] = useState(false);
+  const [boosterTarget, setBoosterTarget] = useState<"a" | "b">("a");
+  const [activeBoosters, setActiveBoosters] = useState<Partial<Record<"a" | "b", MatchBoosterId>>>({});
+  const [boosterFading, setBoosterFading] = useState<Partial<Record<"a" | "b", boolean>>>({});
+  const [boosterAnnouncement, setBoosterAnnouncement] = useState<{ target: "a" | "b"; booster: MatchBoosterId } | null>(null);
+  const [timeBonusPulse, setTimeBonusPulse] = useState(false);
+  const [previewPlayerCount, setPreviewPlayerCount] = useState<2 | 3 | 4>(2);
+  const boosterTimers = useRef<Partial<Record<"a" | "b", number>>>({});
   const [countdown, setCountdown] = useState(0);
   const [scorePulse, setScorePulse] = useState({ a: 0, b: 0 });
   const previousScores = useRef<{ a: number | null; b: number | null }>({ a: null, b: null });
@@ -318,6 +329,31 @@ export default function LiveMatchPage() {
     if (error) throw error;
     setWalletBalance(Number(data?.coins_balance ?? walletBalance - total));
     await loadDonors();
+  };
+
+  const activateBoosterPreview = (booster: MatchBoosterId, target: "a" | "b") => {
+    const targetName = target === "a"
+      ? host?.full_name || host?.username || "Streamer 1"
+      : opponent?.full_name || opponent?.username || "Streamer 2";
+    const duration = booster === "glove" ? 20000 : booster === "mist" ? 15000 : 2500;
+    const labels = { glove: "GANT", mist: "BRUME", time: "TEMPS+" };
+    if (boosterTimers.current[target]) window.clearTimeout(boosterTimers.current[target]);
+    setBoosterFading((current) => ({ ...current, [target]: false }));
+    setActiveBoosters((current) => ({ ...current, [target]: booster }));
+    setBoosterAnnouncement({ target, booster });
+    window.setTimeout(() => setBoosterAnnouncement((current) => current?.target === target && current.booster === booster ? null : current), 2000);
+    if (booster === "time") {
+      setTimeBonusPulse(true);
+      window.setTimeout(() => setTimeBonusPulse(false), 1500);
+    }
+    boosterTimers.current[target] = window.setTimeout(() => {
+      setBoosterFading((current) => ({ ...current, [target]: true }));
+      window.setTimeout(() => {
+        setActiveBoosters((current) => current[target] === booster ? { ...current, [target]: undefined } : current);
+        setBoosterFading((current) => ({ ...current, [target]: false }));
+      }, 300);
+    }, duration);
+    void labels;
   };
 
   const handleMatchLike = async () => {
@@ -560,6 +596,10 @@ export default function LiveMatchPage() {
       void supabase.removeChannel(channel);
     };
   }, [id, supabase, loadLive, loadDonors]);
+
+  useEffect(() => () => {
+    (Object.values(boosterTimers.current) as number[]).forEach((timer) => window.clearTimeout(timer));
+  }, []);
 
   useEffect(() => {
     if (live?.match_status !== "active") {
