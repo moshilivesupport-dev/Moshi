@@ -7,8 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 
 type Contact = { id: string; username: string | null; full_name: string | null; avatar_url: string | null };
 
-export default function SendToSheet({ videoId, videoUrl, allowDownload, isOwner, onClose, onShared, onHide }: {
-  videoId: string; videoUrl: string; allowDownload: boolean; isOwner: boolean;
+export default function SendToSheet({ videoId, videoUrl, allowDownload, onClose, onShared, onHide }: {
+  videoId: string; videoUrl: string; allowDownload: boolean;
   onClose: () => void; onShared: () => void; onHide: () => void;
 }) {
   const supabase = useMemo(() => createClient(), []);
