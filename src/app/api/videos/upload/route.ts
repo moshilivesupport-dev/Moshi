@@ -207,40 +207,79 @@ function getServices() {
 }
 
 async function authenticate(request: NextRequest) {
+  const errorId = crypto.randomUUID().slice(0, 8);
   const authorization = request.headers.get("authorization");
+  const path = new URL(request.url).pathname;
+  const hasAuthorization = Boolean(authorization);
+  const bearerMatch = authorization?.match(/^Bearer\\s+(.+)$/i);
 
-  if (!authorization || !/^Bearer\s+/i.test(authorization)) {
-    console.warn("Upload refusé : en-tête Authorization absent ou mal formé.", {
-      hasAuthorization: Boolean(authorization),
-      method: request.method,
-      path: new URL(request.url).pathname,
+  if (!bearerMatch) {
+    console.warn("MOSHI_UPLOAD_AUTH", {
+      errorId, path, method: request.method, hasAuthorization,
+      bearerFormatValid: false, tokenExpired: null, signatureValid: false,
+      userId: null, reason: hasAuthorization ? "authorization_format_invalid" : "authorization_missing",
     });
     return null;
   }
 
-  const token = authorization.replace(/^Bearer\s+/i, "").trim();
-  if (!token) return null;
-
-  // Vérifier le JWT avec le client serveur privilégié déjà configuré pour
-  // ce projet. getUser(jwt) valide toujours le jeton auprès de Supabase Auth;
-  // la clé service_role ne remplace jamais le JWT de l'utilisateur.
-  const { admin } = getServices();
-  const { data, error } = await admin.auth.getUser(token);
-
-  if (error || !data.user) {
-    console.error("Authentification upload refusée par Supabase Auth :", {
-      status: error?.status,
-      code: error?.code,
-      message: error?.message,
-      hasToken: true,
-      tokenLength: token.length,
+  const token = bearerMatch[1].trim();
+  if (!token) {
+    console.warn("MOSHI_UPLOAD_AUTH", {
+      errorId, path, method: request.method, hasAuthorization,
+      bearerFormatValid: true, tokenExpired: null, signatureValid: false,
+      userId: null, reason: "bearer_token_empty",
     });
     return null;
   }
 
-  return data.user;
+  // Décodage local à titre de diagnostic uniquement. La validation réelle
+  // de signature, expiration, révocation et utilisateur est faite par Supabase Auth.
+  let tokenExpired: boolean | null = null;
+  let tokenIssuerMatchesProject: boolean | null = null;
+  try {
+    const payloadPart = token.split(".")[1];
+    if (payloadPart) {
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+      tokenExpired = typeof payload.exp === "number" ? payload.exp * 1000 <= Date.now() : null;
+      const expectedIssuer = `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\\/$/, "")}/auth/v1`;
+      tokenIssuerMatchesProject = typeof payload.iss === "string" && payload.iss === expectedIssuer;
+    }
+  } catch {
+    // Supabase Auth reste l'autorité cryptographique.
+  }
+
+  try {
+    const { admin, supabaseUrl } = getServices();
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data.user) {
+      console.warn("MOSHI_UPLOAD_AUTH", {
+        errorId, path, method: request.method, hasAuthorization,
+        bearerFormatValid: true, tokenExpired, tokenIssuerMatchesProject,
+        signatureValid: false, userId: null,
+        authStatus: error?.status ?? null, authCode: error?.code ?? null,
+        reason: error?.code || error?.message || "supabase_auth_rejected",
+        authProjectConfigured: Boolean(supabaseUrl),
+      });
+      return null;
+    }
+    console.info("MOSHI_UPLOAD_AUTH", {
+      errorId, path, method: request.method, hasAuthorization,
+      bearerFormatValid: true, tokenExpired: tokenExpired ?? false,
+      tokenIssuerMatchesProject, signatureValid: true,
+      userId: data.user.id, reason: "authenticated",
+    });
+    return data.user;
+  } catch (error) {
+    console.error("MOSHI_UPLOAD_AUTH_CONFIG", {
+      errorId, path, method: request.method,
+      reason: error instanceof Error ? error.message : "auth_configuration_error",
+      hasAuthorization, bearerFormatValid: true, tokenExpired,
+      signatureValid: false, userId: null,
+    });
+    return null;
+  }
 }
-
 async function getBucket(): Promise<R2Bucket> {
   const context = await getCloudflareContext({ async: true });
 
@@ -477,7 +516,7 @@ export async function POST(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session utilisateur invalide.", 401);
+      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
     }
 
     const body = await request.json().catch(() => null);
@@ -938,7 +977,7 @@ export async function PUT(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session utilisateur invalide.", 401);
+      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
     }
 
     const sessionId =
@@ -1035,7 +1074,7 @@ export async function DELETE(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session utilisateur invalide.", 401);
+      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
     }
 
     const sessionId =
@@ -1071,4 +1110,23 @@ export async function DELETE(request: NextRequest) {
     console.error("Erreur annulation upload :", { errorId, message: error instanceof Error ? error.message : "Erreur inconnue", stack: error instanceof Error ? error.stack : undefined });
     return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
   }
+}
+
+
+// OPTIONS : pré-vol CORS explicite et limité à l'origine de l'application.
+export async function OPTIONS(request: NextRequest) {
+  const requestOrigin = request.headers.get("origin");
+  const ownOrigin = new URL(request.url).origin;
+  if (requestOrigin && requestOrigin !== ownOrigin) return new Response(null, { status: 403 });
+  return new Response(null, {
+    status: 204,
+    headers: {
+      "Allow": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Max-Age": "600",
+      "Vary": "Origin",
+      ...(requestOrigin ? { "Access-Control-Allow-Origin": requestOrigin } : {}),
+    },
+  });
 }
