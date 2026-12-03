@@ -547,15 +547,21 @@ export async function POST(request: NextRequest) {
 
         try {
           await multipart.complete(parts);
-        } catch {
+        } catch (completeError) {
           metadata = await bucket.head(session.object_key);
 
           if (!metadata) {
+            console.error("Finalisation multipart R2 impossible :", completeError);
             return jsonError(
               "Impossible de finaliser la vidéo. Réessaie.",
               502
             );
           }
+
+          console.warn(
+            "R2 a confirmé l'objet malgré une réponse de finalisation en erreur :",
+            completeError
+          );
         }
 
         if (!metadata) {
@@ -590,13 +596,19 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const videoId = await saveVideo(
-        bucket,
-        session,
-        user.id,
-        caption,
-        duration
-      );
+      let videoId: string;
+      try {
+        videoId = await saveVideo(
+          bucket,
+          session,
+          user.id,
+          caption,
+          duration
+        );
+      } catch (saveError) {
+        await markSession(session.id, user.id, "aborted");
+        throw saveError;
+      }
 
       await markSession(
         session.id,
