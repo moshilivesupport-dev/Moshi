@@ -1285,7 +1285,7 @@ export default function LiveRoomPage() {
       </div>
 
       {/* Rail vertical d'interactions rapides : cadeaux toujours accessibles. */}
-      <aside className="pointer-events-auto absolute bottom-[190px] right-3 z-40 flex flex-col items-center gap-4">
+      <aside className={cn("pointer-events-auto absolute right-3 z-40 flex flex-col items-center gap-4", live.product ? "bottom-[250px]" : "bottom-[190px]")}>
         <button
           type="button"
           onClick={() => setIsGiftPanelOpen(true)}
