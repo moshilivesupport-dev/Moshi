@@ -39,12 +39,9 @@ export default function SendToSheet({ videoId, videoUrl, allowDownload, isOwner,
     return () => { active = false; };
   }, [supabase]);
 
-  const recordShare = async (channel: string) => {
-    const { error: shareError } = await supabase.from("video_shares").insert({ video_id: videoId, user_id: userId, channel });
-    if (shareError) throw shareError;
+  const recordShare = async (_channel: string) => {
     const { error: countError } = await supabase.rpc("increment_video_share", { p_video_id: videoId });
-    // RPC logs an in-app share; if it fails, retain the channel record and report it.
-    if (countError) console.warn("Compteur de partage à synchroniser :", countError);
+    if (countError) throw countError;
     onShared();
   };
 
