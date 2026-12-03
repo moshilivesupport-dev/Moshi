@@ -241,7 +241,7 @@ function FeedVideo({
   const handleVideoClick = (
     event: React.MouseEvent<HTMLElement>
   ) => {
-    if ((event.target as HTMLElement).closest("button, a")) return;
+    if ((event.target as HTMLElement).closest("button, a, input")) return;
 
     if (firstGestureRef.current) {
       firstGestureRef.current = false;
