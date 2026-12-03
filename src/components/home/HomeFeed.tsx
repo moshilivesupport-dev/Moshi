@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import {
   Heart,
@@ -94,6 +95,7 @@ function FeedVideo({
   onNotInterested,
   onSave,
   onReport,
+  onSwipeProfile,
   children,
 }: {
   item: FeedItem;
@@ -102,6 +104,7 @@ function FeedVideo({
   onNotInterested: () => void;
   onSave: () => void;
   onReport: () => void;
+  onSwipeProfile: () => void;
   children?: ReactNode;
 }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -109,6 +112,7 @@ function FeedVideo({
   const viewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const firstGestureRef = useRef(false);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -286,6 +290,8 @@ function FeedVideo({
     <section
       ref={sectionRef}
       className="moshi-video relative w-full overflow-hidden bg-black"
+      onTouchStart={event => { touchStartXRef.current = event.touches[0]?.clientX ?? null; }}
+      onTouchEnd={event => { const start = touchStartXRef.current; const end = event.changedTouches[0]?.clientX; touchStartXRef.current = null; if (start !== null && end !== undefined && start - end > 80) { event.stopPropagation(); onSwipeProfile(); } }}
       onPointerDown={event => {
         handlePointerDown(event);
         if (!(event.target as HTMLElement).closest("button, a, input")) {
@@ -361,6 +367,7 @@ export default function HomeFeed({
   mode = "forYou",
 }: HomeFeedProps) {
   const supabase = useMemo(() => createClient(), []);
+  const router = useRouter();
 
   const [items, setItems] = useState<FeedItem[]>([]);
   const feedScrollRef = useRef<HTMLDivElement | null>(null);
@@ -1335,6 +1342,7 @@ export default function HomeFeed({
             onNotInterested={() => void hideFromFeed(item.id)}
             onSave={() => void toggleSave(item.id)}
             onReport={() => setActiveShareVideoId(item.id)}
+            onSwipeProfile={() => router.push("/profile/" + item.user_id)}
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <div className="relative mb-1">
