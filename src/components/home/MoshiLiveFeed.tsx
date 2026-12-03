@@ -56,7 +56,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
 
       let livesQuery = supabase
         .from("lives")
-        .select("id, title, host_id, viewer_count, created_at")
+        .select("id, title, host_id, viewer_count, product_id, created_at")
         .eq("status", "live")
         .order("created_at", { ascending: false });
       if (followedIds) livesQuery = livesQuery.in("host_id", followedIds);
@@ -86,6 +86,19 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
             avatar_url: profile.avatar_url,
             full_name: profile.full_name,
           };
+        });
+      }
+
+      const productIds = [...new Set((liveRows || []).map(live => live.product_id).filter((id): id is string => Boolean(id)))];
+      const productsMap: Record<string, { title: string; price: number; currency: string | null; image: string | null }> = {};
+      if (productIds.length) {
+        const { data: products, error: productsError } = await supabase
+          .from("products").select("id,title,price,currency,images").in("id", productIds);
+        if (productsError) throw productsError;
+        (products || []).forEach(product => {
+          const images = Array.isArray(product.images) ? product.images : [];
+          const firstImage = images.find((item): item is string => typeof item === "string") || null;
+          productsMap[product.id] = { title: product.title, price: Number(product.price) || 0, currency: product.currency, image: firstImage };
         });
       }
 
