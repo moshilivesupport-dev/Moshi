@@ -98,6 +98,17 @@ export default function LiveModeratorManager({
   }, [liveId, isHost]);
 
   useEffect(() => {
+    const openHandler = () => {
+      if (!isHost) return;
+      setError("");
+      setSuccess("");
+      setOpen(true);
+    };
+    window.addEventListener("moshi-open-moderators", openHandler);
+    return () => window.removeEventListener("moshi-open-moderators", openHandler);
+  }, [isHost]);
+
+  useEffect(() => {
     if (open) {
       void loadModerators();
     }
@@ -277,26 +288,7 @@ export default function LiveModeratorManager({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setError("");
-          setSuccess("");
-          setOpen(true);
-        }}
-        className="fixed right-4 top-[53%] z-[80] flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#160D25]/95 px-4 py-3 text-xs font-bold text-white shadow-xl backdrop-blur-xl"
-      >
-        <ShieldCheck
-          size={17}
-          className="text-violet-300"
-        />
 
-        Modérateurs
-
-        <span className="rounded-full bg-violet-500/20 px-2 py-1">
-          {moderators.length}
-        </span>
-      </button>
 
       {open && (
         <div
