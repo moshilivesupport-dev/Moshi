@@ -936,7 +936,7 @@ export default function LiveRoomPage() {
   const handleEndLive = async () => {
     if (!live || !isHost) return;
 
-        const { error } = await supabase
+    const { error } = await supabase
       .from("lives")
       .update({ status: "ended" })
       .eq("id", live.id);
@@ -1051,7 +1051,7 @@ export default function LiveRoomPage() {
           {topDonors.length > 0 && <span className="text-white/55">· {topDonors.length}</span>}
         </div>
         {live.profiles?.country && <p className="ml-2 mt-1 text-[10px] text-white/65">{getFlag(live.profiles.country)}</p>}
-      </header>      </header>
+      </header>
 
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
         {hearts.map((heart) => {
@@ -1128,7 +1128,7 @@ export default function LiveRoomPage() {
           </div>
         ))}
         <div ref={chatEndRef} />
-      </section>      </section>
+      </section>
 
       {live.product && (
         <div className="pointer-events-auto absolute bottom-[calc(76px+30dvh)] left-3 right-3 z-40">
