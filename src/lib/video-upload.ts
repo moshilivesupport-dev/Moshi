@@ -28,6 +28,9 @@ type ApiResponse = {
   errorId?: string;
   uploadUrl?: string;
   uploadMode?: "direct" | "multipart";
+  uploadedParts?: Array<{ partNumber: number; etag: string }>;
+  directUploaded?: boolean;
+  completedVideoId?: string;
 };
 
 const API_URL = "/api/videos/upload";
@@ -252,35 +255,58 @@ export async function uploadVideoToR2({
 
   let sessionId: string | null = null;
   let finalizationStarted = false;
+  const resumeKey = `moshi-video-upload:${session.user.id}:${file.name}:${file.size}:${file.lastModified}`;
+  let resumed: ApiResponse | null = null;
 
   try {
     onStatus?.("preparing");
     onProgress?.(0);
 
-    // 1. Créer la session R2.
-    const createResponse = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        ...headers,
-        "Content-Type": "application/json",
-      },
-      signal,
-      body: JSON.stringify({
-        action: "create",
-        fileName: file.name,
-        fileSize: file.size,
-        mimeType: file.type,
-        durationSeconds,
-      }),
-    });
-
-    const created = await readResponse(createResponse);
-
-    if (!created.sessionId || !created.partSize) {
-      throw new Error("La réponse du serveur est incomplète.");
+    // 1. Reprendre une session existante si le même fichier avait déjà commencé à être envoyé.
+    try {
+      const savedSessionId = localStorage.getItem(resumeKey);
+      if (savedSessionId) {
+        const resumeResponse = await fetch(API_URL, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          signal,
+          body: JSON.stringify({ action: "resume", sessionId: savedSessionId, fileName: file.name, fileSize: file.size, mimeType: file.type }),
+        });
+        const resumedResponse = await readResponse(resumeResponse);
+        if (resumedResponse.completedVideoId) {
+          localStorage.removeItem(resumeKey);
+          onProgress?.(100);
+          return resumedResponse.completedVideoId;
+        }
+        if (resumedResponse.sessionId) {
+          resumed = resumedResponse;
+          sessionId = resumedResponse.sessionId;
+        }
+      }
+    } catch (resumeError) {
+      console.warn("La session précédente ne peut pas être reprise; une nouvelle sera créée.", resumeError);
+      localStorage.removeItem(resumeKey);
     }
 
-    sessionId = created.sessionId;
+    let created: ApiResponse;
+    if (!resumed) {
+      const createResponse = await fetch(API_URL, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        signal,
+        body: JSON.stringify({ action: "create", fileName: file.name, fileSize: file.size, mimeType: file.type, durationSeconds }),
+      });
+      created = await readResponse(createResponse);
+      if (!created.sessionId || !created.partSize) throw new Error("La réponse du serveur est incomplète.");
+      sessionId = created.sessionId;
+      try { localStorage.setItem(resumeKey, sessionId); } catch (storageError) {
+        console.warn("Impossible de mémoriser la session d'envoi sur cet appareil.", storageError);
+      }
+    } else {
+      created = resumed;
+    }
+
+    if (!created.sessionId || !created.partSize) throw new Error("La réponse du serveur est incomplète.");
 
     if (created.partSize !== PART_SIZE) {
       throw new Error("Taille de transfert incompatible avec le serveur.");
@@ -298,7 +324,7 @@ export async function uploadVideoToR2({
     const uploadedParts: Array<{ partNumber: number; etag: string }> = [];
     let completedBytes = 0;
 
-    if (uploadMode === "direct") {
+    if (uploadMode === "direct" && !resumed?.directUploaded) {
       await uploadDirect(
         `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=1`,
         file,
@@ -309,12 +335,20 @@ export async function uploadVideoToR2({
       onProgress?.(90);
     }
 
+    const restoredParts = resumed?.uploadedParts || [];
     for (let index = 0; uploadMode === "multipart" && index < totalParts; index++) {
       if (signal?.aborted) throw new DOMException("Envoi annulé.", "AbortError");
       const partNumber = index + 1;
       const start = index * PART_SIZE;
       const end = Math.min(start + PART_SIZE, file.size);
       const chunk = file.slice(start, end);
+      const restoredPart = restoredParts.find((part) => part.partNumber === partNumber);
+      if (restoredPart?.etag) {
+        uploadedParts.push(restoredPart);
+        completedBytes += chunk.size;
+        onProgress?.(Math.min(90, Math.round((completedBytes / file.size) * 90)));
+        continue;
+      }
       let partResult: ApiResponse | null = null;
       let lastError: unknown;
 
@@ -339,14 +373,15 @@ export async function uploadVideoToR2({
           partResult = await uploadPart(
             signed.uploadUrl,
             chunk,
-            (loaded) => {
-              const percent = Math.round(
-                ((completedBytes + loaded) / file.size) * 90
-              );
-              onProgress?.(Math.min(90, percent));
-            },
+            (loaded) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90))),
             signal
           );
+          const recordedResponse = await fetch(API_URL, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "recordPart", sessionId, partNumber, etag: partResult.etag }),
+          });
+          await readResponse(recordedResponse);
           break;
         } catch (partError) {
           lastError = partError;
@@ -403,32 +438,22 @@ export async function uploadVideoToR2({
     }
 
     onProgress?.(100);
+    try { localStorage.removeItem(resumeKey); } catch { /* stockage local indisponible */ }
 
     return completed.videoId;
   } catch (error) {
-    // Si le transfert a échoué avant la finalisation,
-    // on annule le multipart R2 pour éviter les fichiers incomplets.
-    if (sessionId && !finalizationStarted) {
+    // Une erreur réseau conserve la session pour permettre la reprise.
+    // Seule une annulation explicite supprime la session et le multipart.
+    if (sessionId && error instanceof DOMException && error.name === "AbortError" && !finalizationStarted) {
       try {
-        const cleanupResponse = await fetch(
-          `${API_URL}?sessionId=${encodeURIComponent(sessionId)}`,
-          {
-            method: "DELETE",
-            headers,
-          }
-        );
-        if (!cleanupResponse.ok) {
-          const cleanupBody = await cleanupResponse.json().catch((parseError) => {
-            console.error("Réponse de nettoyage upload illisible :", parseError);
-            return null;
-          });
-          throw new Error(
-            cleanupBody?.error || `Annulation de l'envoi impossible (${cleanupResponse.status}).`
-          );
-        }
+        const cleanupResponse = await fetch(`${API_URL}?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE", headers });
+        if (!cleanupResponse.ok) console.error("Échec de nettoyage de session après annulation :", cleanupResponse.status);
+        localStorage.removeItem(resumeKey);
       } catch (cleanupError) {
-        console.error("Nettoyage de la session vidéo après échec impossible :", cleanupError);
+        console.error("Nettoyage de la session vidéo après annulation impossible :", cleanupError);
       }
+    } else if (sessionId) {
+      console.warn("Session vidéo conservée pour reprise :", { sessionId, fileName: file.name, fileSize: file.size });
     }
 
     if (error instanceof TypeError) {
