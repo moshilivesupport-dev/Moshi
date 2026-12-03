@@ -118,10 +118,30 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
 
   const retrySave = useCallback(async () => {
     const queued = readJson(QUEUE_KEY);
-    if (!queued || !userId || !navigator.onLine) return;
-    const next = { ...DEFAULT_MOSHI_SETTINGS, ...queued } as MoshiSettings;
-    await persist(next, userId);
-  }, [persist, userId]);
+    if (!navigator.onLine) return;
+    if (queued && userId) {
+      const next = { ...DEFAULT_MOSHI_SETTINGS, ...queued } as MoshiSettings;
+      await persist(next, userId);
+      return;
+    }
+    if (!userId) {
+      setError("Connecte-toi pour synchroniser tes réglages sur ton compte.");
+      return;
+    }
+    setSaving(true);
+    const { data, error: loadError } = await supabase
+      .from("user_settings").select("settings").eq("user_id", userId).maybeSingle();
+    setSaving(false);
+    if (loadError) {
+      setError("Impossible de recharger les réglages. Vérifie ta connexion puis réessaie.");
+      return;
+    }
+    const nextSettings = { ...DEFAULT_MOSHI_SETTINGS, ...(data?.settings || {}) } as MoshiSettings;
+    setSettings(nextSettings);
+    applySettings(nextSettings);
+    window.localStorage.setItem(LOCAL_KEY, JSON.stringify(nextSettings));
+    setError(null);
+  }, [persist, userId, supabase]);
 
   useEffect(() => {
     let active = true;
