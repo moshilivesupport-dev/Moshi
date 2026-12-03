@@ -86,6 +86,15 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   };
   const icons = { appearance: Palette, video: Video, privacy: LockKeyhole, notifications: Bell, data: Download };
   const Icon = icons[screen];
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      return;
+    }
+    setNotificationPermission(Notification.permission);
+  }, []);
 
   useEffect(() => {
     if (screen !== "data") return;
