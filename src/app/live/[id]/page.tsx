@@ -1043,6 +1043,7 @@ export default function LiveRoomPage() {
               <span className="tabular-nums">{liveViewerCount.toLocaleString("fr-FR")}</span>
             </div>
             {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
+            {!isHost && <button type="button" onClick={() => router.back()} aria-label="Quitter le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
           </div>
         </div>
 
