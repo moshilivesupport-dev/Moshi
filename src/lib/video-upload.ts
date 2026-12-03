@@ -325,13 +325,15 @@ export async function uploadVideoToR2({
     const uploadedParts: Array<{ partNumber: number; etag: string }> = [];
     let completedBytes = 0;
 
-    if (uploadMode === "direct" && !resumed?.directUploaded) {
-      await uploadDirect(
-        `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=1`,
-        file,
-        (loaded, total) => onProgress?.(Math.min(90, Math.round((loaded / total) * 90))),
-        signal
-      );
+    if (uploadMode === "direct") {
+      if (!resumed?.directUploaded) {
+        await uploadDirect(
+          `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=1`,
+          file,
+          (loaded, total) => onProgress?.(Math.min(90, Math.round((loaded / total) * 90))),
+          signal
+        );
+      }
       completedBytes = file.size;
       onProgress?.(90);
     }
