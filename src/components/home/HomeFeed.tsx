@@ -1188,6 +1188,7 @@ export default function HomeFeed({
                 videoId={item.id}
                 videoUrl={item.url}
                 creatorUsername={authorName}
+                creatorId={item.user_id}
                 allowDownload={item.allow_download}
               />
 
