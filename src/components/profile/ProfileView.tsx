@@ -251,12 +251,12 @@ export default function ProfileView({
       ] = await Promise.all([
         supabase
           .from("follows")
-          .select("id", { count: "exact", head: true })
+          .select("follower_id", { count: "exact", head: true })
           .eq("following_id", profile.id),
 
         supabase
           .from("follows")
-          .select("id", { count: "exact", head: true })
+          .select("following_id", { count: "exact", head: true })
           .eq("follower_id", profile.id),
 
         supabase
@@ -314,7 +314,7 @@ export default function ProfileView({
     ] = await Promise.all([
       supabase
         .from("follows")
-        .select("id")
+        .select("follower_id")
         .eq("follower_id", user.id)
         .eq("following_id", profile.id)
         .maybeSingle(),
@@ -375,11 +375,7 @@ export default function ProfileView({
         if (error) throw error;
 
         setIsFollowing(false);
-
-        setStats((current) => ({
-          ...current,
-          followers_count: Math.max(0, current.followers_count - 1),
-        }));
+        await loadStats();
       } else {
         const { error } = await supabase
           .from("follows")
@@ -398,11 +394,7 @@ export default function ProfileView({
         }
 
         setIsFollowing(true);
-
-        setStats((current) => ({
-          ...current,
-          followers_count: current.followers_count + 1,
-        }));
+        await loadStats();
       }
     } catch (error) {
       console.error("Erreur abonnement :", error);
@@ -504,48 +496,29 @@ export default function ProfileView({
 
       if (user.id === profile.id) return;
 
-      const { data: myMemberships, error: myMembershipError } =
-        await supabase
-          .from("conversation_members")
-          .select("conversation_id")
-          .eq("user_id", user.id);
-
-      if (myMembershipError) throw myMembershipError;
-
-      const myConversationIds = (myMemberships ?? []).map(
-        (item) => item.conversation_id
-      );
-
-      if (myConversationIds.length > 0) {
-        const { data: targetMemberships, error: targetMembershipError } =
-          await supabase
-            .from("conversation_members")
-            .select("conversation_id")
-            .eq("user_id", profile.id)
-            .in("conversation_id", myConversationIds);
-
-        if (targetMembershipError) throw targetMembershipError;
-
-        const existingConversation = targetMemberships?.[0];
-
-        if (existingConversation) {
-          router.push(`/messages/${existingConversation.conversation_id}`);
-          return;
-        }
-      }
-
-      const { data: conversationId, error: rpcError } =
-        await supabase.rpc("create_conversation", {
+      let timeoutId: number | undefined;
+      try {
+        const rpcPromise = supabase.rpc("create_conversation", {
           participant_ids: [user.id, profile.id],
         });
-
-      if (rpcError) throw rpcError;
-
-      if (!conversationId) {
-        throw new Error("La conversation n'a pas été créée.");
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(
+            () => reject(new Error("L’ouverture prend trop de temps. Réessaie.")),
+            8000
+          );
+        });
+        const { data: conversationId, error: rpcError } = await Promise.race([
+          rpcPromise,
+          timeoutPromise,
+        ]);
+        if (rpcError) throw rpcError;
+        if (!conversationId) {
+          throw new Error("La conversation n'a pas été créée.");
+        }
+        router.push(`/messages/${conversationId}`);
+      } finally {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       }
-
-      router.push(`/messages/${conversationId}`);
     } catch (error) {
       console.error("Erreur ouverture conversation :", error);
 
