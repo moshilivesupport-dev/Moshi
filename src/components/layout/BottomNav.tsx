@@ -141,7 +141,7 @@ export default function BottomNav() {
     };
   }, [supabase]);
 
-  const isProductDetail = /^\\/shop\\/[^/]+\\/?$/.test(pathname);
+  const isProductDetail = /^\/shop\/[^/]+\/?$/.test(pathname);
   const shouldHideNavigation =
     isProductDetail ||
     hiddenRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
