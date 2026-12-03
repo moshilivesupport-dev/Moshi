@@ -1243,7 +1243,7 @@ export default function HomeFeed({
 
   if (loading) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-black">
+      <div className="flex h-[100dvh] items-center justify-center bg-[var(--moshi-bg)]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#9D7BEA] border-t-transparent" />
       </div>
     );
@@ -1251,8 +1251,8 @@ export default function HomeFeed({
 
   if (items.length === 0) {
     return (
-      <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center">
-        <p className="max-w-sm font-medium leading-relaxed text-neutral-400">
+      <div className="flex h-[100dvh] flex-col items-center justify-center bg-[var(--moshi-bg)] px-6 text-center">
+        <p className="max-w-sm font-medium leading-relaxed text-gray-500">
           {emptyMessage}
         </p>
 
@@ -1276,7 +1276,7 @@ export default function HomeFeed({
       ref={feedScrollRef}
       onTouchStart={event => { refreshTouchRef.current = event.touches[0]?.clientY ?? null; }}
       onTouchEnd={event => { const start=refreshTouchRef.current;const end=event.changedTouches[0]?.clientY;refreshTouchRef.current=null;if(start!==null&&end!==undefined&&end-start>100&&(feedScrollRef.current?.scrollTop||0)<8)void loadFeed(); }}
-      className="moshi-feed fixed left-0 right-0 top-0 z-0 bg-black"
+      className="moshi-feed fixed left-0 right-0 top-0 z-0 bg-[var(--moshi-bg)]"
       style={{
         height: "100dvh",
         scrollSnapType: "y mandatory",

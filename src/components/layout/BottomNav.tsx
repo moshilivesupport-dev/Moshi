@@ -155,9 +155,7 @@ export default function BottomNav() {
           aria-label={t("Navigation principale")}
           className={cn(
             "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2 backdrop-blur-xl",
-            pathname === "/"
-              ? "border-white/10 bg-[#111018]/90 shadow-[0_-8px_28px_rgba(0,0,0,0.22)]"
-              : "border-[var(--moshi-border)] bg-[var(--moshi-surface)] shadow-lg"
+            "border-[var(--moshi-border)] bg-[var(--moshi-surface)] shadow-[0_-8px_28px_rgba(31,41,55,0.08)]"
           )}
         >
           {links.map((link) => {
@@ -211,7 +209,7 @@ export default function BottomNav() {
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? pathname === "/" ? "text-white" : "text-moshi-purple" : pathname === "/" ? "text-white/60" : "text-gray-600"
+                      isActive ? "text-moshi-purple" : "text-gray-500"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
@@ -224,7 +222,7 @@ export default function BottomNav() {
                 <span
                   className={cn(
                     "whitespace-nowrap text-[11px] font-semibold leading-none transition-colors",
-                    isActive ? (pathname === "/" ? "text-white" : "text-moshi-purple") : pathname === "/" ? "text-white/60" : "text-gray-600"
+                    isActive ? "text-moshi-purple" : "text-gray-500"
                   )}
                 >
                   {t(link.label)}
