@@ -433,7 +433,7 @@ export default function SettingsPage() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || t("Impossible de supprimer le compte."));
       setShowDeletePassword(false);
-      await supabase.auth.signOut();
+      try { await supabase.auth.signOut(); } catch { /* Le compte est déjà supprimé côté serveur. */ }
       router.replace("/auth/login");
       router.refresh();
     } catch (err) {
