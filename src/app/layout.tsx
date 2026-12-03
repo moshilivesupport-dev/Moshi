@@ -4,6 +4,7 @@ import "./globals.css";
 import BottomNav from "@/components/layout/BottomNav";
 import LiveInvitationListener from "@/components/live/LiveInvitationListener";
 import { MoshiPreferencesProvider } from "@/components/providers/MoshiPreferencesProvider";
+import { MoshiSettingsProvider } from "@/components/providers/MoshiSettingsProvider";
 
 export const metadata: Metadata = {
   title: "Moshi – Soft Social Commerce",
@@ -58,15 +59,17 @@ export default function RootLayout({
     <html lang="fr" dir="ltr">
       <body className="min-h-[100dvh] bg-moshi-bg text-moshi-text antialiased">
         <MoshiPreferencesProvider>
-          <div className="pb-[72px]">
-            {children}
-          </div>
+          <MoshiSettingsProvider>
+            <div className="pb-[calc(88px+env(safe-area-inset-bottom))]">
+              {children}
+            </div>
 
-          {modal}
+            {modal}
 
-          <LiveInvitationListener />
+            <LiveInvitationListener />
 
-          <BottomNav />
+            <BottomNav />
+          </MoshiSettingsProvider>
         </MoshiPreferencesProvider>
       </body>
     </html>
