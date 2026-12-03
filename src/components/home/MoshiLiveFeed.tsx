@@ -21,6 +21,12 @@ interface Live {
   } | null;
 }
 
+function formatCompact(value: number) {
+  return new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
+    .format(Math.max(0, Number(value) || 0))
+    .replace(/\u00a0/g, " ");
+}
+
 export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "following" }) {
   const supabase = useMemo(() => createClient(), []);
   const [lives, setLives] = useState<Live[]>([]);
@@ -173,7 +179,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
             </h1>
           </div>
           <p className="mt-1 text-xs text-gray-500">
-            {lives.length} direct{lives.length > 1 ? "s" : ""} en cours
+            {formatCompact(lives.length)} direct{lives.length > 1 ? "s" : ""} en cours
           </p>
         </div>
 
@@ -283,7 +289,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
 
                   <span className="flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-[10px] font-bold text-white backdrop-blur">
                     <Users size={11} />
-                    {Number(live.viewer_count || 0).toLocaleString("fr-FR")}
+                    {formatCompact(Number(live.viewer_count || 0))}
                   </span>
                 </div>
 
