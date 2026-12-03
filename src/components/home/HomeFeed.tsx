@@ -363,6 +363,7 @@ export default function HomeFeed({
   const supabase = useMemo(() => createClient(), []);
 
   const [items, setItems] = useState<FeedItem[]>([]);
+  const feedScrollRef = useRef<HTMLDivElement | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [liked, setLiked] = useState<Record<string, boolean>>({});
@@ -810,6 +811,20 @@ export default function HomeFeed({
   }, [loadFeed]);
 
   useEffect(() => {
+    const element = feedScrollRef.current;
+    if (!element) return;
+    const key = "moshi:feed:scroll:" + mode;
+    const saved = sessionStorage.getItem(key);
+    if (saved) element.scrollTop = Number(saved) || 0;
+    const persist = () => sessionStorage.setItem(key, String(element.scrollTop));
+    element.addEventListener("scroll", persist, { passive: true });
+    return () => {
+      persist();
+      element.removeEventListener("scroll", persist);
+    };
+  }, [mode, items.length]);
+
+  useEffect(() => {
     const channel = supabase
       .channel(`moshi-feed-counts-${mode}`)
       .on(
@@ -1250,6 +1265,7 @@ export default function HomeFeed({
 
   return (
     <div
+      ref={feedScrollRef}
       className="moshi-feed fixed left-0 right-0 top-0 z-0 bg-black"
       style={{
         height: "100dvh",
