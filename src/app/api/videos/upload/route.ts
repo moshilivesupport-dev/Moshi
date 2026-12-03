@@ -17,109 +17,6 @@ const R2_ACCOUNT_ID = "fbf72e425130d0627348015cd944946d";
 const R2_BUCKET_NAME = "moshi";
 const R2_REGION = "auto";
 
-type R2Credentials = { accessKeyId: string; secretAccessKey: string };
-
-async function getR2Credentials(): Promise<R2Credentials> {
-  const context = await getCloudflareContext({ async: true });
-  const env = context.env as unknown as {
-    R2_ACCESS_KEY_ID?: string;
-    R2_SECRET_ACCESS_KEY?: string;
-  };
-  if (!env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
-    throw new Error(
-      "Identifiants R2 absents : ajoute R2_ACCESS_KEY_ID et R2_SECRET_ACCESS_KEY aux secrets du Worker."
-    );
-  }
-  return {
-    accessKeyId: env.R2_ACCESS_KEY_ID,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-  };
-}
-
-function awsEncode(value: string): string {
-  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
-    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
-  );
-}
-
-function toHex(bytes: ArrayBuffer): string {
-  return Array.from(new Uint8Array(bytes))
-    .map((value) => value.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-async function hmacSha256(key: ArrayBuffer | Uint8Array, value: string): Promise<ArrayBuffer> {
-  const keyBytes = new Uint8Array(key);
-  const rawKey = new ArrayBuffer(keyBytes.byteLength);
-  new Uint8Array(rawKey).set(keyBytes);
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    rawKey,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  return crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value));
-}
-
-async function createPresignedPartUrl(
-  session: UploadSession,
-  partNumber: number,
-  credentials: R2Credentials
-): Promise<string> {
-  const uploadId = session.upload_id;
-  if (!uploadId) throw new Error("Identifiant multipart R2 manquant.");
-  const now = new Date();
-  const date = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
-  const shortDate = date.slice(0, 8);
-  const host = `${R2_BUCKET_NAME}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  const path = `/${session.object_key.split("/").map(awsEncode).join("/")}`;
-  const scope = `${shortDate}/${R2_REGION}/s3/aws4_request`;
-  const parameters: Array<[string, string]> = [
-    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
-    ["X-Amz-Credential", `${credentials.accessKeyId}/${scope}`],
-    ["X-Amz-Date", date],
-    ["X-Amz-Expires", "7200"],
-    ["X-Amz-SignedHeaders", "host"],
-    ["partNumber", String(partNumber)],
-    ["uploadId", uploadId],
-  ];
-  const canonicalQuery = parameters
-    .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
-    .sort(([aKey, aValue], [bKey, bValue]) =>
-      aKey === bKey ? aValue.localeCompare(bValue) : aKey.localeCompare(bKey)
-    )
-    .map(([key, value]) => `${key}=${value}`)
-    .join("&");
-  const canonicalRequest = [
-    "PUT",
-    path,
-    canonicalQuery,
-    `host:${host}`,
-    "",
-    "host",
-    "UNSIGNED-PAYLOAD",
-  ].join("\n");
-  const stringToSign = [
-    "AWS4-HMAC-SHA256",
-    date,
-    scope,
-    toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))),
-  ].join("\n");
-
-  const dateKey = await hmacSha256(
-    new TextEncoder().encode(`AWS4${credentials.secretAccessKey}`),
-    shortDate
-  );
-  const regionKey = await hmacSha256(dateKey, R2_REGION);
-  const serviceKey = await hmacSha256(regionKey, "s3");
-  const signingKey = await hmacSha256(serviceKey, "aws4_request");
-  const signature = toHex(await hmacSha256(signingKey, stringToSign));
-
-  return `https://${host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
-}
-
-
 const ALLOWED_TYPES = new Set([
   "video/mp4",
   "video/quicktime",
@@ -543,6 +440,7 @@ async function abortMultipart(
 // POST : création et finalisation.
 export async function POST(request: NextRequest) {
   let action = "unknown";
+  let stage = "authentication";
   try {
     const user = await authenticate(request);
 
@@ -550,6 +448,7 @@ export async function POST(request: NextRequest) {
       return unauthorizedUploadResponse(request);
     }
 
+    stage = "request_validation";
     const body = await request.json().catch(() => null);
 
     if (!body || typeof body.action !== "string") {
@@ -590,7 +489,6 @@ export async function POST(request: NextRequest) {
       }
 
       const useDirectUpload = fileSize <= DIRECT_UPLOAD_MAX_SIZE;
-      if (!useDirectUpload) await getR2Credentials();
       const expectedParts = useDirectUpload ? 1 : Math.ceil(fileSize / PART_SIZE);
 
       if (expectedParts < 1 || expectedParts > MAX_PARTS) {
@@ -607,8 +505,10 @@ export async function POST(request: NextRequest) {
       const objectKey =
         `videos/${user.id}/${crypto.randomUUID()}.${extension}`;
 
+      stage = "r2_bucket_binding";
       const bucket = await getBucket();
 
+      stage = "r2_multipart_create";
       const multipart = useDirectUpload ? null : await bucket.createMultipartUpload(objectKey, {
         httpMetadata: { contentType: mimeType },
       });
@@ -617,6 +517,7 @@ export async function POST(request: NextRequest) {
         Date.now() + 2 * 60 * 60 * 1000
       ).toISOString();
 
+      stage = "supabase_session_create";
       const { data: session, error: insertError } = await admin
         .from("video_upload_sessions")
         .insert({
@@ -772,22 +673,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, uploadedParts });
     }
 
-    // Générer une URL signée courte pour transférer chaque partie directement vers R2.
-    if (body.action === "signPart") {
-      const sessionId = String(body.sessionId || "");
-      const partNumber = Number(body.partNumber);
-      if (!validUuid(sessionId) || !Number.isInteger(partNumber) || partNumber < 1) {
-        return jsonError("Paramètres de partie invalides.");
-      }
-      const session = await getSession(sessionId, user.id);
-      if (!session || !isValidSession(session) || !session.upload_id || partNumber > session.expected_parts) {
-        return jsonError("Session expirée ou introuvable.", 404);
-      }
-      const credentials = await getR2Credentials();
-      const uploadUrl = await createPresignedPartUrl(session, partNumber, credentials);
-      return NextResponse.json({ success: true, uploadUrl });
-    }
-
     // FINALISER UNE SESSION.
     if (body.action === "complete") {
       const sessionId = String(body.sessionId || "");
@@ -823,6 +708,7 @@ export async function POST(request: NextRequest) {
         return jsonError("Durée vidéo invalide.");
       }
 
+      stage = "supabase_session_read";
       const session = await getSession(sessionId, user.id);
 
       if (!session) {
@@ -857,8 +743,10 @@ export async function POST(request: NextRequest) {
         });
       }
 
+      stage = "r2_bucket_confirmation";
       const bucket = await getBucket();
 
+      stage = "r2_object_head";
       let metadata = await bucket.head(session.object_key);
 
       if (!metadata) {
@@ -878,6 +766,7 @@ export async function POST(request: NextRequest) {
           );
         }
 
+        stage = "r2_multipart_complete";
         const multipart = bucket.resumeMultipartUpload(
           session.object_key,
           session.upload_id
@@ -936,6 +825,7 @@ export async function POST(request: NextRequest) {
 
       let thumbnailKey: string | null = null;
       if (typeof body.thumbnailDataUrl === "string" && body.thumbnailDataUrl.length > 0) {
+        stage = "r2_thumbnail_put";
         const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(body.thumbnailDataUrl);
         if (!match || match[1].length > 1_400_000) return jsonError("La miniature vidéo est invalide.", 400);
         const binary = atob(match[1]);
@@ -948,6 +838,7 @@ export async function POST(request: NextRequest) {
       }
 
       let videoId: string;
+      stage = "supabase_video_insert";
       try {
         videoId = await saveVideo(
           bucket,
@@ -967,6 +858,7 @@ export async function POST(request: NextRequest) {
         throw saveError;
       }
 
+      stage = "supabase_session_complete";
       await markSession(
         session.id,
         user.id,
@@ -991,24 +883,37 @@ export async function POST(request: NextRequest) {
     const missingVariables = errorMessage.includes("Identifiants R2 absents")
       ? ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
       : [];
-    console.error("Erreur API upload vidéo :", {
+    const diagnosticError = error as {
+      name?: string; code?: string; status?: number; statusCode?: number;
+      details?: string; hint?: string; provider?: string; providerCode?: string;
+      providerMessage?: string;
+    };
+    const safeMessage = errorMessage
+      .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
+      .replace(/X-Amz-Signature=[^&\\s]+/gi, "X-Amz-Signature=[REDACTED]")
+      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\\s,]+/gi, "$1=[REDACTED]")
+      .slice(0, 1200);
+    console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
       errorId,
-      provider: "Cloudflare R2 / Supabase",
+      stage,
       action,
-      httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
-      code: (error as { code?: string })?.code ?? null,
+      httpStatus: diagnosticError.status ?? diagnosticError.statusCode ?? 503,
+      provider: diagnosticError.provider || (stage.startsWith("supabase") ? "Supabase" : "Cloudflare R2 / Worker"),
+      errorName: diagnosticError.name || "Error",
+      errorCode: diagnosticError.providerCode || diagnosticError.code || null,
+      errorMessage: diagnosticError.providerMessage || safeMessage,
+      databaseDetails: diagnosticError.details ? String(diagnosticError.details).slice(0, 800) : undefined,
+      databaseHint: diagnosticError.hint ? String(diagnosticError.hint).slice(0, 400) : undefined,
       missingVariables,
-      message: errorMessage,
-      storageResponse: (error as { response?: unknown })?.response ?? errorMessage,
-      stack: error instanceof Error ? error.stack : undefined,
     });
 
-    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
+    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId, stage);
   }
 }
 
 // PUT : envoyer une partie du fichier.
 export async function PUT(request: NextRequest) {
+  let stage = "authentication";
   try {
     const user = await authenticate(request);
 
@@ -1033,6 +938,7 @@ export async function PUT(request: NextRequest) {
       return jsonError("Paramètres d'upload invalides.");
     }
 
+    stage = "supabase_session_read";
     const session = await getSession(sessionId, user.id);
 
     if (!session || !isValidSession(session)) {
@@ -1052,9 +958,11 @@ export async function PUT(request: NextRequest) {
         : session.file_size -
           PART_SIZE * (session.expected_parts - 1);
 
+    stage = "r2_bucket_binding";
     const bucket = await getBucket();
 
     if (!session.upload_id) {
+      stage = "r2_direct_put";
       if (partNumber !== 1 || session.file_size > DIRECT_UPLOAD_MAX_SIZE || !request.body) {
         return jsonError("Paramètres de transfert direct invalides.");
       }
@@ -1087,6 +995,7 @@ export async function PUT(request: NextRequest) {
       return jsonError("Données de partie incomplètes ou invalides.");
     }
 
+    stage = "r2_multipart_part_put";
     const multipart = bucket.resumeMultipartUpload(
       session.object_key,
       session.upload_id
@@ -1108,15 +1017,20 @@ export async function PUT(request: NextRequest) {
       return jsonError("Accès refusé à cette session d'upload.", 403, errorId, "upload_session_owner_mismatch");
     }
     const errorId = crypto.randomUUID().slice(0, 8);
-    console.error("Erreur partie R2 :", {
-      errorId,
-      httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
-      code: (error as { code?: string })?.code ?? null,
-      storageResponse: error instanceof Error ? error.message : "Erreur inconnue",
-      message: error instanceof Error ? error.message : "Erreur inconnue",
-      stack: error instanceof Error ? error.stack : undefined,
+    const failure = error as { name?: string; code?: string; status?: number; statusCode?: number; message?: string };
+    const safeMessage = String(failure.message || "Erreur inconnue")
+      .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
+      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\\s,]+/gi, "$1=[REDACTED]")
+      .slice(0, 1200);
+    console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
+      errorId, stage,
+      httpStatus: failure.status ?? failure.statusCode ?? 503,
+      provider: "Cloudflare R2",
+      errorName: failure.name || "Error",
+      errorCode: failure.code || null,
+      errorMessage: safeMessage,
     });
-    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
+    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId, stage);
   }
 }
 
