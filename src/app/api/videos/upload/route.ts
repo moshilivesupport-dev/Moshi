@@ -206,6 +206,25 @@ function getServices() {
   return { supabaseUrl, anonKey, admin };
 }
 
+type UploadAuthFailure = { errorId: string; reason: string };
+
+function rememberAuthFailure(request: NextRequest, errorId: string, reason: string) {
+  (request as NextRequest & { moshiAuthFailure?: UploadAuthFailure }).moshiAuthFailure = {
+    errorId,
+    reason: reason.slice(0, 120),
+  };
+}
+
+function unauthorizedUploadResponse(request: NextRequest) {
+  const failure = (request as NextRequest & { moshiAuthFailure?: UploadAuthFailure }).moshiAuthFailure;
+  return jsonError(
+    "Ta session a expiré, reconnecte-toi.",
+    401,
+    failure?.errorId || crypto.randomUUID().slice(0, 8),
+    failure?.reason || "invalid_or_expired_access_token"
+  );
+}
+
 async function authenticate(request: NextRequest) {
   const errorId = crypto.randomUUID().slice(0, 8);
   const authorization = request.headers.get("authorization");
@@ -219,6 +238,7 @@ async function authenticate(request: NextRequest) {
       bearerFormatValid: false, tokenExpired: null, signatureValid: false,
       userId: null, reason: hasAuthorization ? "authorization_format_invalid" : "authorization_missing",
     });
+    rememberAuthFailure(request, errorId, hasAuthorization ? "authorization_format_invalid" : "authorization_missing");
     return null;
   }
 
@@ -229,6 +249,7 @@ async function authenticate(request: NextRequest) {
       bearerFormatValid: true, tokenExpired: null, signatureValid: false,
       userId: null, reason: "bearer_token_empty",
     });
+    rememberAuthFailure(request, errorId, "bearer_token_empty");
     return null;
   }
 
@@ -261,6 +282,7 @@ async function authenticate(request: NextRequest) {
         reason: error?.code || error?.message || "supabase_auth_rejected",
         authProjectConfigured: Boolean(supabaseUrl),
       });
+      rememberAuthFailure(request, errorId, String(error?.code || "supabase_auth_rejected"));
       return null;
     }
     console.info("MOSHI_UPLOAD_AUTH", {
@@ -277,6 +299,7 @@ async function authenticate(request: NextRequest) {
       hasAuthorization, bearerFormatValid: true, tokenExpired,
       signatureValid: false, userId: null,
     });
+    rememberAuthFailure(request, errorId, "auth_configuration_error");
     return null;
   }
 }
@@ -516,7 +539,7 @@ export async function POST(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
+      return unauthorizedUploadResponse(request);
     }
 
     const body = await request.json().catch(() => null);
@@ -977,7 +1000,7 @@ export async function PUT(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
+      return unauthorizedUploadResponse(request);
     }
 
     const sessionId =
@@ -1074,7 +1097,7 @@ export async function DELETE(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
+      return unauthorizedUploadResponse(request);
     }
 
     const sessionId =
