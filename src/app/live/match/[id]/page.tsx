@@ -816,8 +816,11 @@ export default function LiveMatchPage() {
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-violet-500 to-pink-500 font-black">M</div>
             <span className="text-sm font-black">moshi</span>
             <span className="rounded-full border border-fuchsia-300/20 bg-white/10 px-2 py-1 text-[9px] font-extrabold tracking-wider"><Trophy className="mr-1 inline h-3 w-3 text-amber-300" />BATTLE</span>
-            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/45 p-0.5">
-              {([2,3,4] as const).map((count) => <button key={count} type="button" onClick={() => setPreviewPlayerCount(count)} className={`h-6 min-w-6 rounded-full px-1.5 text-[9px] font-black transition ${previewPlayerCount===count?"bg-gradient-to-r from-violet-600 to-pink-500 text-white":"text-white/50"}`}>{count}</button>)}
+            <div className="flex items-center gap-1">
+              {previewPlayerCount>2 && <span className="text-[7px] font-black tracking-wider text-violet-200">APERÇU</span>}
+              <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/45 p-0.5">
+                {([2,3,4] as const).map((count) => <button key={count} type="button" onClick={() => setPreviewPlayerCount(count)} className={`h-6 min-w-6 rounded-full px-1.5 text-[9px] font-black transition ${previewPlayerCount===count?"bg-gradient-to-r from-violet-600 to-pink-500 text-white":"text-white/50"}`}>{count}</button>)}
+              </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
