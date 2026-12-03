@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Users, PlayCircle, Loader2, RefreshCw } from "lucide-react";
+import { Users, PlayCircle, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface Live {
