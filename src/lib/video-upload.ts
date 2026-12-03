@@ -288,7 +288,13 @@ export async function uploadVideoToR2({
   } = await supabase.auth.getSession();
 
   if (authError || !session?.access_token) {
-    throw new Error("Session expirée. Reconnecte-toi.");
+    const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError || !refreshed.session?.access_token) {
+      console.error("Session indisponible avant upload :", {
+        message: refreshError?.message, status: refreshError?.status, code: refreshError?.code,
+      });
+      throw new Error("Ta session a expiré, reconnecte-toi.");
+    }
   }
 
   // Récupérer le jeton courant avant chaque appel API. Sur iPhone, Safari
@@ -298,7 +304,7 @@ export async function uploadVideoToR2({
       await supabase.auth.getSession();
 
     if (sessionError || !currentSession?.access_token) {
-      throw new Error("Session expirée. Reconnecte-toi.");
+      throw new Error("Ta session a expiré, reconnecte-toi.");
     }
 
     // Un transfert vidéo peut durer assez longtemps pour dépasser l'expiration
