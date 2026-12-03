@@ -332,6 +332,14 @@ function isValidSession(session: UploadSession) {
   );
 }
 
+class UploadForbiddenError extends Error {
+  readonly code = "UPLOAD_SESSION_OWNER_MISMATCH";
+  constructor() {
+    super("L'utilisateur authentifié ne possède pas cette session d'upload.");
+    this.name = "UploadForbiddenError";
+  }
+}
+
 async function getSession(
   sessionId: string,
   userId: string
@@ -344,7 +352,6 @@ async function getSession(
       "id,user_id,object_key,upload_id,file_size,mime_type,expected_parts,status,expires_at,metadata"
     )
     .eq("id", sessionId)
-    .eq("user_id", userId)
     .maybeSingle();
 
   if (error) {
@@ -352,6 +359,7 @@ async function getSession(
     throw new Error("Impossible de vérifier la session d'upload.");
   }
   if (!data) return null;
+  if (data.user_id !== userId) throw new UploadForbiddenError();
 
   return data as UploadSession;
 }
@@ -973,6 +981,11 @@ export async function POST(request: NextRequest) {
 
     return jsonError("Action POST inconnue.");
   } catch (error) {
+    if (error instanceof UploadForbiddenError) {
+      const errorId = crypto.randomUUID().slice(0, 8);
+      console.warn("MOSHI_UPLOAD_AUTHZ", { errorId, reason: error.code, status: 403 });
+      return jsonError("Accès refusé à cette session d'upload.", 403, errorId, "upload_session_owner_mismatch");
+    }
     const errorId = crypto.randomUUID().slice(0, 8);
     const errorMessage = error instanceof Error ? error.message : "Erreur inconnue";
     const missingVariables = errorMessage.includes("Identifiants R2 absents")
@@ -1078,6 +1091,11 @@ export async function PUT(request: NextRequest) {
       etag: uploadedPart.etag,
     });
   } catch (error) {
+    if (error instanceof UploadForbiddenError) {
+      const errorId = crypto.randomUUID().slice(0, 8);
+      console.warn("MOSHI_UPLOAD_AUTHZ", { errorId, reason: error.code, status: 403 });
+      return jsonError("Accès refusé à cette session d'upload.", 403, errorId, "upload_session_owner_mismatch");
+    }
     const errorId = crypto.randomUUID().slice(0, 8);
     console.error("Erreur partie R2 :", {
       errorId,
@@ -1129,6 +1147,11 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof UploadForbiddenError) {
+      const errorId = crypto.randomUUID().slice(0, 8);
+      console.warn("MOSHI_UPLOAD_AUTHZ", { errorId, reason: error.code, status: 403 });
+      return jsonError("Accès refusé à cette session d'upload.", 403, errorId, "upload_session_owner_mismatch");
+    }
     const errorId = crypto.randomUUID().slice(0, 8);
     console.error("Erreur annulation upload :", { errorId, message: error instanceof Error ? error.message : "Erreur inconnue", stack: error instanceof Error ? error.stack : undefined });
     return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
