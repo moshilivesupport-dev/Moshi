@@ -281,8 +281,31 @@ export async function uploadVideoToR2({
       throw new Error("Session expirée. Reconnecte-toi.");
     }
 
+    // Un transfert vidéo peut durer assez longtemps pour dépasser l'expiration
+    // du JWT. getSession() lit la session locale, mais ne force pas à lui seul
+    // le renouvellement d'un jeton presque expiré.
+    let activeSession = currentSession;
+    const expiresAt = Number(currentSession.expires_at || 0);
+    const expiresSoon = !expiresAt || expiresAt * 1000 <= Date.now() + 90_000;
+
+    if (expiresSoon) {
+      const { data: refreshed, error: refreshError } =
+        await supabase.auth.refreshSession();
+
+      if (refreshError || !refreshed.session?.access_token) {
+        console.error("Renouvellement de session avant upload impossible :", {
+          message: refreshError?.message,
+          status: refreshError?.status,
+          code: refreshError?.code,
+        });
+        throw new Error("Ta session a expiré pendant l'envoi. Reconnecte-toi puis réessaie.");
+      }
+
+      activeSession = refreshed.session;
+    }
+
     return {
-      Authorization: `Bearer ${currentSession.access_token}`,
+      Authorization: `Bearer ${activeSession.access_token}`,
     };
   };
 
