@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, Megaphone, MessageCircle, Share2, Check, Users, Smartphone } from "lucide-react";
+import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Contact = { id: string; username: string | null; full_name: string | null; avatar_url: string | null };
@@ -131,7 +131,6 @@ export default function SendToSheet({ videoId, videoUrl, allowDownload, isOwner,
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
               {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");const a=document.createElement("a");a.href=`/api/videos/${videoId}?download=1`;a.download="moshi-video.mp4";a.click();await recordShare("download");}) ,disabled:!allowDownload},
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:shareUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
-              ...(isOwner ? [{label:"Promouvoir",icon:Megaphone,fn:async()=>{window.location.href=`/promote?video=${videoId}`;}}] : [])
             ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex w-[78px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#302d37] text-white"><item.icon size={22}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
           </div>
           {!allowDownload && <p className="mt-2 text-[10px] text-white/40">Le créateur n’autorise pas le téléchargement.</p>}
