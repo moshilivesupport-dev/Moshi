@@ -116,15 +116,14 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
     if (exportCategories.length === 0) { setExportError("Choisis au moins une catégorie."); return; }
     setRequesting(true);
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user?.email) throw new Error("Session invalide. Reconnecte-toi.");
-      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password });
-      if (verifyError) throw new Error("Mot de passe incorrect.");
-      const { data, error: rpcError } = await supabase.rpc("request_user_data_export", {
-        p_categories: exportCategories, p_format: exportFormat,
+      const response = await fetch("/api/settings/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, categories: exportCategories, format: exportFormat }),
       });
-      if (rpcError) throw rpcError;
-      const request = Array.isArray(data) ? data[0] : data;
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "La demande n’a pas été créée.");
+      const request = result.request;
       if (!request?.id) throw new Error("La demande n’a pas été créée.");
       setExportRequest({ id: request.id, status: request.status || "ready", expires_at: request.expires_at });
       setPassword("");
