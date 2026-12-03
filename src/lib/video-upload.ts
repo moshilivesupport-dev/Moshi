@@ -9,6 +9,9 @@ type UploadOptions = {
   onProgress?: (progress: number) => void;
   onStatus?: (status: "preparing" | "uploading" | "processing") => void;
   signal?: AbortSignal;
+  visibility?: "public" | "followers" | "private";
+  allowComments?: boolean;
+  allowShare?: boolean;
 };
 
 type ApiResponse = {
@@ -58,6 +61,9 @@ export async function uploadVideoToR2({
   onProgress,
   onStatus,
   signal,
+  visibility = "public",
+  allowComments = true,
+  allowShare = true,
 }: UploadOptions): Promise<string> {
   if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
     throw new Error("La vidéo doit faire au maximum 500 Mo.");
@@ -211,6 +217,9 @@ export async function uploadVideoToR2({
         parts: uploadedParts,
         caption: caption.trim().slice(0, 2200),
         durationSeconds,
+        visibility,
+        allowComments,
+        allowShare,
       }),
     });
 
