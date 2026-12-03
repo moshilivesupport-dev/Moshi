@@ -24,6 +24,7 @@ import {
   Radio,
   Users,
   Flag,
+  Repeat2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -48,7 +49,7 @@ interface VideoData {
   user_id: string | null;
 }
 
-type ProfileTab = "videos" | "private" | "saved" | "liked";
+type ProfileTab = "videos" | "private" | "saved" | "liked" | "reposted";
 type FollowListType = "followers" | "following";
 type ProfileLive = { id: string; title: string | null; viewer_count: number | null };
 
@@ -190,6 +191,17 @@ export default function ProfileView({
         videoIds = (data ?? []).map((item) => item.video_id);
       }
 
+      if (activeTab === "reposted") {
+        const { data, error } = await supabase
+          .from("video_reposts")
+          .select("video_id")
+          .eq("user_id", profile.id)
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (error) throw error;
+        videoIds = (data ?? []).map(item => item.video_id);
+      }
+
       if (activeTab === "liked") {
         const { data, error } = await supabase
           .from("video_likes")
@@ -204,7 +216,7 @@ export default function ProfileView({
       }
 
       if (
-        (activeTab === "saved" || activeTab === "liked") &&
+        (activeTab === "saved" || activeTab === "liked" || activeTab === "reposted") &&
         videoIds.length > 0
       ) {
         const { data, error } = await supabase
@@ -619,6 +631,7 @@ export default function ProfileView({
     { id: "private", label: "Privé", icon: Lock },
     { id: "saved", label: "Favoris", icon: Bookmark },
     { id: "liked", label: "J'aime", icon: Heart },
+    { id: "reposted", label: "Republiées", icon: Repeat2 },
   ];
 
   const emptyMessages: Record<ProfileTab, string> = {
@@ -626,6 +639,7 @@ export default function ProfileView({
     private: "Aucune vidéo privée",
     saved: "Aucune vidéo enregistrée",
     liked: "Aucune vidéo aimée",
+    reposted: "Aucune vidéo republiée",
   };
 
   return (
