@@ -775,9 +775,10 @@ export default function ProfileView({
         </div>
 
         {profile.bio && (
-          <p className="px-4 text-sm whitespace-pre-wrap leading-snug mb-4">
-            {profile.bio}
-          </p>
+          <div className="mb-4 px-4">
+            <p className={`whitespace-pre-wrap text-sm leading-relaxed ${bioExpanded ? "" : "line-clamp-3"}`}>{profile.bio}</p>
+            {profile.bio.length > 110 && <button type="button" onClick={() => setBioExpanded(v => !v)} className="mt-1 text-xs font-bold text-moshi-purple">{bioExpanded ? "Voir moins" : "Voir plus"}</button>}
+          </div>
         )}
 
         {!isOwnProfile && (
@@ -845,13 +846,9 @@ export default function ProfileView({
         )}
 
         {isOwnProfile && (
-          <div className="px-4 mb-4">
-            <Link
-              href="/profile/edit"
-              className="flex items-center justify-center bg-white rounded-full py-2.5 text-sm font-semibold shadow-sm text-gray-800"
-            >
-              Modifier le profil
-            </Link>
+          <div className={`mb-4 grid gap-2 px-4 ${isVendeur ? "grid-cols-2" : "grid-cols-1"}`}>
+            <Link href="/profile/edit" className="moshi-gradient flex items-center justify-center rounded-full py-3 text-sm font-bold text-white shadow-sm">Modifier le profil</Link>
+            {isVendeur && <Link href="/seller/products" className="flex items-center justify-center rounded-full border border-purple-200 bg-white py-3 text-sm font-bold text-moshi-purple">Ma boutique</Link>}
           </div>
         )}
 
