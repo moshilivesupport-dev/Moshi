@@ -162,7 +162,11 @@ async function getSession(
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (error || !data) return null;
+  if (error) {
+    console.error("Lecture session upload impossible :", error);
+    throw new Error("Impossible de vérifier la session d'upload.");
+  }
+  if (!data) return null;
 
   return data as UploadSession;
 }
@@ -181,7 +185,7 @@ async function markSession(
     .eq("user_id", userId);
 
   if (error) {
-    console.error("Mise à jour session impossible.");
+    console.error("Mise à jour session impossible :", error);
     throw new Error("Impossible de mettre à jour la session.");
   }
 }
@@ -201,7 +205,7 @@ async function findExistingVideo(
     .maybeSingle();
 
   if (error) {
-    console.error("Recherche vidéo existante impossible.");
+    console.error("Recherche vidéo existante impossible :", error);
     throw new Error("Impossible de vérifier la vidéo.");
   }
 
@@ -250,6 +254,7 @@ function normalizeParts(
 }
 
 async function saveVideo(
+  bucket: R2Bucket,
   session: UploadSession,
   userId: string,
   caption: string,
@@ -284,13 +289,22 @@ async function saveVideo(
 
   if (existingId) return existingId;
 
-  console.error(
-    "Insertion vidéo impossible :",
-    error?.message
-  );
+  console.error("Insertion vidéo impossible :", error);
+
+  try {
+    await bucket.delete(session.object_key);
+  } catch (cleanupError) {
+    console.error(
+      "Suppression du fichier R2 après échec de la base impossible :",
+      cleanupError
+    );
+    throw new Error(
+      "L'enregistrement de la vidéo a échoué et le nettoyage du fichier doit être vérifié."
+    );
+  }
 
   throw new Error(
-    "Vidéo envoyée, mais son enregistrement a échoué."
+    "Vidéo envoyée, mais son enregistrement a échoué. Le fichier temporaire a été supprimé."
   );
 }
 
@@ -305,8 +319,14 @@ async function abortMultipart(
         session.upload_id
       )
       .abort();
-  } catch {
-    // Le multipart peut déjà être terminé.
+  } catch (error) {
+    const completedObject = await bucket.head(session.object_key);
+    if (completedObject) {
+      await bucket.delete(session.object_key);
+      return;
+    }
+    console.error("Annulation multipart R2 impossible :", error);
+    throw new Error("Impossible de confirmer l'annulation de l'envoi vidéo.");
   }
 }
 
@@ -417,8 +437,8 @@ export async function POST(request: NextRequest) {
               multipart.uploadId
             )
             .abort();
-        } catch {
-          console.error("Nettoyage multipart impossible.");
+        } catch (cleanupError) {
+          console.error("Nettoyage multipart impossible :", cleanupError);
         }
 
         console.error(
@@ -553,8 +573,9 @@ export async function POST(request: NextRequest) {
       if (metadata.size !== session.file_size) {
         try {
           await bucket.delete(session.object_key);
-        } catch {
-          console.error("Nettoyage du fichier invalide impossible.");
+        } catch (cleanupError) {
+          console.error("Nettoyage du fichier invalide impossible :", cleanupError);
+          throw new Error("Le fichier vidéo invalide n'a pas pu être supprimé du stockage.");
         }
 
         await markSession(
@@ -570,6 +591,7 @@ export async function POST(request: NextRequest) {
       }
 
       const videoId = await saveVideo(
+        bucket,
         session,
         user.id,
         caption,
