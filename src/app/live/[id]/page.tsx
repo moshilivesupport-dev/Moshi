@@ -131,6 +131,7 @@ export default function LiveRoomPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [activeCommentMenuId, setActiveCommentMenuId] = useState<string | null>(null);
   const [commentActionLoading, setCommentActionLoading] = useState(false);
+  const [pendingCommentDeletion, setPendingCommentDeletion] = useState<ChatMessage | null>(null);
   const [topDonors, setTopDonors] = useState<any[]>([]);
 
   const [hearts, setHearts] = useState<HeartParticle[]>([]);
@@ -684,15 +685,20 @@ export default function LiveRoomPage() {
     finally { setCommentActionLoading(false); }
   };
 
-  const handleDeleteLiveComment = async (message: ChatMessage) => {
+  const handleDeleteLiveComment = (message: ChatMessage) => {
     if (!currentUser || (!isModerator && !isHost) || !message.id) return;
     if (message.userId === live?.host_id || (message.userId && moderatorIds.includes(message.userId))) {
       alert("Un modérateur ne peut pas supprimer le commentaire de l’hôte ou d’un autre modérateur.");
       setActiveCommentMenuId(null);
       return;
     }
-    const confirmed = window.confirm("Supprimer ce commentaire pour tous les spectateurs ?");
-    if (!confirmed) return;
+    setPendingCommentDeletion(message);
+    setActiveCommentMenuId(null);
+  };
+
+  const confirmDeleteLiveComment = async () => {
+    const message = pendingCommentDeletion;
+    if (!message || commentActionLoading || (!isModerator && !isHost)) return;
     setCommentActionLoading(true);
     try {
       const response = await fetch("/api/live/comments", {
@@ -703,7 +709,7 @@ export default function LiveRoomPage() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Suppression impossible.");
       setMessages((previous) => previous.filter((item) => item.id !== message.id));
-      setActiveCommentMenuId(null);
+      setPendingCommentDeletion(null);
     } catch (error) {
       console.error("Suppression commentaire live :", error);
       alert(error instanceof Error ? error.message : "Impossible de supprimer ce commentaire.");
@@ -1171,6 +1177,21 @@ export default function LiveRoomPage() {
         ))}
         <div ref={chatEndRef} />
       </section>
+
+      {pendingCommentDeletion && (
+        <div className="absolute inset-0 z-[110] flex items-center justify-center bg-black/75 p-5 backdrop-blur-sm">
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-live-comment-title" className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#171020] p-5 shadow-2xl">
+            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-red-500/15 text-red-300"><ShieldCheck size={22} /></div>
+            <h2 id="delete-live-comment-title" className="text-base font-extrabold text-white">Supprimer ce commentaire ?</h2>
+            <p className="mt-2 rounded-xl bg-white/[0.06] p-3 text-xs leading-relaxed text-white/70">{pendingCommentDeletion.text}</p>
+            <p className="mt-2 text-[10px] text-white/45">Ce commentaire sera retiré de l’écran de tous les spectateurs actuellement connectés.</p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" disabled={commentActionLoading} onClick={() => setPendingCommentDeletion(null)} className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-xs font-bold text-white/80 disabled:opacity-50">Annuler</button>
+              <button type="button" disabled={commentActionLoading} onClick={() => void confirmDeleteLiveComment()} className="rounded-xl bg-gradient-to-r from-red-600 to-pink-600 px-3 py-3 text-xs font-extrabold text-white disabled:opacity-50">{commentActionLoading ? "Suppression…" : "Supprimer"}</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {live.product && (
         <div className="pointer-events-auto absolute bottom-[calc(76px+30dvh)] left-3 right-3 z-40">
