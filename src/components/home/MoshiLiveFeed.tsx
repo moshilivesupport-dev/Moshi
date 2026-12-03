@@ -162,8 +162,14 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
 
   if (loading) {
     return (
-      <div className="flex min-h-[60dvh] items-center justify-center bg-moshi-bg">
-        <Loader2 className="h-9 w-9 animate-spin text-moshi-purple" />
+      <div className="min-h-[60dvh] bg-moshi-bg px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-5">
+        <div className="mb-5 h-6 w-32 animate-pulse rounded-lg bg-gray-200" />
+        <div className="mb-5 flex gap-3 overflow-hidden">
+          {[1,2,3,4].map(n => <div key={n} className="h-[62px] w-[62px] shrink-0 animate-pulse rounded-full bg-gray-200" />)}
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          {[1,2,3,4,5,6].map(n => <div key={n} className="aspect-[4/5] animate-pulse rounded-2xl bg-white shadow-sm"><div className="h-full rounded-2xl bg-gradient-to-b from-gray-100 to-gray-200" /></div>)}
+        </div>
       </div>
     );
   }
