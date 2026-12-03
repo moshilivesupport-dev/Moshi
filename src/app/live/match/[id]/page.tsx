@@ -2,6 +2,7 @@
 "use client";
 
 import LiveMatchChat from "@/components/live/LiveMatchChat";
+import GiftPanel from "@/components/live/GiftPanel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -23,6 +24,8 @@ import {
   Loader2,
   Clock3,
   Users,
+  Heart,
+  Share2,
 } from "lucide-react";
 
 type Profile = {
@@ -301,6 +304,69 @@ export default function LiveMatchPage() {
   const [remaining, setRemaining] = useState(0);
   const [loading, setLoading] = useState(true);
   const [donorsLoading, setDonorsLoading] = useState(true);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [walletBalance, setWalletBalance] = useState(0);
+  const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
+  const [isRankingOpen, setIsRankingOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadViewerWallet() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (cancelled) return;
+      setCurrentUserId(user?.id ?? null);
+      if (!user) { setWalletBalance(0); return; }
+      const { data: wallet } = await supabase
+        .from("wallets")
+        .select("coins_balance")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!cancelled) setWalletBalance(Number(wallet?.coins_balance || 0));
+    }
+    void loadViewerWallet();
+    return () => { cancelled = true; };
+  }, [supabase]);
+
+  const handleMatchGift = async (
+    gift: { id: string; price: number },
+    quantity = 1,
+    recipientId?: string
+  ) => {
+    if (!currentUserId) {
+      router.push("/auth/login");
+      throw new Error("Connecte-toi pour envoyer un cadeau.");
+    }
+    const safeQuantity = Math.max(1, Math.min(999, Math.floor(Number(quantity) || 1)));
+    const total = Number(gift.price) * safeQuantity;
+    if (!Number.isFinite(total) || total <= 0 || total > walletBalance) {
+      throw new Error("Solde insuffisant ou cadeau invalide.");
+    }
+    const { data, error } = await supabase.rpc("send_live_gift", {
+      p_live_id: id,
+      p_gift_id: gift.id,
+      p_quantity: safeQuantity,
+      p_recipient_id: recipientId ?? null,
+    });
+    if (error) throw error;
+    setWalletBalance(Number(data?.coins_balance ?? walletBalance - total));
+    await loadDonors();
+  };
+
+  const handleMatchLike = async () => {
+    if (!currentUserId) { router.push("/auth/login"); return; }
+    const { error } = await supabase.rpc("increment_live_like", { p_live_id: id });
+    if (error) console.error("J'aime du match :", error);
+  };
+
+  const handleMatchShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: "Moshi Match Live", url });
+      else { await navigator.clipboard.writeText(url); alert("Lien du match copié."); }
+    } catch (error) {
+      if (error instanceof Error && error.name !== "AbortError") console.error("Partage du match :", error);
+    }
+  };
 
   const loadDonors = useCallback(async () => {
     if (!id) return;
@@ -669,21 +735,19 @@ export default function LiveMatchPage() {
           </div>
         </div>
 
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <DonorRanking
-            title={`ÉQUIPE A · ${hostName}`}
-            donors={donorsA}
-            loading={donorsLoading}
-            color="pink"
-          />
-
-          <DonorRanking
-            title={`ÉQUIPE B · ${opponentName}`}
-            donors={donorsB}
-            loading={donorsLoading}
-            color="blue"
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsRankingOpen((value) => !value)}
+          className="mt-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-[10px] font-bold text-white/85 backdrop-blur"
+        >
+          {isRankingOpen ? "Masquer le classement" : "Voir le classement des supporters"}
+        </button>
+        {isRankingOpen && (
+          <div className="absolute left-3 right-3 top-[112px] z-50 grid grid-cols-2 gap-2">
+            <DonorRanking title={`ÉQUIPE A · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
+            <DonorRanking title={`ÉQUIPE B · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
+          </div>
+        )}
 
         <div className="mt-4 overflow-hidden rounded-full border border-white/20 bg-black/60 shadow-lg">
           <div className="flex h-9 w-full">
@@ -716,6 +780,21 @@ export default function LiveMatchPage() {
 
       <div className="flex-1" />
 
+      <aside className="pointer-events-auto absolute bottom-[190px] right-3 z-40 flex flex-col items-center gap-4">
+        <button type="button" onClick={() => setIsGiftPanelOpen(true)} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Envoyer un cadeau">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-pink-500 to-purple-600 shadow-xl"><Gift size={23} /></span>
+          <span className="text-[10px] font-bold">Cadeaux</span>
+        </button>
+        <button type="button" onClick={() => void handleMatchLike()} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Aimer le match">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 backdrop-blur"><Heart size={22} className="fill-pink-500 text-pink-500" /></span>
+          <span className="text-[10px] font-bold">J'aime</span>
+        </button>
+        <button type="button" onClick={() => void handleMatchShare()} className="flex flex-col items-center gap-1 text-white drop-shadow-lg" aria-label="Partager le match">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-black/50 backdrop-blur"><Share2 size={20} /></span>
+          <span className="text-[10px] font-bold">Partager</span>
+        </button>
+      </aside>
+
       <footer className="relative z-20 space-y-3 p-4 pb-safe">
         <div className="flex justify-center">
           <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 text-[11px] font-bold backdrop-blur">
@@ -746,6 +825,16 @@ export default function LiveMatchPage() {
 
         <LiveMatchChat liveId={live.id} />
       </footer>
+
+      <GiftPanel
+        isOpen={isGiftPanelOpen}
+        onClose={() => setIsGiftPanelOpen(false)}
+        onSendGift={(gift, quantity, recipientId) =>
+          handleMatchGift(gift, quantity, recipientId)
+        }
+        balance={walletBalance}
+        liveId={live.id}
+      />
     </main>
   );
 }
