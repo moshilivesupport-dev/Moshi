@@ -421,13 +421,11 @@ export default function ConversationPage() {
       </header>
 
       {loading ? (
-        <section className="flex-1 flex items-center justify-center p-6">
-          <div className="text-center">
-            <Loader2 className="w-8 h-8 mx-auto animate-spin text-moshi-purple mb-3" />
-            <p className="text-sm text-gray-500">
-              Vérification de la conversation...
-            </p>
-          </div>
+        <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-4 p-4">
+          <div className="h-16 w-3/4 animate-pulse self-start rounded-2xl bg-white" />
+          <div className="h-14 w-2/3 animate-pulse self-end rounded-2xl bg-purple-100" />
+          <div className="h-20 w-4/5 animate-pulse self-start rounded-2xl bg-white" />
+          <div className="h-14 w-1/2 animate-pulse self-end rounded-2xl bg-purple-100" />
         </section>
       ) : accessState === "unavailable" ? (
         <section className="flex-1 flex items-center justify-center p-6">
