@@ -1038,10 +1038,10 @@ export default function LiveRoomPage() {
                 </div>
               ))}
             </div>
-            <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Options du live" className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
+            <div className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
               <Eye size={13} className="text-white/85" />
               <span className="tabular-nums">{liveViewerCount.toLocaleString("fr-FR")}</span>
-            </button>
+            </div>
             {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
           </div>
         </div>
@@ -1201,7 +1201,7 @@ export default function LiveRoomPage() {
               <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19} /></button>
               <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21} />{isModerator && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gradient-to-r from-violet-500 to-pink-500" />}</button>
             </div>
-          </div>}
+          </div>
         </>
       )}
       {isEndLiveConfirmOpen && isHost && (
