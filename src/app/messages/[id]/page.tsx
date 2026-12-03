@@ -375,8 +375,8 @@ export default function ConversationPage() {
   }
 
   return (
-    <main className="min-h-[100dvh] bg-moshi-bg flex flex-col">
-      <header className="sticky top-0 z-20 bg-white shadow-sm px-4 py-3 flex items-center gap-3">
+    <main className="flex min-h-[100dvh] flex-col bg-moshi-bg pb-[env(safe-area-inset-bottom)]">
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-gray-100 bg-white/95 px-4 py-3 pt-[max(env(safe-area-inset-top),12px)] shadow-sm backdrop-blur-xl">
         <Link
           href="/messages"
           aria-label="Retour aux messages"
@@ -385,7 +385,7 @@ export default function ConversationPage() {
           <ArrowLeft className="w-6 h-6" />
         </Link>
 
-        <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-moshi-purple font-bold shrink-0">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-100 to-blue-100 font-bold text-moshi-purple ring-2 ring-purple-100">
           {displayName.charAt(0).toUpperCase()}
         </div>
 
@@ -457,7 +457,7 @@ export default function ConversationPage() {
         </section>
       ) : (
         <>
-          <section className="flex-1 w-full max-w-2xl mx-auto p-4 space-y-3">
+          <section className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto px-4 py-4 pb-8">
             {error && (
               <p className="p-3 rounded-xl bg-red-50 text-red-600 text-sm">
                 {error}
@@ -486,8 +486,8 @@ export default function ConversationPage() {
                     <div
                       className={`max-w-[82%] rounded-2xl px-4 py-2.5 shadow-sm ${
                         mine
-                          ? "bg-moshi-purple text-white rounded-br-sm"
-                          : "bg-white text-moshi-text rounded-bl-sm"
+                          ? "moshi-gradient text-white rounded-br-sm"
+                          : "border border-gray-100 bg-white text-moshi-text rounded-bl-sm"
                       }`}
                     >
                       <p className="text-sm whitespace-pre-wrap break-words">
@@ -516,7 +516,7 @@ export default function ConversationPage() {
 
           <form
             onSubmit={sendMessage}
-            className="sticky bottom-0 bg-white border-t border-gray-100 p-3 flex items-center gap-2"
+            className="sticky bottom-0 flex items-center gap-2 border-t border-gray-100 bg-white/95 p-3 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-xl"
           >
             <input
               ref={inputRef}
@@ -531,7 +531,7 @@ export default function ConversationPage() {
                 !otherUser ||
                 accessState !== "available"
               }
-              className="flex-1 min-w-0 rounded-full bg-gray-100 px-4 py-3 text-sm outline-none"
+              className="min-w-0 flex-1 rounded-full border border-gray-100 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-purple-200 focus:bg-white"
             />
 
             <button
@@ -544,7 +544,7 @@ export default function ConversationPage() {
                 accessState !== "available"
               }
               aria-label="Envoyer"
-              className="w-11 h-11 rounded-full bg-moshi-purple text-white flex items-center justify-center disabled:opacity-40"
+              className="moshi-gradient flex h-11 w-11 items-center justify-center rounded-full text-white shadow-md disabled:opacity-40"
             >
               {sending ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
