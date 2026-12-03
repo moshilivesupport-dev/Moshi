@@ -806,9 +806,9 @@ export default function LiveMatchPage() {
           <button type="button" onClick={() => setIsRankingOpen(true)} className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[8px] font-extrabold text-white/70"><Crown size={10} className="mr-1 inline text-amber-300"/>Donateurs</button>
         </div>
         <div className="flex">
-          <DonorRanking title={previewPlayerCount>2?"TOP DONATEURS · MATCH":`TOP · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
+          <DonorRanking title={previewPlayerCount>2?"APERÇU · DONATEURS 1":`TOP · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
           <div className="my-2 w-px bg-white/10" />
-          <DonorRanking title={previewPlayerCount>2?"CLASSEMENT STREAMER 2":`TOP · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
+          <DonorRanking title={previewPlayerCount>2?"APERÇU · DONATEURS 2":`TOP · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
         </div>
       </div>
       {countdown > 0 && <div className="pointer-events-none absolute inset-0 z-[80] flex items-center justify-center bg-black/45"><span key={countdown} className="animate-[matchCount_850ms_ease-out] text-8xl font-black italic text-white drop-shadow-[0_0_35px_rgba(217,70,239,0.9)]">{countdown}</span></div>}
