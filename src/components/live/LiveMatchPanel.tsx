@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { PointerEvent } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -74,7 +73,7 @@ function formatTime(seconds: number) {
   ).padStart(2, "0")}`;
 }
 
-function BoxingGloves() {
+export function BoxingGloves() {
   return (
     <svg
       viewBox="0 0 64 44"
@@ -153,85 +152,22 @@ export default function LiveMatchPanel({
   const [autoSearching, setAutoSearching] = useState(false);
   const [autoMessage, setAutoMessage] = useState("");
 
-  // Position du bouton Match Live
-  const [buttonPosition, setButtonPosition] = useState({
-    x: 0,
-    y: 0,
-  });
-
-  const dragRef = useRef<{
-    startX: number;
-    startY: number;
-    originX: number;
-    originY: number;
-  } | null>(null);
-
-  const didDragRef = useRef(false);
-
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleDragStart = (event: PointerEvent<HTMLButtonElement>) => {
-    dragRef.current = {
-      startX: event.clientX,
-      startY: event.clientY,
-      originX: buttonPosition.x,
-      originY: buttonPosition.y,
-    };
-
-    didDragRef.current = false;
-    setIsDragging(true);
-
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const handleDragMove = (event: PointerEvent<HTMLButtonElement>) => {
-    if (!dragRef.current) return;
-
-    const dx = event.clientX - dragRef.current.startX;
-    const dy = event.clientY - dragRef.current.startY;
-
-    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
-      didDragRef.current = true;
-    }
-
-    if (!didDragRef.current) return;
-
-    const maxX = Math.max(0, window.innerWidth / 2 - 55);
-    const maxY = Math.max(0, window.innerHeight / 2 - 55);
-
-    setButtonPosition({
-      x: Math.max(
-        -maxX,
-        Math.min(maxX, dragRef.current.originX + dx)
-      ),
-      y: Math.max(
-        -maxY,
-        Math.min(maxY, dragRef.current.originY + dy)
-      ),
-    });
-  };
-
-  const handleDragEnd = (event: PointerEvent<HTMLButtonElement>) => {
-    if (
-      event.currentTarget.hasPointerCapture(event.pointerId)
-    ) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-
-    dragRef.current = null;
-    setIsDragging(false);
-  };
-
-  const handleMatchButtonClick = () => {
-    if (didDragRef.current) {
-      didDragRef.current = false;
-      return;
-    }
-
+  const handleMatchButtonClick = useCallback(() => {
     setOpen((value) => !value);
     setError("");
     setNotice("");
-  };
+  }, []);
+
+  useEffect(() => {
+    const openMatch = () => {
+      setOpen(true);
+      setError("");
+      setNotice("");
+    };
+
+    window.addEventListener("moshi-open-match", openMatch);
+    return () => window.removeEventListener("moshi-open-match", openMatch);
+  }, []);
 
   const loadLive = useCallback(async () => {
     const { data, error: queryError } = await supabase
@@ -759,30 +695,7 @@ export default function LiveMatchPanel({
             </button>
           )}
         </div>
-      ) : (
-        isHost && (
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onPointerDown={handleDragStart}
-              onPointerMove={handleDragMove}
-              onPointerUp={handleDragEnd}
-              onPointerCancel={handleDragEnd}
-              onClick={handleMatchButtonClick}
-              style={{
-                transform: `translate(${buttonPosition.x}px, ${buttonPosition.y}px)`,
-                touchAction: "none",
-                cursor: isDragging ? "grabbing" : "grab",
-              }}
-              className="flex items-center gap-2 rounded-full border border-white/20 bg-black/85 px-4 py-2.5 text-xs font-extrabold text-white shadow-xl backdrop-blur-xl"
-              aria-label="Déplacer ou ouvrir Match Live"
-            >
-              <BoxingGloves />
-              Match Live
-            </button>
-          </div>
-        )
-      )}
+      ) : null)}
 
       {open && isHost && !active && (
         <div className="mb-2 max-h-[68dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#160D25] p-4 text-white shadow-2xl">
