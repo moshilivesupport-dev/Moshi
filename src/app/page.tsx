@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, Search, Sparkles } from "lucide-react";
 import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
 import MoshiLiveFeed from "@/components/home/MoshiLiveFeed";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
 
 type HomeTab = "Pour toi" | "Abonnements";
 
@@ -14,14 +15,81 @@ const categories = ["Tout", "Musique", "Discussion", "Mode", "Beauté", "Cuisine
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<HomeTab>("Pour toi");
   const [activeCategory, setActiveCategory] = useState("Tout");
+  const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null);
+  const supabase = useMemo(() => createClient(), []);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const refreshUnread = async (userId: string) => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null);
+
+      if (error) {
+        console.error("Compteur de notifications impossible à charger :", error);
+        if (active) setUnreadNotifications(null);
+        return;
+      }
+      if (active) setUnreadNotifications(count ?? 0);
+    };
+
+    const initialize = async () => {
+      const { data: { user }, error } = await supabase.auth.getUser();
+      if (error) {
+        console.error("Authentification des notifications impossible :", error);
+        if (active) setUnreadNotifications(null);
+        return;
+      }
+      if (!user) {
+        if (active) setUnreadNotifications(0);
+        return;
+      }
+
+      await refreshUnread(user.id);
+      if (!active) return;
+
+      channel = supabase
+        .channel(`home-notifications-${user.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "notifications",
+            filter: `user_id=eq.${user.id}`,
+          },
+          () => void refreshUnread(user.id)
+        )
+        .subscribe((status) => {
+          if (status === "CHANNEL_ERROR") {
+            console.error("Temps réel des notifications indisponible sur l'accueil.");
+          }
+        });
+    };
+
+    void initialize();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [supabase]);
 
   return (
     <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(132px+env(safe-area-inset-bottom))] text-moshi-text">
       <MoshiAppHeader
         actions={<>
           <Link href="/search" aria-label="Rechercher" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700"><Search className="h-5 w-5" /></Link>
-          <Link href="/notifications" aria-label="Notifications" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700">
-            <Bell className="h-5 w-5" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-rose-500" />
+          <Link href="/notifications" aria-label={unreadNotifications && unreadNotifications > 0 ? `Notifications, ${unreadNotifications} non lues` : "Notifications"} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700">
+            <Bell className="h-5 w-5" />
+            {unreadNotifications !== null && unreadNotifications > 0 && (
+              <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-bold leading-none text-white">
+                {unreadNotifications > 99 ? "99+" : unreadNotifications}
+              </span>
+            )}
           </Link>
         </>}
       >
