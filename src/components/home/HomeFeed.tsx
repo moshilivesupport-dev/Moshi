@@ -598,6 +598,7 @@ export default function HomeFeed({
         }
       }
       let communityVideos = feedVideoRows.filter(video => !excludedIds.has(video.id));
+      if (mode === "following") communityVideos.sort((a,b) => new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
       if (mode === "community") {
         if (!communityCountry) communityVideos = [];
         else {
