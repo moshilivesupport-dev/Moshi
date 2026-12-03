@@ -74,13 +74,13 @@ function formatNumber(num: number): string {
 }
 
 function renderCaption(caption: string): ReactNode[] {
-  const parts = caption.split(/(#[\\p{L}\\p{N}_]+|@[\\p{L}\\p{N}_.-]+)/gu);
+  const parts = caption.split(/(#[\p{L}\p{N}_]+|@[\p{L}\p{N}_.-]+)/gu);
   return parts.map((part, index) => {
-    if (/^#[\\p{L}\\p{N}_]+$/u.test(part)) {
+    if (/^#[\p{L}\p{N}_]+$/u.test(part)) {
       const tag = part.slice(1);
       return <Link key={tag + "-" + index} href={"/hashtag/" + encodeURIComponent(tag.toLocaleLowerCase())} onClick={event => event.stopPropagation()} className="font-bold text-[#D8A4FF] hover:text-white">{part}</Link>;
     }
-    if (/^@[\\p{L}\\p{N}_.-]+$/u.test(part)) {
+    if (/^@[\p{L}\p{N}_.-]+$/u.test(part)) {
       return <Link key={part + "-" + index} href={"/search?q=" + encodeURIComponent(part.slice(1))} onClick={event => event.stopPropagation()} className="font-bold text-sky-200 hover:text-white">{part}</Link>;
     }
     return <span key={"text-" + index}>{part}</span>;
