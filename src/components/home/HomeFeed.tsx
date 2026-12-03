@@ -771,6 +771,7 @@ export default function HomeFeed({
             caption?: string | null;
             like_count?: number;
             comment_count?: number;
+            share_count?: number;
             allow_download?: boolean;
           };
 
