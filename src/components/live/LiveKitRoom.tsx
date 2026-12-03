@@ -10,7 +10,8 @@ import {
   useParticipants,
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
-import { Track } from "livekit-client";
+import { Track, VideoQuality as LiveKitVideoQuality } from "livekit-client";
+import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
   Loader2,
@@ -319,6 +320,7 @@ function LiveVideoLayout({
 }) {
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
+  const { settings } = useMoshiSettings();
   const cameraTracks = useTracks(
     [{ source: Track.Source.Camera, withPlaceholder: false }],
     { onlySubscribed: false }
@@ -327,6 +329,26 @@ function LiveVideoLayout({
   const visibleTracks = cameraTracks.filter(
     (track): track is TrackReference => track.publication !== undefined
   );
+
+  useEffect(() => {
+    const selected = settings.dataSaver
+      ? "low"
+      : settings.playbackQuality !== "auto"
+        ? settings.playbackQuality
+        : settings.mobileQuality;
+    const quality = selected === "low"
+      ? LiveKitVideoQuality.LOW
+      : selected === "medium"
+        ? LiveKitVideoQuality.MEDIUM
+        : selected === "high"
+          ? LiveKitVideoQuality.HIGH
+          : null;
+    if (!quality) return;
+    visibleTracks.forEach((track) => {
+      const publication = track.publication as typeof track.publication & { setVideoQuality?: (value: LiveKitVideoQuality) => void };
+      publication?.setVideoQuality?.(quality);
+    });
+  }, [visibleTracks, settings.dataSaver, settings.playbackQuality, settings.mobileQuality]);
 
   const findCameraTrack = (identity: string) =>
     visibleTracks.find((track) => track.participant.identity === identity);
