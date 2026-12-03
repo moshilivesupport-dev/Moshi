@@ -80,7 +80,6 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   const [exportError, setExportError] = useState("");
   const [exportRequest, setExportRequest] = useState<{ id: string; status: string; created_at: string; expires_at: string } | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
-  const [privateConfirmation, setPrivateConfirmation] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
 
   const titles: Record<Screen, string> = {
@@ -89,6 +88,15 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   };
   const icons = { appearance: Palette, video: Video, privacy: LockKeyhole, notifications: Bell, data: Download };
   const Icon = icons[screen];
+
+  useEffect(() => {
+    if (screen !== "notifications") return;
+    if (!("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      return;
+    }
+    setNotificationPermission(Notification.permission);
+  }, [screen]);
 
   useEffect(() => {
     if (screen !== "data") return;
@@ -109,6 +117,13 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
     await updateSetting(key, value);
     if (key === "language") setPreferences({ language: value as MoshiLanguage });
+  }
+
+  async function changeNotification<K extends keyof MoshiSettings["notifications"]>(
+    key: K,
+    value: MoshiSettings["notifications"][K]
+  ) {
+    await change("notifications", { ...settings.notifications, [key]: value });
   }
 
   async function requestArchive() {
