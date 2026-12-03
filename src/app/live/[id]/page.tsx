@@ -117,6 +117,7 @@ export default function LiveRoomPage() {
 
   const [isHost, setIsHost] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
+  const [moderatorIds, setModeratorIds] = useState<string[]>([]);
   const [moderatorRoleLoading, setModeratorRoleLoading] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
 
@@ -431,6 +432,11 @@ export default function LiveRoomPage() {
 
         if (!cancelled) {
           setIsModerator(result.isModerator === true);
+          setModeratorIds(
+            Array.isArray(result.moderatorIds)
+              ? result.moderatorIds.filter((value: unknown): value is string => typeof value === "string")
+              : []
+          );
         }
       } catch (error) {
         console.error("Vérification du rôle modérateur :", error);
@@ -1171,6 +1177,9 @@ export default function LiveRoomPage() {
                 {message.userId ? (
                   <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="text-[10px] font-bold hover:underline">{message.name}</Link>
                 ) : <p className="text-[10px] font-bold">{message.name}</p>}
+                {(message.userId === live.host_id || (message.userId && moderatorIds.includes(message.userId))) && (
+                  <LiveRoleBadge role={message.userId === live.host_id ? "host" : "moderator"} compact />
+                )}
                 <button type="button" onClick={() => setActiveCommentMenuId((current) => current === message.id ? null : message.id)} className="rounded-full p-0.5 text-white/80 hover:bg-white/10" aria-label={"Options du commentaire de " + message.name}><MoreHorizontal size={14} /></button>
               </div>
               <p className="break-words text-xs">{message.text}</p>
