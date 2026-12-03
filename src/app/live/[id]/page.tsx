@@ -222,8 +222,12 @@ export default function LiveRoomPage() {
         .rpc("get_live_gift_donor_visibility", { p_live_id: id });
       if (settingsError) throw settingsError;
 
+      const donorVisibilityRows = (donorSettings || []) as Array<{
+        user_id: string;
+        show_activity: boolean;
+      }>;
       const hiddenDonorIds = new Set(
-        (donorSettings || [])
+        donorVisibilityRows
           .filter((row) => row.show_activity === false)
           .map((row) => row.user_id)
       );
