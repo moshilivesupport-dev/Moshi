@@ -23,6 +23,7 @@ import {
   Ban,
   Radio,
   Users,
+  Flag,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -82,6 +83,7 @@ export default function ProfileView({
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("videos");
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [activeLive, setActiveLive] = useState<ProfileLive | null>(null);
   const [videos, setVideos] = useState<VideoData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -712,6 +714,15 @@ export default function ProfileView({
             >
               <Share2 className="w-5 h-5 text-moshi-text" />
             </button>
+            {!isOwnProfile && (
+              <div className="relative">
+                <button type="button" aria-label="Plus d’options" onClick={() => setProfileMenuOpen(v => !v)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm"><MoreVertical className="h-5 w-5 text-gray-700" /></button>
+                {profileMenuOpen && <div className="absolute right-0 top-12 z-40 w-48 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+                  <Link href={`/support/report-problem?userId=${profile.id}`} onClick={() => setProfileMenuOpen(false)} className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-gray-700"><Flag className="h-4 w-4 text-orange-500" /> Signaler</Link>
+                  <button type="button" onClick={() => { setProfileMenuOpen(false); void handleToggleBlock(); }} className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-3 text-left text-sm font-semibold text-red-600"><Ban className="h-4 w-4" /> {isBlocked ? "Débloquer" : "Bloquer"}</button>
+                </div>}
+              </div>
+            )}
           </div>
         </header>
 
