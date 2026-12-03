@@ -251,7 +251,7 @@ function BoosterIndicator({ booster, fading }: { booster: MatchBoosterId; fading
   const icon = booster === "glove" ? "🥊" : booster === "mist" ? "🌫️" : "⏱️";
   const seconds = booster === "glove" ? 20 : booster === "mist" ? 15 : 3;
   return (
-    <div className={`absolute bottom-12 left-2 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/65 text-sm shadow-lg backdrop-blur ${fading?"opacity-0":"opacity-100"} transition-opacity duration-300`}>
+    <div className={`absolute bottom-16 left-2 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/65 text-sm shadow-lg backdrop-blur ${fading?"opacity-0":"opacity-100"} transition-opacity duration-300`}>
       <svg viewBox="0 0 36 36" className="absolute inset-0 h-full w-full -rotate-90">
         <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="2" />
         <circle cx="18" cy="18" r="15" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeDasharray="94.25" strokeDashoffset="0" style={{animation:`boosterRing ${seconds}s linear forwards`}} />
