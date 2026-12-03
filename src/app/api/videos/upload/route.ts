@@ -75,13 +75,32 @@ type R2Bucket = {
 };
 
 function jsonError(message: string, status = 400, errorId?: string, reason?: string) {
+  const reference = errorId || crypto.randomUUID().slice(0, 8);
   return NextResponse.json(
-    { error: message, ...(reason ? { reason } : {}), ...(errorId ? { errorId } : {}) },
+    { error: message, errorId: reference, ...(reason ? { reason } : {}) },
     {
       status,
-      headers: errorId ? { "x-moshi-error-id": errorId } : undefined,
+      headers: { "x-moshi-error-id": reference },
     }
   );
+}
+
+function providerFailure(message: string, provider: string, source: unknown) {
+  const original = source as {
+    name?: string; code?: string; status?: number; statusCode?: number;
+    message?: string; details?: string; hint?: string;
+  };
+  const wrapped = new Error(message) as Error & {
+    provider?: string; providerCode?: string; providerMessage?: string;
+    status?: number; details?: string; hint?: string;
+  };
+  wrapped.provider = provider;
+  wrapped.providerCode = original?.code;
+  wrapped.providerMessage = original?.message;
+  wrapped.status = original?.status ?? original?.statusCode;
+  wrapped.details = original?.details;
+  wrapped.hint = original?.hint;
+  return wrapped;
 }
 
 function getServices() {
@@ -253,7 +272,7 @@ async function getSession(
 
   if (error) {
     console.error("Lecture session upload impossible :", error);
-    throw new Error("Impossible de vérifier la session d'upload.");
+    throw providerFailure("Impossible de vérifier la session d'upload.", "Supabase", error);
   }
   if (!data) return null;
   if (data.user_id !== userId) throw new UploadForbiddenError();
@@ -276,7 +295,7 @@ async function markSession(
 
   if (error) {
     console.error("Mise à jour session impossible :", error);
-    throw new Error("Impossible de mettre à jour la session.");
+    throw providerFailure("Impossible de mettre à jour la session.", "Supabase", error);
   }
 }
 
@@ -296,7 +315,7 @@ async function findExistingVideo(
 
   if (error) {
     console.error("Recherche vidéo existante impossible :", error);
-    throw new Error("Impossible de vérifier la vidéo.");
+    throw providerFailure("Impossible de vérifier la vidéo.", "Supabase", error);
   }
 
   return data?.id ?? null;
@@ -406,8 +425,10 @@ async function saveVideo(
     );
   }
 
-  throw new Error(
-    "Vidéo envoyée, mais son enregistrement a échoué. Le fichier temporaire a été supprimé."
+  throw providerFailure(
+    "Vidéo envoyée, mais son enregistrement a échoué. Le fichier temporaire a été supprimé.",
+    "Supabase",
+    error
   );
 }
 
@@ -664,12 +685,13 @@ export async function POST(request: NextRequest) {
       const previous = Array.isArray(metadata.uploaded_parts) ? metadata.uploaded_parts as UploadedPart[] : [];
       const uploadedParts = [...previous.filter((part) => part.partNumber !== partNumber), { partNumber, etag }]
         .sort((a, b) => a.partNumber - b.partNumber);
+      stage = "supabase_record_part";
       const { error: updateError } = await admin
         .from("video_upload_sessions")
         .update({ metadata: { ...metadata, uploaded_parts: uploadedParts } })
         .eq("id", session.id)
         .eq("user_id", user.id);
-      if (updateError) throw new Error(`SUPABASE_RECORD_PART_FAILED code=${updateError.code || "unknown"} message=${updateError.message}`);
+      if (updateError) throw providerFailure("Échec de l'enregistrement de la partie envoyée.", "Supabase", updateError);
       return NextResponse.json({ success: true, uploadedParts });
     }
 
@@ -889,9 +911,9 @@ export async function POST(request: NextRequest) {
       providerMessage?: string;
     };
     const safeMessage = errorMessage
-      .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
-      .replace(/X-Amz-Signature=[^&\\s]+/gi, "X-Amz-Signature=[REDACTED]")
-      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\\s,]+/gi, "$1=[REDACTED]")
+      .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+      .replace(/X-Amz-Signature=[^&\s]+/gi, "X-Amz-Signature=[REDACTED]")
+      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
       .slice(0, 1200);
     console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
       errorId,
@@ -1019,8 +1041,8 @@ export async function PUT(request: NextRequest) {
     const errorId = crypto.randomUUID().slice(0, 8);
     const failure = error as { name?: string; code?: string; status?: number; statusCode?: number; message?: string };
     const safeMessage = String(failure.message || "Erreur inconnue")
-      .replace(/Bearer\\s+[^\\s]+/gi, "Bearer [REDACTED]")
-      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\\s,]+/gi, "$1=[REDACTED]")
+      .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
+      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
       .slice(0, 1200);
     console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
       errorId, stage,
