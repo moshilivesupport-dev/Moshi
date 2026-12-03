@@ -73,3 +73,86 @@ body {
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }
+
+/* Réglages globaux Moshi : thème, accent, typographie et animations. */
+:root {
+  --moshi-accent-start: #ff8fb1;
+  --moshi-accent-mid: #9d7bea;
+  --moshi-accent-end: #60a5fa;
+  --moshi-surface: #ffffff;
+  --moshi-surface-muted: #f9fafb;
+  --moshi-border: #f3f4f6;
+  --moshi-foreground: #1f2937;
+}
+html[data-accent="blue"] {
+  --moshi-accent-start: #60a5fa;
+  --moshi-accent-mid: #3b82f6;
+  --moshi-accent-end: #22d3ee;
+}
+html[data-accent="orange"] {
+  --moshi-accent-start: #fb923c;
+  --moshi-accent-mid: #f97316;
+  --moshi-accent-end: #facc15;
+}
+html[data-accent="green"] {
+  --moshi-accent-start: #34d399;
+  --moshi-accent-mid: #10b981;
+  --moshi-accent-end: #84cc16;
+}
+html[data-theme="dark"] {
+  --moshi-bg: #111827;
+  --moshi-text: #f3f4f6;
+  --moshi-surface: #1f2937;
+  --moshi-surface-muted: #111827;
+  --moshi-border: #374151;
+  --moshi-foreground: #f9fafb;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] {
+    --moshi-bg: #111827;
+    --moshi-text: #f3f4f6;
+    --moshi-surface: #1f2937;
+    --moshi-surface-muted: #111827;
+    --moshi-border: #374151;
+    --moshi-foreground: #f9fafb;
+  }
+}
+html[data-text-size="small"] { font-size: 14px; }
+html[data-text-size="normal"] { font-size: 16px; }
+html[data-text-size="large"] { font-size: 18px; }
+.moshi-gradient {
+  background: linear-gradient(110deg, var(--moshi-accent-start), var(--moshi-accent-mid) 55%, var(--moshi-accent-end));
+}
+.text-moshi-purple { color: var(--moshi-accent-mid) !important; }
+.bg-moshi-purple { background-color: var(--moshi-accent-mid) !important; }
+.border-moshi-purple { border-color: var(--moshi-accent-mid) !important; }
+html[data-theme="dark"] body,
+html[data-theme="dark"] .bg-moshi-bg { background-color: var(--moshi-bg) !important; color: var(--moshi-text); }
+html[data-theme="dark"] .bg-white { background-color: var(--moshi-surface) !important; }
+html[data-theme="dark"] .bg-gray-50,
+html[data-theme="dark"] .bg-gray-100 { background-color: var(--moshi-surface-muted) !important; }
+html[data-theme="dark"] .text-gray-900,
+html[data-theme="dark"] .text-gray-800,
+html[data-theme="dark"] .text-gray-700 { color: var(--moshi-foreground) !important; }
+html[data-theme="dark"] .text-gray-600,
+html[data-theme="dark"] .text-gray-500,
+html[data-theme="dark"] .text-gray-400 { color: #cbd5e1 !important; }
+html[data-theme="dark"] .border-gray-100,
+html[data-theme="dark"] .border-gray-200,
+html[data-theme="dark"] .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--moshi-border) !important; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background-color: var(--moshi-surface-muted); color: var(--moshi-foreground); border-color: var(--moshi-border); }
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+@media (max-width: 430px) {
+  .moshi-settings-scroll {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom)) !important;
+  }
+}
