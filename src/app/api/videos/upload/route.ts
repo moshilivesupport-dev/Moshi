@@ -9,6 +9,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
+const DIRECT_UPLOAD_MAX_SIZE = 50 * 1024 * 1024;
 const PART_SIZE = 8 * 1024 * 1024;
 const MAX_PARTS = 100;
 const MAX_DURATION = 45;
@@ -133,12 +134,13 @@ type UploadSession = {
   id: string;
   user_id: string;
   object_key: string;
-  upload_id: string;
+  upload_id: string | null;
   file_size: number;
   mime_type: string;
   expected_parts: number;
   status: string;
   expires_at: string;
+  metadata?: Record<string, unknown>;
 };
 
 type R2Multipart = {
@@ -151,6 +153,7 @@ type R2Multipart = {
 };
 
 type R2Bucket = {
+  put(key: string, value: ReadableStream<Uint8Array> | ArrayBuffer | Uint8Array, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<{ key: string; size: number; etag: string; httpEtag?: string }>;
   createMultipartUpload(
     key: string,
     options?: {
@@ -273,7 +276,7 @@ async function getSession(
   const { data, error } = await admin
     .from("video_upload_sessions")
     .select(
-      "id,user_id,object_key,upload_id,file_size,mime_type,expected_parts,status,expires_at"
+      "id,user_id,object_key,upload_id,file_size,mime_type,expected_parts,status,expires_at,metadata"
     )
     .eq("id", sessionId)
     .eq("user_id", userId)
@@ -380,7 +383,8 @@ async function saveVideo(
   allowComments: boolean,
   allowShare: boolean,
   allowDownload: boolean,
-  soundId: string | null
+  soundId: string | null,
+  thumbnailKey: string | null
 ): Promise<string> {
   const { admin } = getServices();
 
@@ -389,6 +393,7 @@ async function saveVideo(
     .insert({
       user_id: userId,
       url: session.object_key,
+      thumbnail_url: thumbnailKey,
       storage_provider: "r2",
       storage_key: session.object_key,
       caption,
@@ -420,6 +425,7 @@ async function saveVideo(
 
   try {
     await bucket.delete(session.object_key);
+    if (thumbnailKey) await bucket.delete(thumbnailKey);
   } catch (cleanupError) {
     console.error(
       "Suppression du fichier R2 après échec de la base impossible :",
@@ -439,6 +445,10 @@ async function abortMultipart(
   bucket: R2Bucket,
   session: UploadSession
 ) {
+  if (!session.upload_id) {
+    await bucket.delete(session.object_key);
+    return;
+  }
   try {
     await bucket
       .resumeMultipartUpload(
@@ -504,8 +514,9 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const credentials = await getR2Credentials();
-      const expectedParts = Math.ceil(fileSize / PART_SIZE);
+      const useDirectUpload = fileSize <= DIRECT_UPLOAD_MAX_SIZE;
+      if (!useDirectUpload) await getR2Credentials();
+      const expectedParts = useDirectUpload ? 1 : Math.ceil(fileSize / PART_SIZE);
 
       if (expectedParts < 1 || expectedParts > MAX_PARTS) {
         return jsonError("Nombre de parties invalide.");
@@ -523,14 +534,9 @@ export async function POST(request: NextRequest) {
 
       const bucket = await getBucket();
 
-      const multipart = await bucket.createMultipartUpload(
-        objectKey,
-        {
-          httpMetadata: {
-            contentType: mimeType,
-          },
-        }
-      );
+      const multipart = useDirectUpload ? null : await bucket.createMultipartUpload(objectKey, {
+        httpMetadata: { contentType: mimeType },
+      });
 
       const expiresAt = new Date(
         Date.now() + 2 * 60 * 60 * 1000
@@ -542,13 +548,15 @@ export async function POST(request: NextRequest) {
           user_id: user.id,
           object_path: objectKey,
           object_key: objectKey,
-          upload_id: multipart.uploadId,
+          upload_id: multipart?.uploadId ?? null,
           file_size: fileSize,
           mime_type: mimeType,
           expected_parts: expectedParts,
           metadata: {
             object_key: objectKey,
-            upload_id: multipart.uploadId,
+            upload_id: multipart?.uploadId ?? null,
+            upload_mode: useDirectUpload ? "direct" : "multipart",
+            uploaded_parts: [],
             file_name: fileName,
             file_size: fileSize,
             mime_type: mimeType,
@@ -563,12 +571,7 @@ export async function POST(request: NextRequest) {
 
       if (insertError || !session) {
         try {
-          await bucket
-            .resumeMultipartUpload(
-              objectKey,
-              multipart.uploadId
-            )
-            .abort();
+          if (multipart) await bucket.resumeMultipartUpload(objectKey, multipart.uploadId).abort();
         } catch (cleanupError) {
           console.error("Nettoyage multipart impossible :", cleanupError);
         }
@@ -599,6 +602,7 @@ export async function POST(request: NextRequest) {
         sessionId: session.id,
         partSize: PART_SIZE,
         expectedParts: session.expected_parts,
+        uploadMode: useDirectUpload ? "direct" : "multipart",
       });
     }
 
@@ -610,7 +614,7 @@ export async function POST(request: NextRequest) {
         return jsonError("Paramètres de partie invalides.");
       }
       const session = await getSession(sessionId, user.id);
-      if (!session || !isValidSession(session) || partNumber > session.expected_parts) {
+      if (!session || !isValidSession(session) || !session.upload_id || partNumber > session.expected_parts) {
         return jsonError("Session expirée ou introuvable.", 404);
       }
       const credentials = await getR2Credentials();
@@ -699,10 +703,8 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        const parts = normalizeParts(
-          body.parts,
-          session.expected_parts
-        );
+        if (!session.upload_id) return jsonError("Le fichier n'a pas été reçu intégralement.", 409);
+        const parts = normalizeParts(body.parts, session.expected_parts);
 
         if (!parts) {
           return jsonError(
@@ -766,6 +768,19 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      let thumbnailKey: string | null = null;
+      if (typeof body.thumbnailDataUrl === "string" && body.thumbnailDataUrl.length > 0) {
+        const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(body.thumbnailDataUrl);
+        if (!match || match[1].length > 1_400_000) return jsonError("La miniature vidéo est invalide.", 400);
+        const binary = atob(match[1]);
+        const thumbnailBytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        if (thumbnailBytes.byteLength > 1024 * 1024) return jsonError("La miniature vidéo est trop volumineuse.", 400);
+        thumbnailKey = `thumbnails/${user.id}/${session.id}.jpg`;
+        await bucket.put(thumbnailKey, thumbnailBytes, {
+          httpMetadata: { contentType: "image/jpeg", cacheControl: "public, max-age=31536000, immutable" },
+        });
+      }
+
       let videoId: string;
       try {
         videoId = await saveVideo(
@@ -778,7 +793,8 @@ export async function POST(request: NextRequest) {
           allowComments,
           allowShare,
           allowDownload,
-          soundId
+          soundId,
+          thumbnailKey
         );
       } catch (saveError) {
         await markSession(session.id, user.id, "aborted");
@@ -803,42 +819,13 @@ export async function POST(request: NextRequest) {
     console.error("Erreur API upload vidéo :", {
       errorId,
       provider: "Cloudflare R2 / Supabase",
+      httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
+      code: (error as { code?: string })?.code ?? null,
       message: error instanceof Error ? error.message : "Erreur inconnue",
       stack: error instanceof Error ? error.stack : undefined,
     });
 
-    const message =
-      error instanceof Error ? error.message : "";
-
-    if (message.includes("Configuration Supabase")) {
-      return jsonError(
-        "Configuration serveur Supabase manquante.",
-        500,
-        errorId
-      );
-    }
-
-    if (message.includes("bucket R2")) {
-      return jsonError(
-        "Le stockage vidéo R2 est indisponible.",
-        503,
-        errorId
-      );
-    }
-
-    if (message.includes("Identifiants R2 absents")) {
-      return jsonError(
-        "Configuration R2 incomplète : identifiants d'envoi manquants. Contacte l'administrateur.",
-        503,
-        errorId
-      );
-    }
-
-    return jsonError(
-      message || "Service d'upload temporairement indisponible.",
-      500,
-      errorId
-    );
+    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
   }
 }
 
@@ -887,18 +874,29 @@ export async function PUT(request: NextRequest) {
         : session.file_size -
           PART_SIZE * (session.expected_parts - 1);
 
-    const data = await request.arrayBuffer();
+    const bucket = await getBucket();
 
-    if (
-      data.byteLength !== expectedSize ||
-      data.byteLength > PART_SIZE
-    ) {
-      return jsonError(
-        "Données de partie incomplètes ou invalides."
-      );
+    if (!session.upload_id) {
+      if (partNumber !== 1 || session.file_size > DIRECT_UPLOAD_MAX_SIZE || !request.body) {
+        return jsonError("Paramètres de transfert direct invalides.");
+      }
+      const contentLength = Number(request.headers.get("content-length") || 0);
+      if (contentLength && contentLength !== session.file_size) return jsonError("Taille de fichier incorrecte.");
+      const uploaded = await bucket.put(session.object_key, request.body, {
+        httpMetadata: { contentType: session.mime_type },
+      });
+      const stored = await bucket.head(session.object_key);
+      if (!stored || stored.size !== session.file_size) {
+        await bucket.delete(session.object_key);
+        throw new Error(`R2_DIRECT_SIZE_MISMATCH expected=${session.file_size} actual=${stored?.size ?? 0}`);
+      }
+      return NextResponse.json({ partNumber: 1, etag: uploaded.etag || uploaded.httpEtag || "direct" });
     }
 
-    const bucket = await getBucket();
+    const data = await request.arrayBuffer();
+    if (data.byteLength !== expectedSize || data.byteLength > PART_SIZE) {
+      return jsonError("Données de partie incomplètes ou invalides.");
+    }
 
     const multipart = bucket.resumeMultipartUpload(
       session.object_key,
@@ -915,15 +913,15 @@ export async function PUT(request: NextRequest) {
       etag: uploadedPart.etag,
     });
   } catch (error) {
-    console.error(
-      "Erreur partie R2 :",
-      error instanceof Error ? error.message : "Erreur inconnue"
-    );
-
-    return jsonError(
-      "Échec de l'envoi de cette partie.",
-      502
-    );
+    const errorId = crypto.randomUUID().slice(0, 8);
+    console.error("Erreur partie R2 :", {
+      errorId,
+      httpStatus: (error as { status?: number; statusCode?: number })?.status ?? (error as { statusCode?: number })?.statusCode ?? null,
+      code: (error as { code?: string })?.code ?? null,
+      message: error instanceof Error ? error.message : "Erreur inconnue",
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
   }
 }
 
@@ -965,14 +963,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error(
-      "Erreur annulation upload :",
-      error instanceof Error ? error.message : "Erreur inconnue"
-    );
-
-    return jsonError(
-      "Impossible d'annuler l'upload.",
-      500
-    );
+    const errorId = crypto.randomUUID().slice(0, 8);
+    console.error("Erreur annulation upload :", { errorId, message: error instanceof Error ? error.message : "Erreur inconnue", stack: error instanceof Error ? error.stack : undefined });
+    return jsonError("L'envoi est momentanément indisponible, réessaie plus tard", 503, errorId);
   }
 }
