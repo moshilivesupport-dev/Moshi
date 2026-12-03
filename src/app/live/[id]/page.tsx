@@ -1305,6 +1305,20 @@ export default function LiveRoomPage() {
         </div>
       )}
 
+      {isSellerLive ? (
+        <div className="pointer-events-auto absolute bottom-0 left-0 right-0 z-50 border-t border-white/10 bg-black/75 px-2 pt-2 pb-[max(env(safe-area-inset-bottom),10px)] backdrop-blur-xl">
+          <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
+            <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Envoyer un cadeau" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-lg"><Gift size={21} /></button>
+            {(isHost || isModerator) && <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><MoreHorizontal size={22} /></button>}
+            {isHost && <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-match"))} aria-label="Ouvrir Match Live" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><BoxingGloves /></button>}
+            <button type="button" onClick={handleShare} aria-label="Partager le live" title="Partager" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><Share2 size={20} /></button>
+            <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3">
+              <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire..." aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
+              <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={16} /></button>
+            </div>
+          </div>
+        </div>
+      ) : (
       {/* Barre de commentaire basse, séparée des actions rapides comme sur TikTok. */}
       <div
         className={cn(
@@ -1393,54 +1407,16 @@ export default function LiveRoomPage() {
         </button>
       </aside>
 
-      {isHost && (
-        isSellerLive ? (
-          <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-zinc-950/75 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
-            <div className="mx-auto flex max-w-md items-center justify-around gap-3">
-              <button type="button" onClick={() => void openLiveProducts()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Package size={19} /></span>
-                <span className="text-[10px] font-semibold">Produits</span>
-              </button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Users size={19} /></span>
-                <span className="text-[10px] font-semibold">Invités</span>
-              </button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-match"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Ouvrir Match Live">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><BoxingGloves /></span>
-                <span className="text-[10px] font-semibold">Match</span>
-              </button>
-              <button type="button" onClick={() => setIsMoreOpen(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Plus d'options">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><MoreHorizontal size={20} /></span>
-                <span className="text-[10px] font-semibold">Plus</span>
-              </button>
-            </div>
-          </nav>
-        ) : (
-          <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-black/65 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
-            <div className="mx-auto flex max-w-sm items-center justify-around gap-4">
-              <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleMicrophone()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40">
-                <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.microphoneEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>
-                  {mediaControls?.microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
-                </span>
-                <span className="text-[10px] font-semibold">{mediaControls?.microphoneEnabled ? "Micro" : "Muet"}</span>
-              </button>
-              <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleCamera()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40">
-                <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.cameraEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>
-                  {mediaControls?.cameraEnabled ? <Camera size={20} /> : <CameraOff size={20} />}
-                </span>
-                <span className="text-[10px] font-semibold">Caméra</span>
-              </button>
-              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><Users size={20} /></span>
-                <span className="text-[10px] font-semibold">Invités</span>
-              </button>
-              <button type="button" onClick={() => setIsMoreOpen(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Plus d'options">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><MoreHorizontal size={20} /></span>
-                <span className="text-[10px] font-semibold">Plus</span>
-              </button>
-            </div>
-          </nav>
-        )
+
+      )}
+      {isHost && !isSellerLive && (
+        <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-black/65 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
+          <div className="mx-auto flex max-w-sm items-center justify-around gap-4">
+            <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleMicrophone()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40"><span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.microphoneEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>{mediaControls?.microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}</span><span className="text-[10px] font-semibold">{mediaControls?.microphoneEnabled ? "Micro" : "Muet"}</span></button>
+            <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleCamera()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40"><span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.cameraEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>{mediaControls?.cameraEnabled ? <Camera size={20} /> : <CameraOff size={20} />}</span><span className="text-[10px] font-semibold">Caméra</span></button>
+            <button type="button" onClick={() => setIsMoreOpen(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Plus d’options"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><MoreHorizontal size={20} /></span><span className="text-[10px] font-semibold">Plus</span></button>
+          </div>
+        </nav>
       )}
 
       {(isHost || isModerator) && isMoreOpen && (
@@ -1506,6 +1482,7 @@ export default function LiveRoomPage() {
                     <ShoppingBag size={13} /> Espace vendeur
                   </div>
                   <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => { setIsMoreOpen(false); void openLiveProducts(); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Package size={22} /><span className="text-[11px]">Produits du live</span></button>
                     <button type="button" onClick={() => router.push("/seller")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                       <Store size={22} /><span className="text-[11px]">Ma boutique</span>
                     </button>
