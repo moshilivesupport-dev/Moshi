@@ -35,6 +35,7 @@ export default function MessagesPage() {
   const router = useRouter();
 
   const [search, setSearch] = useState("");
+  const [activeFilter, setActiveFilter] = useState<"Tous" | "Non lus">("Tous");
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -390,18 +391,18 @@ export default function MessagesPage() {
       conv.otherUser.username ||
       "";
 
-    return name.toLowerCase().includes(search.toLowerCase());
+    return name.toLowerCase().includes(search.toLowerCase()) && (activeFilter === "Tous" || conv.unread > 0);
   });
 
   return (
-    <main className="min-h-[100dvh] bg-moshi-bg pb-24">
-      <header className="sticky top-0 z-20 bg-white shadow-sm">
+    <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
+      <header className="sticky top-0 z-20 border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur-xl">
         <div className="px-4 py-4 flex items-center gap-3">
           <Link href="/" className="p-1" aria-label="Retour">
             <ArrowLeft className="w-6 h-6" />
           </Link>
 
-          <h1 className="text-lg font-bold flex-1">
+          <h1 className="flex-1 text-xl font-extrabold tracking-tight text-gray-900">
             Messagerie
           </h1>
 
@@ -432,7 +433,7 @@ export default function MessagesPage() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher une conversation..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-gray-100 text-sm outline-none"
+              className="w-full rounded-2xl border border-gray-100 bg-gray-50 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-purple-200 focus:bg-white"
             />
           </div>
         </div>
@@ -473,9 +474,9 @@ export default function MessagesPage() {
         </p>
       )}
 
-      <section className="p-4 max-w-md mx-auto space-y-2">
+      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">\n        <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">\n          {(["Tous", "Non lus"] as const).map(tab => <button key={tab} type="button" onClick={() => setActiveFilter(tab)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold ${activeFilter === tab ? "moshi-gradient text-white" : "bg-white text-gray-500"}`}>{tab}</button>)}\n          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Commandes</span>\n          <span className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-300">Demandes</span>\n        </div>
         {loading ? (
-          <p className="text-center py-16 text-sm text-gray-500">
+          <div className="space-y-3 py-2">{[1,2,3,4].map(n => <div key={n} className="h-[76px] animate-pulse rounded-2xl bg-white" />)}</div>\n          <p className="hidden text-center py-16 text-sm text-gray-500">
             Chargement des conversations...
           </p>
         ) : filtered.length === 0 ? (
@@ -507,9 +508,9 @@ export default function MessagesPage() {
               <Link
                 key={conv.id}
                 href={`/messages/${conv.id}`}
-                className="flex items-center gap-3 p-3 bg-white rounded-2xl shadow-sm"
+                className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-3 shadow-sm transition active:scale-[0.99]"
               >
-                <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-100 shrink-0">
+                <div className="h-14 w-14 shrink-0 rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[2px]"><div className="h-full w-full overflow-hidden rounded-full border-2 border-white bg-gray-100">
                   {conv.otherUser.avatar_url ? (
                     <Image
                       src={conv.otherUser.avatar_url}
@@ -528,18 +529,18 @@ export default function MessagesPage() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2">
-                    <p className="font-bold truncate">
+                    <p className="truncate text-sm font-extrabold text-gray-900">
                       {name}
                     </p>
 
                     {conv.unread > 0 && (
-                      <span className="rounded-full bg-[#FF4B72] text-white text-xs px-2 py-0.5">
+                      <span className="rounded-full moshi-gradient px-2 py-0.5 text-xs font-bold text-white">
                         {conv.unread}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-sm text-gray-500 truncate">
+                  <p className={`truncate text-sm ${conv.unread > 0 ? "font-bold text-gray-800" : "text-gray-500"}`}>
                     {conv.lastMessage}
                   </p>
 
