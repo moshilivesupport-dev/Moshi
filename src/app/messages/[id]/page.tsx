@@ -323,7 +323,7 @@ export default function ConversationPage() {
         return;
       }
 
-      const optimisticId = `pending-${crypto.randomUUID()}`;
+      const optimisticId = crypto.randomUUID();
       const optimisticMessage: Message = {
         id: optimisticId,
         conversation_id: conversationId,
@@ -340,6 +340,7 @@ export default function ConversationPage() {
       const { data: insertedMessage, error: insertError } = await supabase
         .from("messages")
         .insert({
+          id: optimisticId,
           conversation_id: conversationId,
           sender_id: userId,
           receiver_id: otherUser.id,
@@ -390,6 +391,65 @@ export default function ConversationPage() {
           ? err.message
           : "Impossible d'envoyer le message."
       );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function retryFailedMessage(message: Message) {
+    const text = (message.content ?? "").trim();
+    if (!text || !userId || !otherUser || sending || accessState !== "available") return;
+
+    setSending(true);
+    setError("");
+    setMessages((current) =>
+      current.map((item) =>
+        item.id === message.id ? { ...item, delivery: "sending" } : item
+      )
+    );
+
+    try {
+      const { data: existing, error: lookupError } = await supabase
+        .from("messages")
+        .select("id,conversation_id,sender_id,receiver_id,content,read,created_at")
+        .eq("id", message.id)
+        .maybeSingle();
+      if (lookupError) throw lookupError;
+
+      let saved = existing;
+      if (!saved) {
+        const { data, error: insertError } = await supabase
+          .from("messages")
+          .insert({
+            id: message.id,
+            conversation_id: conversationId,
+            sender_id: userId,
+            receiver_id: otherUser.id,
+            content: text,
+            read: false,
+          })
+          .select("id,conversation_id,sender_id,receiver_id,content,read,created_at")
+          .single();
+        if (insertError || !data) {
+          throw insertError ?? new Error("Le message n'a pas été enregistré.");
+        }
+        saved = data;
+      }
+
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === message.id ? { ...saved, delivery: "sent" } : item
+        )
+      );
+      await loadMessages(userId);
+    } catch (err) {
+      console.error("Nouvelle tentative d'envoi impossible :", err);
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === message.id ? { ...item, delivery: "failed" } : item
+        )
+      );
+      setError("Impossible d'envoyer le message. Vérifie ta connexion et réessaie.");
     } finally {
       setSending(false);
     }
@@ -544,10 +604,7 @@ export default function ConversationPage() {
                       {mine && message.delivery === "failed" && (
                         <button
                           type="button"
-                          onClick={() => {
-                            setContent(message.content ?? "");
-                            inputRef.current?.focus();
-                          }}
+                          onClick={() => void retryFailedMessage(message)}
                           className="mt-1 text-[10px] font-bold text-red-500 underline"
                         >
                           Réessayer l’envoi
