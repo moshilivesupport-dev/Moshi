@@ -54,7 +54,7 @@ async function readResponse(response: Response): Promise<ApiResponse> {
 
   if (!response.ok) {
     if (response.status === 401) {
-      throw new Error("Session expirée, reconnecte-toi.");
+      throw new Error("Ta session a expiré, reconnecte-toi.");
     }
     if (response.status >= 500) {
       console.error("Échec serveur de l'envoi vidéo :", { status: response.status, errorId: data?.errorId });
@@ -149,44 +149,64 @@ async function uploadDirect(
   url: string,
   file: File,
   onProgress: (loaded: number, total: number) => void,
+  getAuthHeaders: () => Promise<Record<string, string>>,
+  refreshAuthHeaders: () => Promise<Record<string, string>>,
   signal?: AbortSignal
 ): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-    const abort = () => xhr.abort();
-    if (signal?.aborted) {
-      reject(new DOMException("Envoi annulé.", "AbortError"));
-      return;
-    }
-    signal?.addEventListener("abort", abort, { once: true });
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded, event.total);
-    };
-    xhr.onload = () => {
-      signal?.removeEventListener("abort", abort);
-      let data: ApiResponse = {};
-      try { data = JSON.parse(xhr.responseText) as ApiResponse; } catch { /* réponse non JSON */ }
-      if (xhr.status < 200 || xhr.status >= 300) {
-        console.error("Échec du transfert direct R2 :", { status: xhr.status, errorId: data.errorId, response: xhr.responseText });
-        reject(new Error(xhr.status >= 500 ? "L'envoi est momentanément indisponible, réessaie plus tard" : (data.error || "Échec de l'envoi vidéo.")));
+  const send = async (authHeaders: Record<string, string>): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", url);
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      xhr.setRequestHeader("Authorization", authHeaders.Authorization);
+      const abort = () => xhr.abort();
+      if (signal?.aborted) {
+        reject(new DOMException("Envoi annulé.", "AbortError"));
         return;
       }
-      resolve();
-    };
-    xhr.onerror = () => {
-      signal?.removeEventListener("abort", abort);
-      reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
-    };
-    xhr.onabort = () => {
-      signal?.removeEventListener("abort", abort);
-      reject(new DOMException("Envoi annulé.", "AbortError"));
-    };
-    xhr.send(file);
-  });
-}
+      signal?.addEventListener("abort", abort, { once: true });
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress(event.loaded, event.total);
+      };
+      xhr.onload = () => {
+        signal?.removeEventListener("abort", abort);
+        let data: ApiResponse = {};
+        try { data = JSON.parse(xhr.responseText) as ApiResponse; } catch { /* réponse non JSON */ }
+        if (xhr.status === 401) {
+          const authError = new Error("AUTH_RETRY_REQUIRED") as Error & { status?: number };
+          authError.status = 401;
+          reject(authError);
+          return;
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          console.error("Échec du transfert direct R2 :", {
+            status: xhr.status, errorId: data.errorId, response: xhr.responseText,
+          });
+          reject(new Error(xhr.status >= 500
+            ? "L'envoi est momentanément indisponible, réessaie plus tard"
+            : (data.error || "Échec de l'envoi vidéo.")));
+          return;
+        }
+        resolve();
+      };
+      xhr.onerror = () => {
+        signal?.removeEventListener("abort", abort);
+        reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
+      };
+      xhr.onabort = () => {
+        signal?.removeEventListener("abort", abort);
+        reject(new DOMException("Envoi annulé.", "AbortError"));
+      };
+      xhr.send(file);
+    });
 
+  try {
+    await send(await getAuthHeaders());
+  } catch (error) {
+    if ((error as { status?: number })?.status !== 401) throw error;
+    await send(await refreshAuthHeaders());
+  }
+}
 async function createThumbnailDataUrl(file: File): Promise<string | null> {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
@@ -309,6 +329,31 @@ export async function uploadVideoToR2({
     };
   };
 
+  const refreshAuthHeaders = async (): Promise<Record<string, string>> => {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error || !data.session?.access_token) {
+      console.error("Renouvellement de session après 401 impossible :", {
+        message: error?.message, status: error?.status, code: error?.code,
+      });
+      throw new Error("Ta session a expiré, reconnecte-toi.");
+    }
+    return { Authorization: `Bearer ${data.session.access_token}` };
+  };
+
+  // Chaque appel API prend le jeton courant. Un 401 déclenche exactement
+  // un renouvellement forcé et une seule nouvelle tentative de la requête.
+  const authenticatedFetch = async (input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
+    const headers = new Headers(init.headers || {});
+    const current = await getAuthHeaders();
+    headers.set("Authorization", current.Authorization);
+    let response = await fetch(input, { ...init, headers });
+    if (response.status !== 401) return response;
+    const refreshed = await refreshAuthHeaders();
+    const retryHeaders = new Headers(init.headers || {});
+    retryHeaders.set("Authorization", refreshed.Authorization);
+    return fetch(input, { ...init, headers: retryHeaders });
+  };
+
   let sessionId: string | null = null;
   let finalizationStarted = false;
   const resumeKey = `moshi-video-upload:${session.user.id}:${file.name}:${file.size}:${file.lastModified}`;
@@ -322,7 +367,7 @@ export async function uploadVideoToR2({
     try {
       const savedSessionId = localStorage.getItem(resumeKey);
       if (savedSessionId) {
-        const resumeResponse = await fetch(API_URL, {
+        const resumeResponse = await authenticatedFetch(API_URL, {
           method: "POST",
           headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
           signal,
@@ -340,13 +385,14 @@ export async function uploadVideoToR2({
         }
       }
     } catch (resumeError) {
+      if (resumeError instanceof Error && resumeError.message.includes("session a expiré")) throw resumeError;
       console.warn("La session précédente ne peut pas être reprise; une nouvelle sera créée.", resumeError);
       localStorage.removeItem(resumeKey);
     }
 
     let created: ApiResponse;
     if (!resumed) {
-      const createResponse = await fetch(API_URL, {
+      const createResponse = await authenticatedFetch(API_URL, {
         method: "POST",
         headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
         signal,
@@ -387,6 +433,8 @@ export async function uploadVideoToR2({
           `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=1`,
           file,
           (loaded, total) => onProgress?.(Math.min(90, Math.round((loaded / total) * 90))),
+          getAuthHeaders,
+          refreshAuthHeaders,
           signal
         );
       }
@@ -413,7 +461,7 @@ export async function uploadVideoToR2({
 
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          const signResponse = await fetch(API_URL, {
+          const signResponse = await authenticatedFetch(API_URL, {
             method: "POST",
             headers: {
               ...(await getAuthHeaders()),
@@ -435,7 +483,7 @@ export async function uploadVideoToR2({
             (loaded) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90))),
             signal,
             async (details) => {
-              const reportResponse = await fetch(API_URL, {
+              const reportResponse = await authenticatedFetch(API_URL, {
                 method: "POST",
                 headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "reportPartError", sessionId, partNumber, ...details }),
@@ -444,7 +492,7 @@ export async function uploadVideoToR2({
               return report?.errorId;
             }
           );
-          const recordedResponse = await fetch(API_URL, {
+          const recordedResponse = await authenticatedFetch(API_URL, {
             method: "POST",
             headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
             body: JSON.stringify({ action: "recordPart", sessionId, partNumber, etag: partResult.etag }),
@@ -478,7 +526,7 @@ export async function uploadVideoToR2({
     onStatus?.("processing");
     finalizationStarted = true;
 
-    const completeResponse = await fetch(API_URL, {
+    const completeResponse = await authenticatedFetch(API_URL, {
       method: "POST",
       headers: {
         ...(await getAuthHeaders()),
@@ -514,7 +562,7 @@ export async function uploadVideoToR2({
     // Seule une annulation explicite supprime la session et le multipart.
     if (sessionId && error instanceof DOMException && error.name === "AbortError" && !finalizationStarted) {
       try {
-        const cleanupResponse = await fetch(`${API_URL}?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE", headers: await getAuthHeaders() });
+        const cleanupResponse = await authenticatedFetch(`${API_URL}?sessionId=${encodeURIComponent(sessionId)}`, { method: "DELETE", headers: await getAuthHeaders() });
         if (!cleanupResponse.ok) console.error("Échec de nettoyage de session après annulation :", cleanupResponse.status);
         localStorage.removeItem(resumeKey);
       } catch (cleanupError) {
