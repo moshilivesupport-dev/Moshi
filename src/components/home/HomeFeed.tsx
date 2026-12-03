@@ -21,6 +21,7 @@ import {
   Check,
   Volume2,
   VolumeX,
+  BadgeCheck,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -53,6 +54,7 @@ interface FeedItem {
     avatar_url: string | null;
     full_name: string | null;
     country?: string | null;
+    is_verified?: boolean;
   } | null;
 }
 
@@ -612,7 +614,7 @@ export default function HomeFeed({
       if (uniqueIds.length > 0) {
         const { data: profiles, error } = await supabase
           .from("profiles")
-          .select("id, username, avatar_url, full_name, country")
+          .select("id, username, avatar_url, full_name, country, is_verified")
           .in("id", uniqueIds);
 
         if (error) throw error;
@@ -1379,7 +1381,7 @@ export default function HomeFeed({
                 className="text-base font-bold text-white drop-shadow-md hover:underline"
               >
                 @{authorName}{" "}
-                {author?.country && getFlag(author.country)}
+                {author?.is_verified && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} {author?.country && getFlag(author.country)}
               </Link>
 
               {item.caption && (
