@@ -36,6 +36,7 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
+  promotion_id?: string;
   sponsored?: boolean;
   promotion_id?: string;
   subtitle_segments?: {start:number;end:number;text:string}[];
@@ -326,6 +327,7 @@ export default function HomeFeed({
 
   const [activeCommentsVideoId, setActiveCommentsVideoId] =
     useState<string | null>(null);
+  const [activeShareVideoId, setActiveShareVideoId] = useState<string | null>(null);
 
   const loadRequestRef = useRef(0);
   const viewsInFlightRef = useRef<Set<string>>(new Set());
@@ -547,8 +549,9 @@ export default function HomeFeed({
       const lives: FeedItem[] = (livesData || []).map((live) => ({
         id: live.id,
         type: "live",
-        url: "",
+        url: live.playback_url || "",
         caption: live.title,
+        viewer_count: Number(live.viewer_count || 0),
         like_count: 0,
         comment_count: 0,
         allow_download: false,
@@ -1118,7 +1121,8 @@ export default function HomeFeed({
                   par @{authorName}
                 </p>
 
-                <span className="mt-6 rounded-full bg-white px-8 py-3 font-bold text-black shadow-lg">
+                <span className="mb-3 text-xs font-semibold text-white/80">{formatNumber(item.viewer_count || 0)} spectateurs</span>
+                <span className="mt-2 rounded-full bg-white px-8 py-3 font-bold text-black shadow-lg">
                   Rejoindre le live
                 </span>
               </Link>
@@ -1199,6 +1203,19 @@ export default function HomeFeed({
                 <span className="text-[11px] font-semibold text-white">
                   {formatNumber(item.comment_count)}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveShareVideoId(item.id)}
+                onPointerDown={(event) => event.stopPropagation()}
+                className="flex flex-col items-center gap-1"
+                aria-label="Partager cette vidéo"
+              >
+                <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
+                  <Share2 size={20} className="text-white" />
+                </div>
+                <span className="text-[11px] font-semibold text-white">{formatNumber(item.share_count || 0)}</span>
               </button>
 
               <VideoActionsMenu
