@@ -36,7 +36,8 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
-  sponsored?: boolean;\n  viewer_count?: number;
+  sponsored?: boolean;
+  viewer_count?: number;
   allow_download: boolean;
   user_id: string;
   profiles: {
