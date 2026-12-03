@@ -16,12 +16,14 @@ import {
   Radio,
   Bookmark,
   Pause,
+  Share2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { getFlag } from "@/lib/utils";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import VideoActionsMenu from "@/components/video/VideoActionsMenu";
+import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 let moshiAudioUnlocked = false;
@@ -33,6 +35,7 @@ interface FeedItem {
   caption: string | null;
   like_count: number;
   comment_count: number;
+  share_count?: number;
   allow_download: boolean;
   user_id: string;
   profiles: {
@@ -44,7 +47,7 @@ interface FeedItem {
 }
 
 interface HomeFeedProps {
-  mode?: "forYou" | "following";
+  mode?: "forYou" | "following" | "community" | "live";
 }
 
 function formatNumber(num: number): string {
@@ -139,7 +142,7 @@ function FeedVideo({
     viewTimerRef.current = setTimeout(() => {
       onQualifiedView(item.id);
       viewTimerRef.current = null;
-    }, 1500);
+    }, 2000);
 
     return () => {
       if (viewTimerRef.current) {
@@ -426,10 +429,10 @@ export default function HomeFeed({
         }
       }
 
-      let videosQuery = supabase
+      let communityCountry: string | null = null;\n      let communityCity: string | null = null;\n      if (mode === "community" && currentUser) {\n        const { data: me, error: meError } = await supabase.from("profiles").select("country,city").eq("id", currentUser.id).maybeSingle();\n        if (meError) throw meError;\n        communityCountry = me?.country || null;\n        communityCity = me?.city || null;\n      }\n\n      let videosQuery = supabase
         .from("videos")
         .select(
-          "id, url, caption, like_count, comment_count, user_id, created_at, allow_download"
+          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download"
         )
         .eq("status", "published")
         .eq("is_public", true)
@@ -442,7 +445,7 @@ export default function HomeFeed({
 
       const { data: videosData, error: videosError } = await videosQuery;
 
-      if (videosError) throw videosError;
+      if (videosError) throw videosError;\n\n      let communityVideos = videosData || [];\n      if (mode === "community") {\n        if (!communityCountry) communityVideos = [];\n        else {\n          const { data: communityProfiles, error: cpError } = await supabase.from("profiles").select("id,country,city").eq("country", communityCountry);\n          if (cpError) throw cpError;\n          const cityIds = (communityProfiles || []).filter(p => communityCity && p.city === communityCity).map(p => p.id);\n          const countryIds = (communityProfiles || []).map(p => p.id);\n          const prioritized = [...new Set([...cityIds, ...countryIds])];\n          communityVideos = communityVideos.filter(v => prioritized.includes(v.user_id));\n        }\n      }
 
       let livesQuery = supabase
         .from("lives")
@@ -478,13 +481,13 @@ export default function HomeFeed({
         });
       }
 
-      const videos: FeedItem[] = (videosData || []).map((video) => ({
+      const videos: FeedItem[] = (communityVideos || []).map((video) => ({
         id: video.id,
         type: "video",
         url: `/api/videos/${encodeURIComponent(video.id)}`,
         caption: video.caption,
         like_count: video.like_count || 0,
-        comment_count: video.comment_count || 0,
+        comment_count: video.comment_count || 0,\n        share_count: Number(video.share_count || 0),
         allow_download: video.allow_download === true,
         user_id: video.user_id,
         profiles: profilesMap[video.user_id] || null,
@@ -519,7 +522,7 @@ export default function HomeFeed({
 
       // Répartir les lives dans le fil sans les placer en première position
       // et éviter deux lives consécutifs lorsque des vidéos sont disponibles.
-      const mixedFeed = [...feedVideos];
+      const mixedFeed = mode === "live" ? [] : [...feedVideos];
       const shuffledLives = [...lives].sort(() => Math.random() - 0.5);
       for (const live of shuffledLives) {
         const availableSlots = Array.from(
@@ -535,7 +538,7 @@ export default function HomeFeed({
           : mixedFeed.length;
         mixedFeed.splice(slot, 0, live);
       }
-      setItems(mixedFeed);
+      setItems(mode === "live" ? lives : mixedFeed);
 
       if (currentUser) {
         const videoIds = videos.map((video) => video.id);
@@ -752,7 +755,7 @@ export default function HomeFeed({
             url: `/api/videos/${encodeURIComponent(video.id)}`,
             caption: video.caption ?? null,
             like_count: Number(video.like_count ?? 0),
-            comment_count: Number(video.comment_count ?? 0),
+            comment_count: Number(video.comment_count ?? 0),\n            share_count: Number(video.share_count ?? 0),
             allow_download: video.allow_download === true,
             user_id: video.user_id,
             profiles: profile ?? null,
@@ -991,7 +994,7 @@ export default function HomeFeed({
 
   if (loading) {
     return (
-      <div className="flex h-[calc(100dvh-88px)] items-center justify-center bg-black">
+      <div className="flex h-[100dvh] items-center justify-center bg-black">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#9D7BEA] border-t-transparent" />
       </div>
     );
@@ -999,7 +1002,7 @@ export default function HomeFeed({
 
   if (items.length === 0) {
     return (
-      <div className="flex h-[calc(100dvh-88px)] flex-col items-center justify-center bg-black px-6 text-center">
+      <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-6 text-center">
         <p className="max-w-sm font-medium leading-relaxed text-neutral-400">
           {emptyMessage}
         </p>
@@ -1203,7 +1206,7 @@ export default function HomeFeed({
         );
       })}
 
-      {activeCommentsVideoId && (
+      {activeShareVideoId && (\n        <SendToSheet\n          videoId={activeShareVideoId}\n          videoUrl={items.find(item => item.id === activeShareVideoId)?.url || ""}\n          allowDownload={items.find(item => item.id === activeShareVideoId)?.allow_download || false}\n          isOwner={items.find(item => item.id === activeShareVideoId)?.user_id === currentUser?.id}\n          onClose={() => setActiveShareVideoId(null)}\n          onShared={() => setItems(previous => previous.map(item => item.id === activeShareVideoId ? {...item, share_count: (item.share_count || 0) + 1} : item))}\n          onHide={() => setItems(previous => previous.filter(item => item.id !== activeShareVideoId))}\n        />\n      )}\n      {activeCommentsVideoId && (
         <CommentsSheet
           videoId={activeCommentsVideoId}
           onClose={() => setActiveCommentsVideoId(null)}
