@@ -367,17 +367,6 @@ export default function LiveInvitePanel({
       {/* Bouton propre aux modérateurs.
           Le bouton de l'hôte existant continue d'utiliser l'événement
           moshi-open-invite. */}
-      {isModerator && !isHost && (
-        <button
-          type="button"
-          onClick={openPanel}
-          className="fixed right-4 top-[38%] z-[80] flex items-center gap-2 rounded-full border border-violet-400/30 bg-[#160D25]/95 px-4 py-3 text-xs font-bold text-white shadow-xl backdrop-blur-xl"
-        >
-          <UserPlus size={17} className="text-violet-300" />
-          Inviter
-        </button>
-      )}
-
       {isOpen && (
         <div
           className="fixed inset-0 z-[160] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4"
