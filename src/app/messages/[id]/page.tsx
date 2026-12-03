@@ -28,6 +28,7 @@ type Message = {
   content: string | null;
   read: boolean;
   created_at: string;
+  delivery?: "sending" | "sent" | "failed";
 };
 
 type Profile = {
@@ -90,15 +91,21 @@ export default function ConversationPage() {
         .map((message) => message.id);
 
       if (unreadIds.length > 0) {
-        const { error: updateError } = await supabase
+        const { data: updatedRows, error: updateError } = await supabase
           .from("messages")
           .update({ read: true })
           .in("id", unreadIds)
-          .eq("receiver_id", currentUserId);
+          .eq("receiver_id", currentUserId)
+          .select("id");
 
-        if (updateError) {
-          console.error("Marquage comme lu :", updateError);
-        }
+        if (updateError) throw updateError;
+
+        const updatedIds = new Set((updatedRows ?? []).map((row) => row.id));
+        setMessages((current) =>
+          current.map((message) =>
+            updatedIds.has(message.id) ? { ...message, read: true } : message
+          )
+        );
       }
     },
     [conversationId, supabase]
@@ -316,7 +323,21 @@ export default function ConversationPage() {
         return;
       }
 
-      const { error: insertError } = await supabase
+      const optimisticId = `pending-${crypto.randomUUID()}`;
+      const optimisticMessage: Message = {
+        id: optimisticId,
+        conversation_id: conversationId,
+        sender_id: userId,
+        receiver_id: otherUser.id,
+        content: text,
+        read: false,
+        created_at: new Date().toISOString(),
+        delivery: "sending",
+      };
+      setMessages((current) => [...current, optimisticMessage]);
+      setContent("");
+
+      const { data: insertedMessage, error: insertError } = await supabase
         .from("messages")
         .insert({
           conversation_id: conversationId,
@@ -324,30 +345,42 @@ export default function ConversationPage() {
           receiver_id: otherUser.id,
           content: text,
           read: false,
-        });
+        })
+        .select("id,conversation_id,sender_id,receiver_id,content,read,created_at")
+        .single();
 
-      if (insertError) {
+      if (insertError || !insertedMessage) {
+        setMessages((current) =>
+          current.map((message) =>
+            message.id === optimisticId
+              ? { ...message, delivery: "failed" }
+              : message
+          )
+        );
+        setContent(text);
         if (
-          insertError.code === "42501" ||
-          insertError.code === "PGRST116"
+          insertError?.code === "42501" ||
+          insertError?.code === "PGRST116"
         ) {
           setAccessState("unavailable");
-          setMessages([]);
-          setContent("");
           setOtherUser(null);
           setError(
             "Cette conversation n'est plus accessible. L'envoi a été refusé."
           );
           return;
         }
-
-        throw insertError;
+        throw insertError ?? new Error("Le message n'a pas été enregistré.");
       }
 
-      setContent("");
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === optimisticId
+            ? { ...insertedMessage, delivery: "sent" }
+            : message
+        )
+      );
 
       await loadMessages(userId);
-
       inputRef.current?.focus();
     } catch (err) {
       console.error("Envoi message :", err);
@@ -494,15 +527,32 @@ export default function ConversationPage() {
 
                       <div
                         className={`text-[10px] mt-1 text-right ${
-                          mine
-                            ? "text-white/70"
-                            : "text-gray-400"
+                          mine ? "text-white/70" : "text-gray-400"
                         }`}
                       >
                         {formatTime(message.created_at)}
-                        {mine &&
-                          (message.read ? " · Lu" : " · Envoyé")}
+                        {mine && (
+                          message.delivery === "sending"
+                            ? " · Envoi…"
+                            : message.delivery === "failed"
+                              ? " · Échec"
+                              : message.read
+                                ? " · Lu"
+                                : " · Envoyé"
+                        )}
                       </div>
+                      {mine && message.delivery === "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setContent(message.content ?? "");
+                            inputRef.current?.focus();
+                          }}
+                          className="mt-1 text-[10px] font-bold text-red-500 underline"
+                        >
+                          Réessayer l’envoi
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
