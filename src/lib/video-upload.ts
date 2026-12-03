@@ -106,7 +106,8 @@ async function uploadPart(
       }
       const etag = xhr.getResponseHeader("ETag")?.replace(/^"|"$/g, "");
       if (!etag) {
-        reject(new Error("R2 n'a pas confirmé la partie envoyée (ETag absent)."));
+        console.error("ETag absent après le transfert multipart R2.", { status: xhr.status });
+        reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
         return;
       }
       resolve({ etag });
