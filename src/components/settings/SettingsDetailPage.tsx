@@ -78,7 +78,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   const [password, setPassword] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const [exportRequest, setExportRequest] = useState<{ id: string; status: string; expires_at: string } | null>(null);
+  const [exportRequest, setExportRequest] = useState<{ id: string; status: string; created_at: string; expires_at: string } | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
   const [privateConfirmation, setPrivateConfirmation] = useState(false);
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
@@ -98,7 +98,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !active) { setExportLoading(false); return; }
       const { data } = await supabase.from("user_data_export_requests")
-        .select("id,status,expires_at").eq("user_id", user.id)
+         .select("id,status,created_at,expires_at").eq("user_id", user.id)
         .order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (active && data) setExportRequest(data);
       if (active) setExportLoading(false);
@@ -126,7 +126,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
       if (!response.ok) throw new Error(result.error || "La demande n’a pas été créée.");
       const request = result.request;
       if (!request?.id) throw new Error("La demande n’a pas été créée.");
-      setExportRequest({ id: request.id, status: request.status || "ready", expires_at: request.expires_at });
+      setExportRequest({ id: request.id, status: request.status || "ready", created_at: request.created_at || new Date().toISOString(), expires_at: request.expires_at });
       setPassword("");
     } catch (e) {
       setExportError(e instanceof Error ? e.message : "Impossible de demander l’archive.");
@@ -367,7 +367,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             <label className="block text-xs font-semibold text-gray-600" htmlFor="export-password">Mot de passe du compte</label>
             <input id="export-password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Confirme ton mot de passe" className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm" />
             {exportError && <p role="alert" className="text-xs text-red-600">{exportError}</p>}
-            <button type="button" onClick={() => void requestArchive()} disabled={requesting || exportLoading || !!(exportRequest && exportRequest.status !== "expired" && new Date(exportRequest.expires_at) > new Date())}
+            <button type="button" onClick={() => void requestArchive()} disabled={requesting || exportLoading || !!(exportRequest && (exportRequest.status === "preparing" || new Date(exportRequest.created_at).getTime() > Date.now() - 24 * 60 * 60 * 1000))}
               className="flex w-full items-center justify-center gap-2 rounded-xl moshi-gradient px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
               {requesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Demander mon archive
             </button>
