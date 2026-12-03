@@ -12,6 +12,8 @@ interface Live {
   title: string;
   host_id: string;
   viewer_count: number | null;
+  product_id?: string | null;
+  product?: { title: string; price: number; currency: string | null; image: string | null } | null;
   profiles: {
     username: string | null;
     avatar_url: string | null;
@@ -108,6 +110,8 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
           title: live.title || "Live en direct",
           host_id: live.host_id,
           viewer_count: live.viewer_count || 0,
+          product_id: live.product_id,
+          product: live.product_id ? productsMap[live.product_id] || null : null,
           profiles: profilesMap[live.host_id] || null,
         }))
       );
@@ -223,7 +227,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
       {lives.length === 0 ? (
         <div className="flex min-h-[42vh] flex-col items-center justify-center rounded-3xl border border-dashed border-gray-200 bg-white px-5 text-center">
           <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-purple-50">
-            <PlayCircle size={42} className="text-white/50" />
+            <PlayCircle size={42} className="text-moshi-purple/60" />
           </div>
 
           <h2 className="text-base font-bold text-gray-900">
@@ -307,6 +311,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
                   <p className="line-clamp-2 text-xs font-semibold text-white/90">
                     {live.title}
                   </p>
+                  {live.product && live.product.currency === "XOF" && <span className="mt-1 inline-flex rounded-full bg-white/95 px-2 py-1 text-[10px] font-extrabold text-gray-900">{live.product.price.toLocaleString("fr-FR")} FCFA</span>}
 
                   <div className="mt-3 rounded-full bg-white px-3 py-2 text-center text-[10px] font-extrabold text-black">
                     REJOINDRE
