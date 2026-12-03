@@ -17,6 +17,8 @@ import {
   Bookmark,
   Pause,
   Share2,
+  Plus,
+  Check,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -316,6 +318,7 @@ export default function HomeFeed({
   const [pendingLikes, setPendingLikes] = useState<Record<string, boolean>>({});
 
   const [saved, setSaved] = useState<Record<string, boolean>>({});
+  const [followingCreators, setFollowingCreators] = useState<Record<string, boolean>>({});
   const [pendingSaves, setPendingSaves] = useState<Record<string, boolean>>({});
 
   const [currentUser, setCurrentUser] = useState<{ id: string } | null>(null);
@@ -407,6 +410,22 @@ export default function HomeFeed({
     },
     [supabase, currentUser, items]
   );
+
+  useEffect(() => {
+    let active = true;
+    const loadFollowing = async () => {
+      if (!currentUser) { setFollowingCreators({}); return; }
+      const { data, error } = await supabase.from("follows").select("following_id").eq("follower_id", currentUser.id);
+      if (error) { console.warn("État des abonnements indisponible :", error); return; }
+      if (active) {
+        const next: Record<string, boolean> = {};
+        (data || []).forEach(row => { next[row.following_id] = true; });
+        setFollowingCreators(next);
+      }
+    };
+    void loadFollowing();
+    return () => { active = false; };
+  }, [supabase, currentUser]);
 
   const loadFeed = useCallback(async () => {
     if (!authLoaded) return;
@@ -1030,6 +1049,21 @@ export default function HomeFeed({
     }
   };
 
+  const toggleFollowCreator = async (creatorId: string) => {
+    if (!currentUser || currentUser.id === creatorId) return;
+    const wasFollowing = !!followingCreators[creatorId];
+    setFollowingCreators(previous => ({ ...previous, [creatorId]: !wasFollowing }));
+    try {
+      const result = wasFollowing
+        ? await supabase.from("follows").delete().eq("follower_id", currentUser.id).eq("following_id", creatorId)
+        : await supabase.from("follows").insert({ follower_id: currentUser.id, following_id: creatorId });
+      if (result.error) throw result.error;
+    } catch (error) {
+      console.error("Modification abonnement :", error);
+      setFollowingCreators(previous => ({ ...previous, [creatorId]: wasFollowing }));
+    }
+  };
+
   const handleCommentAdded = useCallback(
     async (videoId: string) => {
       const { data, error } = await supabase
@@ -1157,25 +1191,15 @@ export default function HomeFeed({
             }}
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
-              <Link
-                href={`/profile/${item.user_id}`}
-                className="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-neutral-800"
-              >
-                {author?.avatar_url ? (
-                  <Image
-                    src={author.avatar_url}
-                    alt={authorName}
-                    width={40}
-                    height={40}
-                    className="h-full w-full object-cover"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm font-bold text-white">
-                    {authorName.charAt(0).toUpperCase()}
-                  </div>
-                )}
-              </Link>
+              <div className="relative mb-1">
+                <Link href={"/profile/" + item.user_id} className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px]">
+                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
+                    {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
+                  </span>
+                </Link>
+                {currentUser && currentUser.id !== item.user_id && !followingCreators[item.user_id] && <button type="button" onPointerDown={event=>event.stopPropagation()} onClick={()=>void toggleFollowCreator(item.user_id)} aria-label="S’abonner" className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 text-white shadow"><Plus size={15} strokeWidth={3}/></button>}
+                {currentUser && currentUser.id !== item.user_id && followingCreators[item.user_id] && <span className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-white text-pink-500 shadow"><Check size={14}/></span>}
+              </div>
 
               <button
                 type="button"
