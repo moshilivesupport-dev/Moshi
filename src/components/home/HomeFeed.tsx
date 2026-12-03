@@ -241,7 +241,7 @@ function FeedVideo({
       moshiAudioUnlocked = true;
       firstGestureRef.current = true;
 
-      video.muted = false;
+      video.muted = isMuted;
 
       if (isVisible) {
         void video.play().catch((error) => {
