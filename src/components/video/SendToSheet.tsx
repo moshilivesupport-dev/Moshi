@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Smartphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
 type Contact = { id: string; username: string | null; full_name: string | null; avatar_url: string | null };
 
@@ -130,7 +131,7 @@ export default function SendToSheet({ videoId, videoUrl, allowDownload, onClose,
             {[
               {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
-              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");const a=document.createElement("a");a.href=`/api/videos/${videoId}?download=1`;a.download="moshi-video.mp4";a.click();await recordShare("download");}) ,disabled:!allowDownload},
+              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}) ,disabled:!allowDownload},
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:shareUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
             ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex w-[78px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#302d37] text-white"><item.icon size={22}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
           </div>
