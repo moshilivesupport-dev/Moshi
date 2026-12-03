@@ -799,7 +799,7 @@ export default function CreatePageContent() {
           <button
             type="button"
             onClick={() => void handleUpload()}
-            disabled={!file || !userId || uploading}
+            disabled={!file || !userId || uploading || authExpired}
             className="moshi-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {uploading ? (
@@ -810,7 +810,7 @@ export default function CreatePageContent() {
             ) : (
               <>
                 <CheckCircle2 size={20} />
-                {error ? "Réessayer" : "Publier la vidéo"}
+                {authExpired ? "Reconnecte-toi pour continuer" : error ? "Réessayer" : "Publier la vidéo"}
               </>
             )}
           </button>
