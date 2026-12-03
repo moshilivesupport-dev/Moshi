@@ -34,6 +34,7 @@ interface FeedItem {
   id: string;
   type: "video" | "live";
   url: string;
+  thumbnail_url?: string | null;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -105,6 +106,7 @@ function FeedVideo({
 
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [playbackError, setPlaybackError] = useState(false);
   const [activeSubtitle, setActiveSubtitle] = useState("");
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -278,6 +280,7 @@ function FeedVideo({
       <video
         ref={videoRef}
         src={item.url}
+        poster={item.thumbnail_url || undefined}
         className="absolute inset-0 h-full w-full object-cover"
         loop
         playsInline
@@ -290,11 +293,13 @@ function FeedVideo({
             "Erreur de chargement vidéo :",
             event.currentTarget.error
           );
+          setPlaybackError(true);
         }}
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
 
+      {playbackError && isVisible && <div className="absolute inset-x-6 top-1/2 z-30 -translate-y-1/2 rounded-2xl bg-black/65 p-4 text-center text-white"><p className="mb-3 text-sm font-semibold">Lecture momentanément indisponible</p><button type="button" onClick={event=>{event.stopPropagation();setPlaybackError(false);videoRef.current?.load();void videoRef.current?.play().catch(()=>setPlaybackError(true));}} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Réessayer</button></div>}
       {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/45 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
 
       {duration > 0 && <div className="absolute inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-2">
@@ -492,7 +497,7 @@ export default function HomeFeed({
       let videosQuery = supabase
         .from("videos")
         .select(
-          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments"
+          "id, url, thumbnail_url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments"
         )
         .eq("status", "published")
         .eq("is_public", true)
@@ -581,6 +586,7 @@ export default function HomeFeed({
         id: video.id,
         type: "video",
         url: `/api/videos/${encodeURIComponent(video.id)}`,
+        thumbnail_url: video.thumbnail_url || null,
         caption: video.caption,
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
