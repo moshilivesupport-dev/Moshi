@@ -23,6 +23,7 @@ type ApiResponse = {
   videoId?: string;
   success?: boolean;
   errorId?: string;
+  uploadUrl?: string;
 };
 
 const API_URL = "/api/videos/upload";
@@ -55,7 +56,6 @@ async function readResponse(response: Response): Promise<ApiResponse> {
 
 async function uploadPart(
   url: string,
-  token: string,
   chunk: Blob,
   onProgress: (loaded: number, total: number) => void,
   signal?: AbortSignal
@@ -63,8 +63,6 @@ async function uploadPart(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
-    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-
     const abort = () => xhr.abort();
     if (signal?.aborted) {
       reject(new DOMException("Envoi annulé.", "AbortError"));
@@ -77,20 +75,30 @@ async function uploadPart(
     };
     xhr.onload = () => {
       signal?.removeEventListener("abort", abort);
-      let data: ApiResponse;
-      try {
-        data = JSON.parse(xhr.responseText) as ApiResponse;
-      } catch (parseError) {
-        console.error("Réponse JSON de la partie vidéo illisible :", parseError);
-        reject(new Error(`Réponse invalide du serveur d'upload (${xhr.status}).`));
-        return;
-      }
       if (xhr.status < 200 || xhr.status >= 300) {
-        const reference = data.errorId ? ` (réf. ${data.errorId})` : "";
-        reject(new Error(`${data.error || `Erreur serveur (${xhr.status}).`}${reference}`));
+        const providerMessage = xhr.responseText
+          .match(/<Message>([^<]+)<\\/Message>/i)?.[1];
+        const providerCode = xhr.responseText
+          .match(/<Code>([^<]+)<\\/Code>/i)?.[1];
+        const detail = [providerCode, providerMessage].filter(Boolean).join(" — ");
+        console.error("Erreur directe Cloudflare R2 :", {
+          status: xhr.status,
+          code: providerCode,
+          message: providerMessage,
+        });
+        reject(new Error(
+          detail
+            ? `R2 HTTP ${xhr.status}: ${detail}`
+            : `Échec du transfert vers R2 (HTTP ${xhr.status}).`
+        ));
         return;
       }
-      resolve(data);
+      const etag = xhr.getResponseHeader("ETag")?.replace(/^"|"$/g, "");
+      if (!etag) {
+        reject(new Error("R2 n'a pas confirmé la partie envoyée (ETag absent)."));
+        return;
+      }
+      resolve({ etag });
     };
     xhr.onerror = () => {
       signal?.removeEventListener("abort", abort);
@@ -216,9 +224,24 @@ export async function uploadVideoToR2({
 
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
+          const signResponse = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              ...headers,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              action: "signPart",
+              sessionId,
+              partNumber,
+            }),
+          });
+          const signed = await readResponse(signResponse);
+          if (!signed.uploadUrl) {
+            throw new Error("R2 n'a pas fourni d'URL d'envoi temporaire.");
+          }
           partResult = await uploadPart(
-            `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
-            session.access_token,
+            signed.uploadUrl,
             chunk,
             (loaded) => {
               const percent = Math.round(
