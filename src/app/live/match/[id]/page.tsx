@@ -696,14 +696,13 @@ export default function LiveMatchPage() {
             <button onClick={()=>router.push(`/live/${id}`)} aria-label="Quitter le Match Live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45"><X size={17}/></button>
           </div>
         </div>
-        <div className="mt-2 overflow-hidden rounded-full border border-white/15 bg-black/55 shadow-[0_0_18px_rgba(139,92,246,0.15)]">
-          <div className="flex h-9 w-full">
+        <div className="relative mt-2 overflow-hidden rounded-full border border-white/15 bg-black/55 shadow-[0_0_18px_rgba(139,92,246,0.15)]">
+          <div className="relative flex h-9 w-full">
             <div className="flex items-center justify-start bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 px-3 transition-[width] duration-500" style={{width:`${percentA}%`}}><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreA)}</span></div>
             <div className="flex flex-1 items-center justify-end bg-gradient-to-r from-blue-600 to-sky-400 px-3"><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreB)}</span></div>
+            <div className="pointer-events-none absolute inset-y-[-2px] z-10 w-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_rgba(255,255,255,0.7)]" style={{left:`${percentA}%`,transition:"left 450ms ease-out"}} />
+            <div className={`absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-black tabular-nums shadow-lg ${active&&remaining<=10?"animate-pulse border-red-300/60 bg-red-600 text-white":"border-white/25 bg-zinc-950/95 text-white"}`}><Clock3 size={11}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>
           </div>
-        </div>
-        <div className="mt-1 flex items-center justify-center">
-          <div className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-black tabular-nums ${active&&remaining<=10?"animate-pulse border-red-300/60 bg-red-600 text-white":"border-white/15 bg-black/55 text-white"}`}><Clock3 size={12}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>
         </div>
         {active&&remaining>0&&remaining<=30&&<p className="mt-1 text-center text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-200">⚡ Points x2</p>}
       </header>
