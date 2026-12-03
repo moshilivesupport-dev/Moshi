@@ -19,7 +19,7 @@ interface Live {
   } | null;
 }
 
-export default function MoshiLiveFeed() {
+export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "following" }) {
   const supabase = useMemo(() => createClient(), []);
   const [lives, setLives] = useState<Live[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,11 +36,31 @@ export default function MoshiLiveFeed() {
     try {
       setError("");
 
-      const { data, error: livesError } = await supabase
+      let followedIds: string[] | null = null;
+      if (mode === "following") {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+          setLives([]);
+          setError("Connecte-toi pour voir les lives des comptes que tu suis.");
+          return;
+        }
+        const { data: follows, error: followsError } = await supabase
+          .from("follows").select("following_id").eq("follower_id", user.id);
+        if (followsError) throw followsError;
+        followedIds = [...new Set((follows || []).map(row => row.following_id))];
+        if (!followedIds.length) {
+          setLives([]);
+          return;
+        }
+      }
+
+      let livesQuery = supabase
         .from("lives")
         .select("id, title, host_id, viewer_count, created_at")
         .eq("status", "live")
         .order("created_at", { ascending: false });
+      if (followedIds) livesQuery = livesQuery.in("host_id", followedIds);
+      const { data, error: livesError } = await livesQuery;
 
       if (livesError) throw livesError;
 
@@ -85,7 +105,7 @@ export default function MoshiLiveFeed() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [supabase]);
+  }, [supabase, mode]);
 
   useEffect(() => {
     void loadLives();
@@ -198,7 +218,7 @@ export default function MoshiLiveFeed() {
           </h2>
 
           <p className="mt-2 max-w-[250px] text-sm text-gray-500">
-            Les diffusions en direct apparaîtront ici dès leur démarrage.
+            {mode === "following" ? "Les lives des créateurs que tu suis apparaîtront ici." : "Les diffusions en direct apparaîtront ici dès leur démarrage."}
           </p>
 
           <Link
