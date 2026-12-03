@@ -469,9 +469,10 @@ export default function MessagesPage() {
       )}
 
       {error && (
-        <p className="mx-4 mt-4 p-3 rounded-xl bg-red-50 text-red-600 text-sm">
-          {error}
-        </p>
+        <div role="alert" className="mx-4 mt-4 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+          <p>{error}</p>
+          <button type="button" onClick={() => void loadConversations()} className="mt-2 text-xs font-bold underline">Réessayer</button>
+        </div>
       )}
 
       <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
