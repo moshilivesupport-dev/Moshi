@@ -12,7 +12,6 @@ import {
   CircleDollarSign,
   Gavel,
   LayoutDashboard,
-  Megaphone,
   Package,
   Settings,
   ShieldCheck,
@@ -98,12 +97,6 @@ const modules: AdminModule[] = [
     href: "/admin/payouts",
     icon: Wallet,
     status: "active",
-  },
-  {
-    title: "Promotions",
-    description: "Publicités, produits sponsorisés et campagnes.",
-    icon: Megaphone,
-    status: "coming",
   },
   {
     title: "Statistiques",
