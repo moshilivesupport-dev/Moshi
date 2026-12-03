@@ -1307,6 +1307,7 @@ export default function HomeFeed({
           videoId={activeShareVideoId}
           videoUrl={items.find(item => item.id === activeShareVideoId)?.url || ""}
           creatorUsername={items.find(item => item.id === activeShareVideoId)?.profiles?.username || items.find(item => item.id === activeShareVideoId)?.profiles?.full_name || "moshi"}
+          isOwner={items.find(item => item.id === activeShareVideoId)?.user_id === currentUser?.id}
           allowDownload={items.find(item => item.id === activeShareVideoId)?.allow_download || false}
           onClose={() => setActiveShareVideoId(null)}
           onShared={() => setItems(previous => previous.map(item => item.id === activeShareVideoId ? {...item, share_count: (item.share_count || 0) + 1} : item))}
