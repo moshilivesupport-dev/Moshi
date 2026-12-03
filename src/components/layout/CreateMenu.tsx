@@ -11,6 +11,8 @@ import {
   ShoppingBag,
   Loader2,
   ShieldCheck,
+  CalendarClock,
+  Swords,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -301,6 +303,17 @@ export default function CreateMenu({
                     </div>
                   </button>
                 )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <div aria-disabled="true" className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 opacity-55">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-200 text-gray-500"><CalendarClock size={18} /></div>
+                    <div className="text-center"><p className="text-xs font-bold text-gray-600">Planifier un live</p><p className="mt-0.5 text-[10px] font-semibold text-gray-400">Bientôt</p></div>
+                  </div>
+                  <div aria-disabled="true" className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-4 opacity-55">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-200 text-gray-500"><Swords size={18} /></div>
+                    <div className="text-center"><p className="text-xs font-bold text-gray-600">Match</p><p className="mt-0.5 text-[10px] font-semibold text-gray-400">Bientôt</p></div>
+                  </div>
+                </div>
 
                 {/* LIGNE 4 : Administration */}
                 {role === "admin" && (
