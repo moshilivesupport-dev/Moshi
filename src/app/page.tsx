@@ -1,111 +1,47 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, Search, Sparkles } from "lucide-react";
-import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
+import { Search, Tv2 } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
-import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 
-type HomeTab = "Pour toi" | "Abonnements";
+type Tab = "community" | "following" | "forYou";
+
+const tabs: {id:Tab; label:string}[] = [
+  {id:"community",label:"Communauté"},
+  {id:"following",label:"Suivis"},
+  {id:"forYou",label:"Pour toi"},
+];
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<HomeTab>("Pour toi");
-   const [unreadNotifications, setUnreadNotifications] = useState<number | null>(null);
-  const supabase = useMemo(() => createClient(), []);
-
-  useEffect(() => {
-    let active = true;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    const refreshUnread = async (userId: string) => {
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .is("read_at", null);
-
-      if (error) {
-        console.error("Compteur de notifications impossible à charger :", error);
-        if (active) setUnreadNotifications(null);
-        return;
-      }
-      if (active) setUnreadNotifications(count ?? 0);
-    };
-
-    const initialize = async () => {
-      const { data: { user }, error } = await supabase.auth.getUser();
-      if (error) {
-        console.error("Authentification des notifications impossible :", error);
-        if (active) setUnreadNotifications(null);
-        return;
-      }
-      if (!user) {
-        if (active) setUnreadNotifications(0);
-        return;
-      }
-
-      await refreshUnread(user.id);
-      if (!active) return;
-
-      channel = supabase
-        .channel(`home-notifications-${user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "notifications",
-            filter: `user_id=eq.${user.id}`,
-          },
-          () => void refreshUnread(user.id)
-        )
-        .subscribe((status) => {
-          if (status === "CHANNEL_ERROR") {
-            console.error("Temps réel des notifications indisponible sur l'accueil.");
-          }
-        });
-    };
-
-    void initialize();
-    return () => {
-      active = false;
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [supabase]);
-
+  const [activeTab,setActiveTab] = useState<Tab>("forYou");
+  const touchStart = useRef<{x:number;y:number}|null>(null);
+  const changeTab = useCallback((direction:number) => {
+    setActiveTab(current => {
+      const index=tabs.findIndex(tab=>tab.id===current);
+      return tabs[Math.max(0,Math.min(tabs.length-1,index+direction))].id;
+    });
+  },[]);
   return (
-    <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(132px+env(safe-area-inset-bottom))] text-moshi-text">
-      <MoshiAppHeader
-        actions={<>
-          <Link href="/search" aria-label="Rechercher" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700"><Search className="h-5 w-5" /></Link>
-          <Link href="/notifications" aria-label={unreadNotifications && unreadNotifications > 0 ? `Notifications, ${unreadNotifications} non lues` : "Notifications"} className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700">
-            <Bell className="h-5 w-5" />
-            {unreadNotifications !== null && unreadNotifications > 0 && (
-              <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-bold leading-none text-white">
-                {unreadNotifications > 99 ? "99+" : unreadNotifications}
-              </span>
-            )}
-          </Link>
-        </>}
-      >
-        <div className="mt-3 flex items-center gap-6">
-          {(["Pour toi", "Abonnements"] as HomeTab[]).map(tab => (
-            <button key={tab} type="button" onClick={() => setActiveTab(tab)} className={cn("relative pb-1 text-sm font-bold transition-colors", activeTab === tab ? "text-gray-900" : "text-gray-400")}>
-              {tab}
-              {activeTab === tab && <span className="moshi-gradient absolute -bottom-px left-0 right-0 h-[3px] rounded-full" />}
-            </button>
-          ))}
-        </div>
-      </MoshiAppHeader>
-
-      <section className="mx-auto max-w-2xl">
-        <HomeFeed mode={activeTab === "Pour toi" ? "forYou" : "following"} />
-      </section>
-      <div className="pointer-events-none fixed bottom-[106px] right-4 z-30 hidden sm:block">
-        <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-2 text-[10px] font-semibold text-gray-400 shadow-sm"><Sparkles className="h-3 w-3 text-purple-400" /> MOSHI LIVE</div>
-      </div>
+    <main
+      className="relative h-[100dvh] overflow-hidden bg-black text-white"
+      onTouchStart={event=>{const t=event.touches[0];touchStart.current={x:t.clientX,y:t.clientY};}}
+      onTouchEnd={event=>{if(!touchStart.current)return;const t=event.changedTouches[0];const dx=t.clientX-touchStart.current.x;const dy=t.clientY-touchStart.current.y;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.3)changeTab(dx<0?1:-1);touchStart.current=null;}}
+    >
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-32 bg-gradient-to-b from-black/55 to-transparent"/>
+      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
+        <Link href="/live" aria-label="Voir les lives en cours" className="flex h-10 min-w-12 flex-col items-center justify-center rounded-xl bg-white/10 px-2 text-white backdrop-blur-sm">
+          <Tv2 size={19}/><span className="text-[8px] font-black tracking-wide">LIVE</span>
+        </Link>
+        <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-4 sm:gap-6">
+          {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-white":"font-semibold text-white/65"}`}>
+            {tab.label}
+            {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
+          </button>)}
+        </nav>
+        <Link href="/search" aria-label="Rechercher" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm"><Search size={21}/></Link>
+      </header>
+      <HomeFeed mode={activeTab}/>
     </main>
   );
 }
