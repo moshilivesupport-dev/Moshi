@@ -12,6 +12,107 @@ const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const PART_SIZE = 8 * 1024 * 1024;
 const MAX_PARTS = 100;
 const MAX_DURATION = 45;
+const R2_ACCOUNT_ID = "fbf72e425130d0627348015cd944946d";
+const R2_BUCKET_NAME = "moshi";
+const R2_REGION = "auto";
+
+type R2Credentials = { accessKeyId: string; secretAccessKey: string };
+
+async function getR2Credentials(): Promise<R2Credentials> {
+  const context = await getCloudflareContext({ async: true });
+  const env = context.env as unknown as {
+    R2_ACCESS_KEY_ID?: string;
+    R2_SECRET_ACCESS_KEY?: string;
+  };
+  if (!env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+    throw new Error(
+      "Identifiants R2 absents : ajoute R2_ACCESS_KEY_ID et R2_SECRET_ACCESS_KEY aux secrets du Worker."
+    );
+  }
+  return {
+    accessKeyId: env.R2_ACCESS_KEY_ID,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY,
+  };
+}
+
+function awsEncode(value: string): string {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function toHex(bytes: ArrayBuffer): string {
+  return Array.from(new Uint8Array(bytes))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hmacSha256(key: ArrayBuffer | Uint8Array, value: string): Promise<ArrayBuffer> {
+  const cryptoKey = await crypto.subtle.importKey(
+    "raw",
+    key instanceof Uint8Array ? key : new Uint8Array(key),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(value));
+}
+
+async function createPresignedPartUrl(
+  session: UploadSession,
+  partNumber: number,
+  credentials: R2Credentials
+): Promise<string> {
+  const now = new Date();
+  const date = now.toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const shortDate = date.slice(0, 8);
+  const host = `${R2_BUCKET_NAME}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+  const path = `/${session.object_key.split("/").map(awsEncode).join("/")}`;
+  const scope = `${shortDate}/${R2_REGION}/s3/aws4_request`;
+  const parameters: Array<[string, string]> = [
+    ["X-Amz-Algorithm", "AWS4-HMAC-SHA256"],
+    ["X-Amz-Credential", `${credentials.accessKeyId}/${scope}`],
+    ["X-Amz-Date", date],
+    ["X-Amz-Expires", "7200"],
+    ["X-Amz-SignedHeaders", "host"],
+    ["partNumber", String(partNumber)],
+    ["uploadId", session.upload_id],
+  ];
+  const canonicalQuery = parameters
+    .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
+    .sort(([aKey, aValue], [bKey, bValue]) =>
+      aKey === bKey ? aValue.localeCompare(bValue) : aKey.localeCompare(bKey)
+    )
+    .map(([key, value]) => `${key}=${value}`)
+    .join("&");
+  const canonicalRequest = [
+    "PUT",
+    path,
+    canonicalQuery,
+    `host:${host}`,
+    "",
+    "host",
+    "UNSIGNED-PAYLOAD",
+  ].join("\\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    date,
+    scope,
+    toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))),
+  ].join("\\n");
+
+  const dateKey = await hmacSha256(
+    new TextEncoder().encode(`AWS4${credentials.secretAccessKey}`),
+    shortDate
+  );
+  const regionKey = await hmacSha256(dateKey, R2_REGION);
+  const serviceKey = await hmacSha256(regionKey, "s3");
+  const signingKey = await hmacSha256(serviceKey, "aws4_request");
+  const signature = toHex(await hmacSha256(signingKey, stringToSign));
+
+  return `https://${host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
+}
+
 
 const ALLOWED_TYPES = new Set([
   "video/mp4",
@@ -396,6 +497,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const credentials = await getR2Credentials();
       const expectedParts = Math.ceil(fileSize / PART_SIZE);
 
       if (expectedParts < 1 || expectedParts > MAX_PARTS) {
@@ -491,6 +593,22 @@ export async function POST(request: NextRequest) {
         partSize: PART_SIZE,
         expectedParts: session.expected_parts,
       });
+    }
+
+    // Générer une URL signée courte pour transférer chaque partie directement vers R2.
+    if (body.action === "signPart") {
+      const sessionId = String(body.sessionId || "");
+      const partNumber = Number(body.partNumber);
+      if (!validUuid(sessionId) || !Number.isInteger(partNumber) || partNumber < 1) {
+        return jsonError("Paramètres de partie invalides.");
+      }
+      const session = await getSession(sessionId, user.id);
+      if (!session || !isValidSession(session) || partNumber > session.expected_parts) {
+        return jsonError("Session expirée ou introuvable.", 404);
+      }
+      const credentials = await getR2Credentials();
+      const uploadUrl = await createPresignedPartUrl(session, partNumber, credentials);
+      return NextResponse.json({ success: true, uploadUrl });
     }
 
     // FINALISER UNE SESSION.
