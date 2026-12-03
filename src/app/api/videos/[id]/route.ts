@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 type VideoRow = {
   id: string;
   url: string;
+  thumbnail_url: string | null;
   status: string | null;
   allow_download: boolean;
   storage_provider: string | null;
@@ -206,8 +207,8 @@ export async function GET(
 ) {
   const { id } = await context.params;
 
-  const wantsDownload =
-    request.nextUrl.searchParams.get("download") === "1";
+  const wantsDownload = request.nextUrl.searchParams.get("download") === "1";
+  const wantsThumbnail = request.nextUrl.searchParams.get("thumbnail") === "1";
 
   if (
     !id ||
@@ -242,7 +243,7 @@ export async function GET(
     const { data: video, error } = await admin
       .from("videos")
       .select(
-        "id,url,status,allow_download,storage_provider,storage_key,user_id,visibility"
+        "id,url,thumbnail_url,status,allow_download,storage_provider,storage_key,user_id,visibility"
       )
       .eq("id", id)
       .maybeSingle<VideoRow>();
@@ -324,21 +325,34 @@ export async function GET(
     // CLOUDFLARE R2
     // ==========================================
     if (provider === "r2") {
+      const bucket = await getR2Bucket();
+      if (!bucket) {
+        return NextResponse.json({ error: "Stockage vidéo temporairement indisponible." }, { status: 503 });
+      }
+
+      if (wantsThumbnail) {
+        const thumbnailKey = video.thumbnail_url || "";
+        if (!thumbnailKey.startsWith(`thumbnails/${video.user_id}/`) || thumbnailKey.includes("..") || thumbnailKey.startsWith("/")) {
+          return NextResponse.json({ error: "Miniature introuvable." }, { status: 404 });
+        }
+        const thumbnail = await bucket.get(thumbnailKey);
+        if (!thumbnail) return NextResponse.json({ error: "Miniature introuvable." }, { status: 404 });
+        const headers = new Headers({
+          "Content-Type": thumbnail.httpMetadata?.contentType || "image/jpeg",
+          "Content-Length": String(thumbnail.size),
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": visibility === "public" ? "public, max-age=3600, s-maxage=3600" : "private, no-store",
+        });
+        if (thumbnail.httpEtag) headers.set("ETag", thumbnail.httpEtag);
+        return new NextResponse(thumbnail.body, { status: 200, headers });
+      }
+
       const storageKey = video.storage_key || video.url;
 
       if (!storageKey || !validR2Key(storageKey)) {
         return NextResponse.json(
           { error: "Chemin de stockage R2 invalide." },
           { status: 404 }
-        );
-      }
-
-      const bucket = await getR2Bucket();
-
-      if (!bucket) {
-        return NextResponse.json(
-          { error: "Stockage vidéo temporairement indisponible." },
-          { status: 503 }
         );
       }
 
