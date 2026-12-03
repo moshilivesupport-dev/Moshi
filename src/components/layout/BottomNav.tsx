@@ -198,12 +198,7 @@ export default function BottomNav() {
               );
             }
 
-            const badgeCount =
-              link.href === "/messages"
-                ? unreadMessageCount
-                : link.href === "/"
-                  ? unreadNotificationCount
-                  : null;
+            const badgeCount = link.href === "/messages" ? unreadMessageCount : null;
             const badgeLabel =
               badgeCount !== null && badgeCount > 99 ? "99+" : badgeCount;
 
@@ -217,7 +212,7 @@ export default function BottomNav() {
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? "text-[#9D7BEA]" : pathname === "/" ? "text-white/85" : "text-gray-600"
+                      isActive ? pathname === "/" ? "text-white" : "text-[#9D7BEA]" : pathname === "/" ? "text-white/60" : "text-gray-600"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
