@@ -25,15 +25,23 @@ const MAX_DURATION = 45;
 const PART_SIZE = 8 * 1024 * 1024;
 
 async function readResponse(response: Response): Promise<ApiResponse> {
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
+  let data: ApiResponse;
+  try {
+    data = (await response.json()) as ApiResponse;
+  } catch (parseError) {
+    console.error("Réponse JSON d'upload illisible :", parseError);
     throw new Error(
-      data?.error || `Erreur serveur (${response.status}).`
+      response.ok
+        ? "Réponse du service d'envoi invalide."
+        : `Le service d'envoi a répondu avec une erreur (${response.status}).`
     );
   }
 
-  return data as ApiResponse;
+  if (!response.ok) {
+    throw new Error(data?.error || `Erreur serveur (${response.status}).`);
+  }
+
+  return data;
 }
 
 export async function uploadVideoToR2({
@@ -190,15 +198,24 @@ export async function uploadVideoToR2({
     // on annule le multipart R2 pour éviter les fichiers incomplets.
     if (sessionId && !finalizationStarted) {
       try {
-        await fetch(
+        const cleanupResponse = await fetch(
           `${API_URL}?sessionId=${encodeURIComponent(sessionId)}`,
           {
             method: "DELETE",
             headers,
           }
         );
-      } catch {
-        // Le serveur pourra nettoyer cette session ultérieurement.
+        if (!cleanupResponse.ok) {
+          const cleanupBody = await cleanupResponse.json().catch((parseError) => {
+            console.error("Réponse de nettoyage upload illisible :", parseError);
+            return null;
+          });
+          throw new Error(
+            cleanupBody?.error || `Annulation de l'envoi impossible (${cleanupResponse.status}).`
+          );
+        }
+      } catch (cleanupError) {
+        console.error("Nettoyage de la session vidéo après échec impossible :", cleanupError);
       }
     }
 
