@@ -288,9 +288,18 @@ function FeedVideo({
     <section
       ref={sectionRef}
       className="moshi-video relative w-full overflow-hidden bg-black"
-      onPointerDown={handlePointerDown}
+      onPointerDown={event => {
+        handlePointerDown(event);
+        if (!(event.target as HTMLElement).closest("button, a, input")) {
+          if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+          longPressTimerRef.current = setTimeout(() => setQuickMenuOpen(true), 550);
+        }
+      }}
+      onPointerUp={() => { if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current); }}
+      onPointerCancel={() => { if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current); }}
+      onPointerLeave={() => { if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current); }}
       onClick={handleVideoClick}
-      onContextMenu={event => { event.preventDefault(); setSubtitlesVisible(value => !value); }}
+      onContextMenu={event => { event.preventDefault(); setQuickMenuOpen(value => !value); }}
       style={{
         height: "100%",
         minHeight: "100%",
