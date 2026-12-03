@@ -379,6 +379,7 @@ async function saveVideo(
   visibility: "public" | "followers" | "private",
   allowComments: boolean,
   allowShare: boolean,
+  allowDownload: boolean,
   soundId: string | null
 ): Promise<string> {
   const { admin } = getServices();
@@ -396,6 +397,7 @@ async function saveVideo(
       visibility,
       allow_comments: allowComments,
       allow_share: allowShare,
+      allow_download: allowDownload,
       sound_id: soundId,
       is_public: visibility !== "private",
     })
@@ -631,6 +633,7 @@ export async function POST(request: NextRequest) {
         : "public";
       const allowComments = body.allowComments !== false;
       const allowShare = body.allowShare !== false;
+      const allowDownload = body.allowDownload === true;
       const soundId = body.soundId == null || body.soundId === ""
         ? null
         : String(body.soundId);
@@ -774,6 +777,7 @@ export async function POST(request: NextRequest) {
           visibility,
           allowComments,
           allowShare,
+          allowDownload,
           soundId
         );
       } catch (saveError) {
