@@ -451,6 +451,7 @@ export default function EditProfilePage() {
                   maxLength={30}
                 />
               </div>
+              <p className="mt-1 text-xs">{checkingUsername ? <span className="text-gray-400">Vérification…</span> : usernameAvailable === false ? <span className="text-red-500">Pseudo déjà utilisé</span> : usernameAvailable === true ? <span className="text-emerald-600">Pseudo disponible</span> : <span className="text-gray-400">3 caractères minimum</span>}</p>
             </div>
 
             <div>
@@ -606,8 +607,8 @@ export default function EditProfilePage() {
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving || uploading}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-moshi-purple py-4 text-sm font-bold text-white shadow-lg shadow-purple-900/10 disabled:opacity-50"
+          disabled={saving || uploading || !usernameAvailable || JSON.stringify([username, fullName, bio, country, city, linkUrl, instagramUrl, tiktokUrl, youtubeUrl, facebookUrl]) === initialFormRef.current}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl moshi-gradient py-4 text-sm font-bold text-white shadow-lg shadow-purple-900/10 disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-5 w-5 animate-spin" />
