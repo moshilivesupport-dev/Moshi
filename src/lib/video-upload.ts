@@ -564,6 +564,11 @@ export async function uploadVideoToR2({
 
     return completed.videoId;
   } catch (error) {
+    // Après une session révoquée/expirée, forcer une nouvelle session d'upload
+    // au prochain essai au lieu de rejouer la même demande de reprise.
+    if (error instanceof Error && error.message.toLowerCase().includes("session a expiré")) {
+      try { localStorage.removeItem(resumeKey); } catch { /* stockage local indisponible */ }
+    }
     // Une erreur réseau conserve la session pour permettre la reprise.
     // Seule une annulation explicite supprime la session et le multipart.
     if (sessionId && error instanceof DOMException && error.name === "AbortError" && !finalizationStarted) {
