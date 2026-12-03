@@ -163,6 +163,11 @@ export default function LiveRoomPage() {
     live?.profiles?.username ||
     "Hôte";
 
+  // Le mode est transmis par create_live_session(p_mode).
+  // Le Live simple ne doit pas afficher les outils commerciaux ni Match.
+  const isSellerLive =
+    live?.mode === "vendeur" || live?.live_mode === "vendeur";
+
   const finishGiftAnimation = useCallback(() => {
     setGiftQueue((previous) => previous.slice(1));
   }, []);
@@ -1437,7 +1442,54 @@ export default function LiveRoomPage() {
               <span className="text-[10px] font-semibold">Plus</span>
             </button>
           </div>
-        </nav>
+      {isHost && (
+        isSellerLive ? (
+          <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-zinc-950/75 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
+            <div className="mx-auto flex max-w-md items-center justify-around gap-3">
+              <button type="button" onClick={() => void openLiveProducts()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Package size={19} /></span>
+                <span className="text-[10px] font-semibold">Produits</span>
+              </button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><Users size={19} /></span>
+                <span className="text-[10px] font-semibold">Invités</span>
+              </button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-match"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Ouvrir Match Live">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><BoxingGloves /></span>
+                <span className="text-[10px] font-semibold">Match</span>
+              </button>
+              <button type="button" onClick={() => setIsMoreOpen(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Plus d'options">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15"><MoreHorizontal size={20} /></span>
+                <span className="text-[10px] font-semibold">Plus</span>
+              </button>
+            </div>
+          </nav>
+        ) : (
+          <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-black/65 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
+            <div className="mx-auto flex max-w-sm items-center justify-around gap-4">
+              <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleMicrophone()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40">
+                <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.microphoneEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>
+                  {mediaControls?.microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+                </span>
+                <span className="text-[10px] font-semibold">{mediaControls?.microphoneEnabled ? "Micro" : "Muet"}</span>
+              </button>
+              <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleCamera()} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white disabled:opacity-40">
+                <span className={cn("flex h-10 w-10 items-center justify-center rounded-full", mediaControls?.cameraEnabled ? "bg-white/15" : "bg-rose-500/30 text-rose-200")}>
+                  {mediaControls?.cameraEnabled ? <Camera size={20} /> : <CameraOff size={20} />}
+                </span>
+                <span className="text-[10px] font-semibold">Caméra</span>
+              </button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-guests"))} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><Users size={20} /></span>
+                <span className="text-[10px] font-semibold">Invités</span>
+              </button>
+              <button type="button" onClick={() => setIsMoreOpen(true)} className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1 text-white" aria-label="Plus d'options">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15"><MoreHorizontal size={20} /></span>
+                <span className="text-[10px] font-semibold">Plus</span>
+              </button>
+            </div>
+          </nav>
+        )
       )}
 
       {(isHost || isModerator) && isMoreOpen && (
@@ -1497,13 +1549,13 @@ export default function LiveRoomPage() {
                 </div>
               </section>
 
-              {isHost && (
+              {isHost && isSellerLive && (
                 <section>
                   <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">
                     <ShoppingBag size={13} /> Espace vendeur
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                      <button type="button" onClick={() => router.push("/seller")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => router.push("/seller")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                       <Store size={22} /><span className="text-[11px]">Ma boutique</span>
                     </button>
                     <button type="button" onClick={() => router.push("/seller/orders")} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
