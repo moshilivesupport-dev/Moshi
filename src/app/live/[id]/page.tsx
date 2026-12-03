@@ -1078,25 +1078,18 @@ export default function LiveRoomPage() {
                   <LiveRoleBadge role="host" compact />
                 </div>
 
-                <p className="truncate text-[10px] text-white/75">
-                  {likeCount.toLocaleString("fr-FR")} J'aime
-                </p>
+                {!isHost && (
+                  <button
+                    type="button"
+                    onClick={handleFollow}
+                    disabled={followLoading}
+                    className="mt-1 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold text-black shadow-sm disabled:opacity-50"
+                  >
+                    {followLoading ? "..." : isFollowing ? "Abonné ✓" : "+ S’abonner"}
+                  </button>
+                )}
               </div>
             </Link>
-
-            {!isHost && (
-              <button
-                onClick={handleFollow}
-                disabled={followLoading}
-                className="shrink-0 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-2.5 py-2 text-[10px] font-bold disabled:opacity-50"
-              >
-                {followLoading
-                  ? "..."
-                  : isFollowing
-                  ? "Suivi ✓"
-                  : "+ Suivre"}
-              </button>
-            )}
           </div>
 
           <div className="flex min-w-0 flex-col items-center">
