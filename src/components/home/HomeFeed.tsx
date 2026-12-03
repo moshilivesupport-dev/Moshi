@@ -432,6 +432,7 @@ export default function HomeFeed({
           "id, url, caption, like_count, comment_count, user_id, created_at, allow_download"
         )
         .eq("status", "published")
+        .eq("is_public", true)
         .order("created_at", { ascending: false })
         .limit(30);
 
@@ -516,7 +517,25 @@ export default function HomeFeed({
         }
       }
 
-      setItems([...lives, ...feedVideos]);
+      // Répartir les lives dans le fil sans les placer en première position
+      // et éviter deux lives consécutifs lorsque des vidéos sont disponibles.
+      const mixedFeed = [...feedVideos];
+      const shuffledLives = [...lives].sort(() => Math.random() - 0.5);
+      for (const live of shuffledLives) {
+        const availableSlots = Array.from(
+          { length: mixedFeed.length + 1 },
+          (_, index) => index
+        ).filter((index) =>
+          (mixedFeed.length === 0 || index > 0) &&
+          mixedFeed[index - 1]?.type !== "live" &&
+          mixedFeed[index]?.type !== "live"
+        );
+        const slot = availableSlots.length
+          ? availableSlots[Math.floor(Math.random() * availableSlots.length)]
+          : mixedFeed.length;
+        mixedFeed.splice(slot, 0, live);
+      }
+      setItems(mixedFeed);
 
       if (currentUser) {
         const videoIds = videos.map((video) => video.id);
