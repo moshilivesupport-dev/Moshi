@@ -175,7 +175,7 @@ export async function GET(request: Request) {
     const date = new Date().toISOString().slice(0, 10);
     if (exportRequest.format === "zip") {
       const zip = zipSingleFile("moshi-export.json", json);
-      return new Response(zip, {
+      return new Response(zip.buffer.slice(zip.byteOffset, zip.byteOffset + zip.byteLength) as ArrayBuffer, {
         headers: {
           "Content-Type": "application/zip",
           "Content-Disposition": `attachment; filename="moshi-donnees-${date}.zip"`,
