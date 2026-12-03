@@ -178,6 +178,11 @@ export default function LoginPage() {
   const [dialCode, setDialCode] = useState("");
 
   useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) setMode("login");
+  }, []);
+
+  useEffect(() => {
     const selected = COUNTRIES.find((c) => c.code === country);
     setDialCode(selected?.dial || "");
   }, [country]);
@@ -409,7 +414,9 @@ export default function LoginPage() {
         throw new Error(getSupabaseErrorMessage(loginError));
       }
 
-      router.push("/");
+      const requestedNext = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/";
+      router.replace(safeNext);
       router.refresh();
     } catch (err: unknown) {
       setError(
