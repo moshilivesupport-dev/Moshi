@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
-import { Send, Loader2, Gift, Share2, MoreHorizontal, Smile } from "lucide-react";
+import { Send, Loader2, Gift, Share2, MoreHorizontal, Smile, Zap } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 type ChatMessage = {
@@ -21,11 +21,12 @@ type Props = {
   onGiftClick?: () => void;
   onShareClick?: () => void;
   onMoreClick?: () => void;
+  onBoosterClick?: () => void;
   teamAUserId?: string;
   teamBUserId?: string;
 };
 
-export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMoreClick, teamAUserId, teamBUserId }: Props) {
+export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMoreClick, onBoosterClick, teamAUserId, teamBUserId }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<RealtimeChannel | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -198,6 +199,7 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
           </button>
         </div>
         <button type="button" onClick={onGiftClick} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 to-pink-500 text-white"><Gift size={20}/></button>
+        <button type="button" onClick={onBoosterClick} aria-label="Boosters" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fuchsia-200/25 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-sky-500 text-white shadow-[0_0_16px_rgba(217,70,239,.22)]"><Zap size={20}/></button>
         <button type="button" onClick={onShareClick} aria-label="Partager" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19}/></button>
         <button type="button" onClick={onMoreClick} aria-label="Plus" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21}/></button>
       </form>
