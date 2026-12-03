@@ -1,0 +1,328 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import {
+  ArrowLeft, Palette, Video, LockKeyhole, Bell, Download, Check, Loader2,
+  AlertCircle, Monitor, Moon, Sun, Smartphone, Wifi, ShieldCheck, Eye, EyeOff,
+  ChevronRight, FileArchive, FileJson, RefreshCw,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { LANGUAGE_OPTIONS, type MoshiLanguage } from "@/lib/currency";
+import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
+import {
+  useMoshiSettings, type MoshiSettings, type PrivacyChoice, type VideoQuality,
+} from "@/components/providers/MoshiSettingsProvider";
+
+type Screen = "appearance" | "video" | "privacy" | "notifications" | "data";
+type Choice<T extends string> = { value: T; label: string; detail?: string };
+
+function Switch({ checked, onChange, label }: { checked: boolean; onChange: (value: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "moshi-gradient" : "bg-gray-200"}`}>
+      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`} />
+    </button>
+  );
+}
+
+function SettingRow({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return <div className="flex items-center gap-3 px-4 py-3.5">
+    <div className="min-w-0 flex-1">
+      <p className="text-sm font-semibold text-gray-900">{title}</p>
+      {description && <p className="mt-0.5 text-xs leading-5 text-gray-500">{description}</p>}
+    </div>
+    {children}
+  </div>;
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return <section className="space-y-2">
+    <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-gray-500">{title}</h2>
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm divide-y divide-gray-100">{children}</div>
+  </section>;
+}
+
+function ChoiceGrid<T extends string>({ value, options, onChange }: { value: T; options: Choice<T>[]; onChange: (value: T) => void }) {
+  return <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+    {options.map((option) => <button key={option.value} type="button" onClick={() => onChange(option.value)}
+      className={`rounded-xl border p-3 text-left transition ${value === option.value ? "border-transparent moshi-gradient text-white shadow-md" : "border-gray-200 bg-white text-gray-800 hover:border-purple-200"}`}>
+      <span className="block text-sm font-bold">{option.label}</span>
+      {option.detail && <span className={`mt-1 block text-xs ${value === option.value ? "text-white/85" : "text-gray-500"}`}>{option.detail}</span>}
+    </button>)}
+  </div>;
+}
+
+const QUALITY: Choice<VideoQuality>[] = [
+  { value: "auto", label: "Auto (recommandé)", detail: "S’adapte à ta connexion · ~200 Mo/h" },
+  { value: "low", label: "Basse · 360p", detail: "~200 Mo/h" },
+  { value: "medium", label: "Moyenne · 480p", detail: "~450 Mo/h" },
+  { value: "high", label: "Haute · 720p", detail: "~1 Go/h" },
+];
+const PRIVACY: Choice<PrivacyChoice>[] = [
+  { value: "everyone", label: "Tout le monde" },
+  { value: "followers", label: "Abonnés" },
+  { value: "nobody", label: "Personne" },
+];
+
+export default function SettingsDetailPage({ screen }: { screen: Screen }) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const { settings, ready, saving, saved, error, updateSetting, retrySave } = useMoshiSettings();
+  const { setPreferences } = useMoshiPreferences();
+  const [exportCategories, setExportCategories] = useState(["profile", "posts", "orders", "gifts", "messages"]);
+  const [exportFormat, setExportFormat] = useState<"zip" | "json">("zip");
+  const [password, setPassword] = useState("");
+  const [requesting, setRequesting] = useState(false);
+  const [exportError, setExportError] = useState("");
+  const [exportRequest, setExportRequest] = useState<{ id: string; status: string; expires_at: string } | null>(null);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [privateConfirmation, setPrivateConfirmation] = useState(false);
+
+  const titles: Record<Screen, string> = {
+    appearance: "Apparence", video: "Qualité vidéo", privacy: "Confidentialité",
+    notifications: "Notifications", data: "Télécharger mes données",
+  };
+  const icons = { appearance: Palette, video: Video, privacy: LockKeyhole, notifications: Bell, data: Download };
+  const Icon = icons[screen];
+
+  useEffect(() => {
+    if (screen !== "data") return;
+    let active = true;
+    (async () => {
+      setExportLoading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user || !active) { setExportLoading(false); return; }
+      const { data } = await supabase.from("user_data_export_requests")
+        .select("id,status,expires_at").eq("user_id", user.id)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (active && data) setExportRequest(data);
+      if (active) setExportLoading(false);
+    })();
+    return () => { active = false; };
+  }, [screen, supabase]);
+
+  async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
+    await updateSetting(key, value);
+    if (key === "language") setPreferences({ language: value as MoshiLanguage });
+  }
+
+  async function requestArchive() {
+    setExportError("");
+    if (!password.trim()) { setExportError("Confirme ton mot de passe pour protéger cette demande."); return; }
+    if (exportCategories.length === 0) { setExportError("Choisis au moins une catégorie."); return; }
+    setRequesting(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user?.email) throw new Error("Session invalide. Reconnecte-toi.");
+      const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password });
+      if (verifyError) throw new Error("Mot de passe incorrect.");
+      const { data, error: rpcError } = await supabase.rpc("request_user_data_export", {
+        p_categories: exportCategories, p_format: exportFormat,
+      });
+      if (rpcError) throw rpcError;
+      const request = Array.isArray(data) ? data[0] : data;
+      if (!request?.id) throw new Error("La demande n’a pas été créée.");
+      setExportRequest({ id: request.id, status: request.status || "ready", expires_at: request.expires_at });
+      setPassword("");
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Impossible de demander l’archive.");
+    } finally { setRequesting(false); }
+  }
+
+  const statusText = exportRequest?.status === "expired" || (exportRequest?.expires_at && new Date(exportRequest.expires_at) < new Date())
+    ? "Expirée" : exportRequest?.status === "ready" ? "Prête à télécharger" : "En préparation";
+
+  return <main className="min-h-[100dvh] bg-moshi-bg">
+    <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-purple-100 bg-white/95 px-4 py-3 backdrop-blur">
+      <button type="button" onClick={() => router.push("/settings")} aria-label="Retour aux paramètres"
+        className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50"><ArrowLeft className="h-5 w-5 text-gray-800" /></button>
+      <div className="min-w-0 flex-1">
+        <h1 className="text-lg font-extrabold text-gray-900">{titles[screen]}</h1>
+        <p className="text-[11px] text-gray-500">Personnalise ton expérience Moshi</p>
+      </div>
+      <Icon className="h-6 w-6 text-moshi-purple" />
+    </header>
+
+    <motion.div initial={{ x: 24, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ duration: settings.reducedMotion ? 0 : 0.22 }}
+      className="moshi-settings-scroll mx-auto max-w-xl space-y-5 px-4 py-5 pb-[calc(132px+env(safe-area-inset-bottom))]">
+      {(saved || saving) && <div role="status" className="flex items-center gap-2 rounded-xl bg-green-50 px-3 py-2 text-xs font-semibold text-green-700">
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+        {saving ? "Enregistrement…" : "Enregistré"}
+      </div>}
+      {error && <div role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><AlertCircle className="h-4 w-4" />{error}<button onClick={() => void retrySave()} className="ml-auto font-bold underline">Réessayer</button></div>}
+
+      {!ready ? <div className="space-y-3">{[1,2,3].map(n => <div key={n} className="h-20 animate-pulse rounded-2xl bg-white" />)}</div> : null}
+
+      {ready && screen === "appearance" && <>
+        <Group title="Thème">
+          <div className="grid grid-cols-3 gap-2 p-3">
+            {([
+              ["light", "Clair", Sun, "bg-white border-gray-200"],
+              ["dark", "Sombre", Moon, "bg-gray-900 border-gray-700"],
+              ["system", "Automatique", Smartphone, "bg-gradient-to-r from-white to-gray-900 border-gray-300"],
+            ] as const).map(([value,label,Preview,preview]) => <button key={value} type="button" onClick={() => void change("theme", value)}
+              className={`rounded-xl border-2 p-3 text-center ${settings.theme === value ? "border-purple-400 ring-2 ring-purple-100" : "border-gray-100"}`}>
+              <div className={`mx-auto mb-2 flex h-12 w-full items-center justify-center rounded-lg border ${preview}`}><Preview className={`h-5 w-5 ${value === "dark" ? "text-white" : "text-purple-500"}`} /></div>
+              <span className="text-xs font-bold text-gray-800">{label}</span>
+            </button>)}
+          </div>
+        </Group>
+        <Group title="Couleur d’accent">
+          <div className="grid grid-cols-4 gap-2 p-3">
+            {([
+              ["moshi","Moshi","linear-gradient(110deg,#ff8fb1,#9d7bea,#60a5fa)"],
+              ["blue","Bleu","linear-gradient(110deg,#60a5fa,#3b82f6,#22d3ee)"],
+              ["orange","Orange","linear-gradient(110deg,#fb923c,#f97316,#facc15)"],
+              ["green","Vert","linear-gradient(110deg,#34d399,#10b981,#84cc16)"],
+            ] as const).map(([value,label,gradient]) => <button key={value} type="button" onClick={() => void change("accent", value)}
+              className={`rounded-xl border p-2 ${settings.accent === value ? "border-purple-500 ring-2 ring-purple-100" : "border-gray-100"}`}>
+              <span className="mb-2 block h-8 rounded-lg" style={{ background: gradient }} />
+              <span className="text-[11px] font-semibold text-gray-700">{label}</span>
+            </button>)}
+          </div>
+        </Group>
+        <Group title="Taille du texte">
+          <div className="p-4">
+            <ChoiceGrid value={settings.textSize} onChange={v => void change("textSize", v)} options={[
+              {value:"small",label:"Petit",detail:"Aa"},
+              {value:"normal",label:"Normal",detail:"Aa"},
+              {value:"large",label:"Grand",detail:"Aa"},
+            ]} />
+            <p className="mt-3 rounded-xl bg-gray-50 p-3 text-center text-gray-700" style={{fontSize: settings.textSize === "small" ? 12 : settings.textSize === "large" ? 19 : 15}}>Aperçu du texte dans Moshi</p>
+          </div>
+          <SettingRow title="Animations réduites" description="Réduit les cœurs flottants, confettis et transitions.">
+            <Switch checked={settings.reducedMotion} onChange={v => void change("reducedMotion", v)} label="Animations réduites" />
+          </SettingRow>
+        </Group>
+        <Group title="Langue de l’application">
+          <SettingRow title="Langue" description="Langue utilisée dans les menus Moshi">
+            <select value={settings.language} onChange={e => void change("language", e.target.value as MoshiLanguage)} className="max-w-[150px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold">
+              {LANGUAGE_OPTIONS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
+            </select>
+          </SettingRow>
+        </Group>
+      </>}
+
+      {ready && screen === "video" && <>
+        <Group title="Qualité de lecture des lives">
+          <div className="p-4"><p className="mb-3 text-xs text-gray-500">Qualité générale utilisée lorsque le réseau n’est pas spécifié.</p><ChoiceGrid value={settings.playbackQuality} onChange={v => void change("playbackQuality", v)} options={QUALITY} /></div>
+        </Group>
+        <Group title="Selon le réseau">
+          <div className="p-4 space-y-3">
+            <div><p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Wifi className="h-4 w-4 text-blue-500" /> Sur Wi-Fi</p><ChoiceGrid value={settings.wifiQuality} onChange={v => void change("wifiQuality", v)} options={QUALITY} /></div>
+            <div className="border-t border-gray-100 pt-3"><p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Smartphone className="h-4 w-4 text-orange-500" /> Sur données mobiles</p><ChoiceGrid value={settings.mobileQuality} onChange={v => void change("mobileQuality", v)} options={QUALITY} /></div>
+          </div>
+        </Group>
+        <Group title="Économies de données">
+          <SettingRow title="Économiseur de données" description="Limite la qualité, désactive la lecture automatique et les vidéos en arrière-plan.">
+            <Switch checked={settings.dataSaver} onChange={v => void change("dataSaver", v)} label="Économiseur de données" />
+          </SettingRow>
+          <SettingRow title="Lecture automatique des vidéos" description="Choisis quand les vidéos démarrent automatiquement.">
+            <select value={settings.autoplay} onChange={e => void change("autoplay", e.target.value as MoshiSettings["autoplay"])} className="max-w-[145px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold">
+              <option value="always">Toujours</option><option value="wifi">Wi-Fi seulement</option><option value="never">Jamais</option>
+            </select>
+          </SettingRow>
+        </Group>
+        <Group title="Diffusion vendeur">
+          <div className="p-4">
+            <p className="mb-3 text-xs text-gray-500">Qualité d’envoi de ta caméra pendant un live vendeur.</p>
+            <ChoiceGrid value={settings.sellerUploadQuality} onChange={v => void change("sellerUploadQuality", v)} options={[
+              {value:"auto",label:"Auto",detail:"S’adapte à la connexion"},
+              {value:"480p",label:"480p",detail:"Connexion limitée"},
+              {value:"720p",label:"720p",detail:"Bon équilibre"},
+              {value:"1080p",label:"1080p",detail:"Connexion très stable"},
+            ]} />
+            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Si la connexion est faible, Moshi peut réduire la qualité pour éviter les coupures. Le réglage 1080p nécessite un débit montant stable.</p>
+          </div>
+        </Group>
+      </>}
+
+      {ready && screen === "privacy" && <>
+        <Group title="Compte">
+          <SettingRow title="Compte privé" description="Seuls tes abonnés approuvés voient ton contenu.">
+            <Switch checked={settings.privateAccount} onChange={v => void change("privateAccount", v)} label="Compte privé" />
+          </SettingRow>
+          <SettingRow title="Abonnés et abonnements">
+            <select value={settings.followerVisibility} onChange={e => void change("followerVisibility", e.target.value as MoshiSettings["followerVisibility"])} className="max-w-[145px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold"><option value="everyone">Tout le monde</option><option value="me">Moi seul</option></select>
+          </SettingRow>
+        </Group>
+        <Group title="Interactions">
+          {([
+            ["Qui peut m’envoyer des messages", "messagePermission"],
+            ["Qui peut commenter mes lives", "liveCommentPermission"],
+            ["Qui peut m’inviter à un live", "liveInvitePermission"],
+          ] as const).map(([label,key]) => <SettingRow key={key} title={label}>
+            <select value={settings[key]} onChange={e => void change(key, e.target.value as PrivacyChoice)} className="max-w-[145px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold">
+              {PRIVACY.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </SettingRow>)}
+        </Group>
+        <Group title="Visibilité">
+          <SettingRow title="Afficher mon statut en ligne"><Switch checked={settings.showOnlineStatus} onChange={v => void change("showOnlineStatus", v)} label="Afficher mon statut en ligne" /></SettingRow>
+          <SettingRow title="Apparaître dans les suggestions de comptes"><Switch checked={settings.accountSuggestions} onChange={v => void change("accountSuggestions", v)} label="Suggestions de comptes" /></SettingRow>
+          <SettingRow title="Activité dans Top donateurs" description="Désactivé : ton nom est masqué dans le classement."><Switch checked={settings.showGiftActivity} onChange={v => void change("showGiftActivity", v)} label="Afficher mon activité de dons" /></SettingRow>
+          <Link href="/settings/blocked" className="flex items-center gap-3 px-4 py-4 text-sm font-semibold text-gray-800"><EyeOff className="h-5 w-5 text-red-500" /> Utilisateurs bloqués <ChevronRight className="ml-auto h-5 w-5 text-moshi-purple" /></Link>
+        </Group>
+      </>}
+
+      {ready && screen === "notifications" && <Group title="Préférences de notification">
+        {([
+          ["Lives et invitations", "live"],
+          ["Messages", "messages"],
+          ["Commandes et livraisons", "orders"],
+          ["Promotions et nouveautés", "promotions"],
+        ] as const).map(([label,key]) => <SettingRow key={key} title={label} description="Notifications push et dans l’application">
+          <Switch checked={settings.notifications[key]} onChange={v => void change("notifications", {...settings.notifications,[key]:v})} label={label} />
+        </SettingRow>)}
+      </Group>}
+
+      {ready && screen === "data" && <>
+        <div className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm">
+          <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-moshi-purple"><FileArchive className="h-5 w-5" /></div>
+          <h2 className="text-sm font-bold text-gray-900">Une copie de tes données Moshi</h2>
+          <p className="mt-1 text-xs leading-5 text-gray-500">L’archive peut inclure ton profil, tes publications, tes commandes, ton historique des cadeaux et tes messages. Les médias stockés sur Cloudflare R2 sont fournis sous forme de liens et métadonnées, pas copiés dans l’archive.</p>
+        </div>
+        <Group title="Données à inclure">
+          {([
+            ["profile","Profil et informations du compte"],
+            ["posts","Publications, vidéos et stories"],
+            ["orders","Commandes et achats"],
+            ["gifts","Historique des cadeaux envoyés/reçus"],
+            ["messages","Messages de conversation"],
+          ] as const).map(([key,label]) => <label key={key} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-800">
+            <input type="checkbox" checked={exportCategories.includes(key)} onChange={e => setExportCategories(old => e.target.checked ? [...old,key] : old.filter(x => x !== key))} className="h-4 w-4 accent-purple-600" />{label}
+          </label>)}
+        </Group>
+        <Group title="Format de l’archive">
+          <div className="grid grid-cols-2 gap-2 p-3">
+            <button type="button" onClick={() => setExportFormat("zip")} className={`flex items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${exportFormat === "zip" ? "border-purple-400 bg-purple-50 text-purple-700" : "border-gray-200"}`}><FileArchive className="h-5 w-5" /> Fichier ZIP</button>
+            <button type="button" onClick={() => setExportFormat("json")} className={`flex items-center gap-2 rounded-xl border p-3 text-sm font-semibold ${exportFormat === "json" ? "border-purple-400 bg-purple-50 text-purple-700" : "border-gray-200"}`}><FileJson className="h-5 w-5" /> JSON</button>
+          </div>
+        </Group>
+        <Group title="Confirmation sécurisée">
+          <div className="p-4 space-y-3">
+            <label className="block text-xs font-semibold text-gray-600" htmlFor="export-password">Mot de passe du compte</label>
+            <input id="export-password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Confirme ton mot de passe" className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm" />
+            {exportError && <p role="alert" className="text-xs text-red-600">{exportError}</p>}
+            <button type="button" onClick={() => void requestArchive()} disabled={requesting || exportLoading || !!(exportRequest && exportRequest.status !== "expired" && new Date(exportRequest.expires_at) > new Date())}
+              className="flex w-full items-center justify-center gap-2 rounded-xl moshi-gradient px-4 py-3 text-sm font-bold text-white disabled:opacity-50">
+              {requesting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Demander mon archive
+            </button>
+            <p className="text-[11px] leading-5 text-gray-500">Une seule demande à la fois. Une nouvelle demande est possible après 24 h. Le lien est valable 7 jours.</p>
+          </div>
+        </Group>
+        <Group title="État de ta demande">
+          {exportLoading ? <div className="p-5 text-center text-sm text-gray-500"><Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />Chargement…</div> : exportRequest ? <div className="p-4">
+            <p className="text-sm font-bold text-gray-900">{statusText}</p>
+            <p className="mt-1 text-xs text-gray-500">Expire le {new Date(exportRequest.expires_at).toLocaleString("fr-FR")}</p>
+            {statusText === "Prête à télécharger" && <a href={`/api/settings/export?id=${encodeURIComponent(exportRequest.id)}`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white"><Download className="h-4 w-4" /> Télécharger l’archive</a>}
+          </div> : <p className="p-4 text-sm text-gray-500">Aucune demande d’archive pour le moment.</p>}
+        </Group>
+      </>}
+    </motion.div>
+  </main>;
+}
