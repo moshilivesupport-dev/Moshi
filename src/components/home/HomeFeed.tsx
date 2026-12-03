@@ -19,6 +19,8 @@ import {
   Share2,
   Plus,
   Check,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -106,6 +108,7 @@ function FeedVideo({
 
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
   const [playbackError, setPlaybackError] = useState(false);
   const [activeSubtitle, setActiveSubtitle] = useState("");
   const [progress, setProgress] = useState(0);
@@ -116,6 +119,14 @@ function FeedVideo({
   const [isWifi, setIsWifi] = useState(false);
   const canAutoPlay = !settings.dataSaver && settings.autoplay !== "never" &&
     (settings.autoplay === "always" || (settings.autoplay === "wifi" && isWifi));
+
+  useEffect(() => {
+    try { setIsMuted(localStorage.getItem("moshi:feed:muted") !== "false"); } catch { setIsMuted(true); }
+  }, []);
+
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = isMuted;
+  }, [isMuted, isVisible]);
 
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
@@ -179,7 +190,7 @@ function FeedVideo({
 
     const play = async () => {
       try {
-        video.muted = false;
+        video.muted = isMuted;
         await video.play();
       } catch (error) {
         if (
@@ -200,7 +211,7 @@ function FeedVideo({
       cancelled = true;
       video.pause();
     };
-  }, [isVisible, isPaused, canAutoPlay]);
+  }, [isVisible, isPaused, canAutoPlay, isMuted]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -298,6 +309,7 @@ function FeedVideo({
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+      <button type="button" onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();setIsMuted(previous=>{const next=!previous;try{localStorage.setItem("moshi:feed:muted",String(next));}catch{}return next;});}} aria-label={isMuted?"Activer le son":"Couper le son"} className="absolute right-4 top-[calc(env(safe-area-inset-top)+74px)] z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm">{isMuted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button>
 
       {playbackError && isVisible && <div className="absolute inset-x-6 top-1/2 z-30 -translate-y-1/2 rounded-2xl bg-black/65 p-4 text-center text-white"><p className="mb-3 text-sm font-semibold">Lecture momentanément indisponible</p><button type="button" onClick={event=>{event.stopPropagation();setPlaybackError(false);videoRef.current?.load();void videoRef.current?.play().catch(()=>setPlaybackError(true));}} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Réessayer</button></div>}
       {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/45 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
