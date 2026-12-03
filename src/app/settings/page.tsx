@@ -154,6 +154,8 @@ export default function SettingsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
   const { settings: appSettings, updateSetting: updateAppSetting } = useMoshiSettings();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -410,18 +412,23 @@ export default function SettingsPage() {
     if (!confirmed) return;
     const typed = window.prompt(t("Pour confirmer, écris exactement SUPPRIMER."));
     if (typed !== "SUPPRIMER") return;
-    const password = window.prompt(t("Saisis ton mot de passe pour confirmer la suppression."));
-    if (!password) return;
+    setDeletePassword("");
+    setShowDeletePassword(true);
+  }
+
+  async function confirmDeleteAccount() {
+    if (!deletePassword || deletingAccount) return;
     setDeletingAccount(true);
     setError("");
     try {
       const response = await fetch("/api/account/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password: deletePassword }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || t("Impossible de supprimer le compte."));
+      setShowDeletePassword(false);
       await supabase.auth.signOut();
       router.replace("/auth/login");
       router.refresh();
@@ -546,6 +553,20 @@ export default function SettingsPage() {
               iconStyle: "bg-indigo-50 text-indigo-600",
             },
             {
+              title: "Téléphone et e-mail",
+              description: "Gérer tes coordonnées de contact",
+              href: "/profile/edit",
+              icon: MessageCircle,
+              iconStyle: "bg-pink-50 text-pink-600",
+            },
+            {
+              title: "Langue de l’application",
+              description: "Choisir la langue de Moshi",
+              href: "/settings/appearance",
+              icon: Languages,
+              iconStyle: "bg-sky-50 text-sky-600",
+            },
+            {
               title: "Sécurité",
               description: "Protection et sécurité du compte",
               href: "/settings/security",
@@ -583,7 +604,7 @@ export default function SettingsPage() {
 
         <section>
           <h2 className="mb-2 px-1 text-sm font-bold text-gray-900">
-            {t("Préférences")}
+            {t("Affichage")}
           </h2>
 
           <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm divide-y divide-gray-100">
@@ -819,6 +840,20 @@ export default function SettingsPage() {
           </p>
         </div>
       </div>
+
+      {showDeletePassword && (
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
+            <h2 id="delete-account-title" className="text-base font-extrabold text-red-700">{t("Confirmer la suppression")}</h2>
+            <p className="mt-2 text-xs leading-5 text-gray-600">{t("Saisis ton mot de passe pour supprimer définitivement ton compte Moshi.")}</p>
+            <input type="password" autoComplete="current-password" value={deletePassword} onChange={event => setDeletePassword(event.target.value)} placeholder={t("Mot de passe actuel")} className="mt-4 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm" />
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setShowDeletePassword(false)} disabled={deletingAccount} className="flex-1 rounded-xl border border-gray-200 px-3 py-3 text-sm font-bold text-gray-700">{t("Annuler")}</button>
+              <button type="button" onClick={() => void confirmDeleteAccount()} disabled={!deletePassword || deletingAccount} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 px-3 py-3 text-sm font-bold text-white disabled:opacity-50">{deletingAccount && <Loader2 className="h-4 w-4 animate-spin" />}{t("Supprimer définitivement")}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
