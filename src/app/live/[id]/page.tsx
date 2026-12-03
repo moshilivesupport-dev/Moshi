@@ -153,6 +153,7 @@ export default function LiveRoomPage() {
 
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
+  const [followConfirmationVisible, setFollowConfirmationVisible] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [guestRequestLoading, setGuestRequestLoading] = useState(false);
   const [guestRequestSent, setGuestRequestSent] = useState(false);
@@ -712,6 +713,8 @@ export default function LiveRoomPage() {
         if (error) throw error;
 
         setIsFollowing(true);
+        setFollowConfirmationVisible(true);
+        window.setTimeout(() => setFollowConfirmationVisible(false), 2000);
       }
     } catch (error: any) {
       console.error("Erreur suivi :", error);
@@ -1027,7 +1030,7 @@ export default function LiveRoomPage() {
               </div>
               <p className="mt-0.5 text-[10px] leading-none text-white/75">♥ {likeCount.toLocaleString("fr-FR")} J’aime</p>
             </div>
-            {!isHost && <button type="button" onClick={handleFollow} disabled={followLoading || isFollowing} className={"ml-1 shrink-0 rounded-full px-2.5 py-1.5 text-[9px] font-extrabold text-white transition-all disabled:opacity-70 " + (isFollowing ? "bg-white/15 text-white/75" : "bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500")}>{followLoading ? "…" : isFollowing ? "Suivi ✓" : "+ Suivre"}</button>}
+            {!isHost && (!isFollowing || followConfirmationVisible) && <button type="button" onClick={handleFollow} disabled={followLoading || isFollowing} className={"ml-1 shrink-0 rounded-full px-2.5 py-1.5 text-[9px] font-extrabold text-white transition-all duration-300 disabled:opacity-70 " + (isFollowing ? "bg-white/15 text-white/75" : "bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500")}>{followLoading ? "…" : isFollowing ? "Suivi ✓" : "+ Suivre"}</button>}
           </div>
 
           <div className="pointer-events-auto flex shrink-0 items-center gap-2">
