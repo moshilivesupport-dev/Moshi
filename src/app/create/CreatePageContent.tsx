@@ -169,6 +169,7 @@ export default function CreatePageContent() {
   const [visibility, setVisibility] = useState<"public" | "followers" | "private">("public");
   const [allowComments, setAllowComments] = useState(true);
   const [allowShare, setAllowShare] = useState(true);
+  const [allowDownload, setAllowDownload] = useState(false);
   const [sounds, setSounds] = useState<Array<{ id: string; title: string; artist: string | null }>>([]);
   const [soundId, setSoundId] = useState("");
   const [soundLoading, setSoundLoading] = useState(false);
@@ -365,6 +366,7 @@ export default function CreatePageContent() {
         visibility,
         allowComments,
         allowShare,
+        allowDownload,
         soundId: soundId || null,
       });
 
@@ -635,6 +637,13 @@ export default function CreatePageContent() {
           <label className="flex items-center justify-between text-xs font-semibold text-gray-700">
             Autoriser le partage
             <input type="checkbox" checked={allowShare} disabled={uploading} onChange={(event) => setAllowShare(event.target.checked)} className="h-4 w-4 accent-violet-600" />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-xs font-semibold text-gray-700">
+            <span>
+              Autoriser les téléchargements
+              <span className="mt-1 block text-[10px] font-normal text-gray-400">Les vidéos téléchargées porteront le filigrane Moshi.</span>
+            </span>
+            <input type="checkbox" checked={allowDownload} disabled={uploading} onChange={(event) => setAllowDownload(event.target.checked)} className="h-4 w-4 shrink-0 accent-violet-600" />
           </label>
           <label className="flex items-center justify-between gap-3 text-xs font-semibold text-gray-700">
             <span className="flex items-center gap-2"><Music size={15} className="text-violet-600" /> Ajouter un son</span>
