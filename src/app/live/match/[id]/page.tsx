@@ -249,6 +249,20 @@ function DonorRanking({
   );
 }
 
+function BoosterIndicator({ booster, fading }: { booster: MatchBoosterId; fading?: boolean }) {
+  const icon = booster === "glove" ? "🥊" : booster === "mist" ? "🌫️" : "⏱️";
+  const seconds = booster === "glove" ? 20 : booster === "mist" ? 15 : 3;
+  return (
+    <div className={`absolute right-2 top-2 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/65 text-sm shadow-lg backdrop-blur ${fading?"opacity-0":"opacity-100"} transition-opacity duration-300`}>
+      <svg viewBox="0 0 36 36" className="absolute inset-0 h-full w-full -rotate-90">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.18)" strokeWidth="2" />
+        <circle cx="18" cy="18" r="15" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeDasharray="94.25" strokeDashoffset="0" style={{animation:`boosterRing ${seconds}s linear forwards`}} />
+      </svg>
+      <span>{icon}</span>
+    </div>
+  );
+}
+
 export default function LiveMatchPage() {
   const params = useParams();
   const router = useRouter();
@@ -336,7 +350,7 @@ export default function LiveMatchPage() {
       ? host?.full_name || host?.username || "Streamer 1"
       : opponent?.full_name || opponent?.username || "Streamer 2";
     const duration = booster === "glove" ? 20000 : booster === "mist" ? 15000 : 2500;
-    const labels = { glove: "GANT", mist: "BRUME", time: "TEMPS+" };
+  
     if (boosterTimers.current[target]) window.clearTimeout(boosterTimers.current[target]);
     setBoosterFading((current) => ({ ...current, [target]: false }));
     setActiveBoosters((current) => ({ ...current, [target]: booster }));
@@ -353,7 +367,7 @@ export default function LiveMatchPage() {
         setBoosterFading((current) => ({ ...current, [target]: false }));
       }, 300);
     }, duration);
-    void labels;
+
   };
 
   const handleMatchLike = async () => {
@@ -715,6 +729,7 @@ export default function LiveMatchPage() {
         @keyframes matchCount { 0% { transform: scale(2.5) rotate(-12deg); opacity:0; } 35% { transform:scale(1); opacity:1; } 100% { transform:scale(.65); opacity:0; } }
         @keyframes matchConfetti { 0% { transform:translateY(10px) rotate(0) scale(.5); opacity:0; } 25% { opacity:1; } 100% { transform:translateY(-40px) rotate(160deg) scale(1.2); opacity:0; } }
         @keyframes scorePop { 0% { transform:translate(-50%,14px) scale(.7); opacity:0; } 25% { transform:translate(-50%,0) scale(1.1); opacity:1; } 100% { transform:translate(-50%,-40px) scale(.9); opacity:0; } }
+        @keyframes boosterRing { to { stroke-dashoffset: 94.25; } }
       `}</style>
       <div className="absolute left-0 right-0 top-[166px] z-[5] h-[min(36dvh,370px)] min-h-[220px]">
         {previewPlayerCount === 2 ? (
@@ -723,8 +738,8 @@ export default function LiveMatchPage() {
               <section className="relative min-w-0 overflow-hidden border-r border-white/35">
                 <MatchVideo liveId={id} label={hostName} />
                 {activeBoosters.a === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-fuchsia-400 shadow-[inset_0_0_24px_rgba(217,70,239,.35)] ${boosterFading.a?"animate-pulse opacity-30":"animate-pulse opacity-100"}`} />}
-                <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">1er {scoreA>=scoreB?"👑":""}</div>
-                {activeBoosters.a && <div className={`absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-fuchsia-200/60 bg-black/65 text-sm shadow-[0_0_14px_rgba(217,70,239,.4)] ${boosterFading.a?"animate-pulse opacity-30":"opacity-100"}`}>{boosterIcons[activeBoosters.a]}</div>}
+                <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">{scoreA>=scoreB?"1er 👑":"2e"}</div>
+                {activeBoosters.a && <BoosterIndicator booster={activeBoosters.a} fading={boosterFading.a} />}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10">
                   <p className="truncate text-[11px] font-extrabold">{hostName}</p>
                   <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-2 py-0.5 text-[8px] font-black">STREAMER 1</span>
@@ -736,8 +751,8 @@ export default function LiveMatchPage() {
               <section className="relative min-w-0 overflow-hidden">
                 {opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900 text-center"><Loader2 className="mb-2 h-6 w-6 animate-spin text-white/65" /><p className="text-[10px] text-white/60">{opponentWasConnected ? "Connexion perdue…" : "En attente…"}</p></div>}
                 {activeBoosters.b === "glove" && <div className={`pointer-events-none absolute inset-0 border-[3px] border-sky-400 shadow-[inset_0_0_24px_rgba(56,189,248,.35)] ${boosterFading.b?"animate-pulse opacity-30":"animate-pulse opacity-100"}`} />}
-                <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">1er {scoreB>scoreA?"👑":""}</div>
-                {activeBoosters.b && <div className={`absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-sky-200/60 bg-black/65 text-sm shadow-[0_0_14px_rgba(56,189,248,.4)] ${boosterFading.b?"animate-pulse opacity-30":"opacity-100"}`}>{boosterIcons[activeBoosters.b]}</div>}
+                <div className="pointer-events-none absolute left-2 top-2 rounded-full border border-white/20 bg-black/55 px-2 py-1 text-[9px] font-black text-white/90">{scoreB>scoreA?"1er 👑":"2e"}</div>
+                {activeBoosters.b && <BoosterIndicator booster={activeBoosters.b} fading={boosterFading.b} />}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-10 text-right">
                   <p className="truncate text-[11px] font-extrabold">{opponentName}</p>
                   <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-blue-600 to-sky-400 px-2 py-0.5 text-[8px] font-black">STREAMER 2</span>
@@ -762,7 +777,7 @@ export default function LiveMatchPage() {
                 <section key={index} className={`relative min-h-0 min-w-0 overflow-hidden bg-zinc-950 ${previewPlayerCount===3&&index===0?"col-span-2":""} ${booster==="glove"?"ring-2 ring-inset ring-fuchsia-400":""}`}>
                   {index === 0 ? <MatchVideo liveId={id} label={hostName} /> : index === 1 && opponentLiveId ? <MatchVideo liveId={opponentLiveId} label={opponentName} /> : index === 1 ? <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-900"><Loader2 className="mb-1 h-5 w-5 animate-spin text-white/60"/><span className="text-[9px] text-white/55">{opponentWasConnected?"Connexion perdue…":"En attente…"}</span></div> : <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 to-black"><Users className="mb-2 h-6 w-6 text-white/25"/><span className="text-[10px] font-bold text-white/55">À connecter</span><span className="mt-1 text-[8px] text-white/30">Flux non disponible</span></div>}
                   <div className={`absolute left-2 top-2 z-20 rounded-full border bg-black/65 px-2 py-1 text-[9px] font-black text-white ${accent}`}>{rank===1?"👑 ":""}{rank}{rank===1?"er":"e"}</div>
-                  {booster && <div className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/25 bg-black/65 text-xs">{boosterIcons[booster]}</div>}
+                  {booster && <BoosterIndicator booster={booster} fading={!!boosterFading[side || "a"]} />}
                   <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-2 pb-2 pt-7">
                     <p className="truncate text-[10px] font-extrabold text-white">{name}</p>
                     <div className="flex items-center justify-between gap-1">
@@ -814,7 +829,7 @@ export default function LiveMatchPage() {
           <div className="flex h-8 w-full overflow-hidden">
             {scoreSegments.map((segment) => (
               <div key={segment.id} className={`relative flex h-full items-center justify-center overflow-hidden bg-gradient-to-r ${segment.gradient} transition-[width] duration-500`} style={{width:`${segment.width}%`}}>
-                {segment.id === "a" && <span className="truncate px-1 text-[11px] font-black text-white">{formatNumber(scoreA)}</span>}
+                {segment.id === "a" && <span className="truncate px-1 text-[11px] font-black text-white">{activeBoosters.b === "mist" ? "???" : formatNumber(scoreA)}</span>}
                 {segment.id === "b" && <span className="truncate px-1 text-[11px] font-black text-white">{activeBoosters.a === "mist" ? "???" : formatNumber(scoreB)}</span>}
                 {segment.id === "c" && <span className="text-[9px] font-black text-white/90">J3</span>}
                 {segment.id === "d" && <span className="text-[9px] font-black text-white/90">J4</span>}
