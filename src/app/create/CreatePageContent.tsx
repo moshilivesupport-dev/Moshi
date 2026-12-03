@@ -426,7 +426,7 @@ export default function CreatePageContent() {
     setCaption((previous) => `${previous}${separator}${addition} `);
   };
 
-  const handleUpload = async () => {
+  const handleUpload = async (forceNewSession = false) => {
     if (!file || !userId || uploading) return;
 
     if (duration === null || duration > MAX_DURATION) {
@@ -456,6 +456,7 @@ export default function CreatePageContent() {
         allowShare,
         allowDownload,
         soundId: soundId || null,
+        forceNewSession,
       });
 
       await clearCreateDraft().catch((draftError) => console.warn("Nettoyage du brouillon après publication impossible :", draftError));
@@ -798,7 +799,7 @@ export default function CreatePageContent() {
 
           <button
             type="button"
-            onClick={() => void handleUpload()}
+            onClick={() => void handleUpload(Boolean(error))}
             disabled={!file || !userId || uploading || authExpired}
             className="moshi-gradient flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-bold text-white shadow-lg transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
