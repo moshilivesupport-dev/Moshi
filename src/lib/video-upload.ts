@@ -282,7 +282,7 @@ export async function uploadVideoToR2({
     throw new Error("Format non pris en charge.");
   }
 
-  const {
+  let {
     data: { session },
     error: authError,
   } = await supabase.auth.getSession();
@@ -295,6 +295,7 @@ export async function uploadVideoToR2({
       });
       throw new Error("Ta session a expiré, reconnecte-toi.");
     }
+    session = refreshed.session;
   }
 
   // Récupérer le jeton courant avant chaque appel API. Sur iPhone, Safari
