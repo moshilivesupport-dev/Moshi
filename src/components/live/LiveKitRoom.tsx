@@ -524,7 +524,7 @@ function LiveVideoLayout({
           ) : (
             <>
               {/* Battle à deux : deux flux côte à côte, au-dessus de la zone de chat. */}
-              <div className="absolute left-0 right-0 top-[226px] z-[8] h-[min(30dvh,320px)] min-h-[185px] overflow-hidden border-y border-white/10 bg-black">
+              <div className="absolute left-0 right-0 top-[226px] z-[8] h-[min(24dvh,260px)] min-h-[150px] overflow-hidden border-y border-white/10 bg-black">
                 <div className="absolute inset-0 grid grid-cols-2 grid-rows-1">
                   {renderVideo(hostParticipant, hostTrack, hostCameraActive, "Hôte du live", "host")}
                   {renderVideo(
