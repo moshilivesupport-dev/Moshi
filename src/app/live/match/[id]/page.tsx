@@ -3,7 +3,7 @@
 
 import LiveMatchChat from "@/components/live/LiveMatchChat";
 import GiftPanel from "@/components/live/GiftPanel";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
@@ -268,6 +268,8 @@ export default function LiveMatchPage() {
   const [isRankingOpen, setIsRankingOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [countdown, setCountdown] = useState(0);
+  const [scorePulse, setScorePulse] = useState({ a: 0, b: 0 });
+  const previousScores = useRef<{ a: number | null; b: number | null }>({ a: null, b: null });
   const countdownStarted = useMemo(() => ({ current: false }), []);
 
   useEffect(() => {
@@ -573,6 +575,21 @@ export default function LiveMatchPage() {
   }, [live?.match_status, countdownStarted]);
 
   useEffect(() => {
+    if (!live) return;
+    const nextA = Number(live.team_a_score || 0);
+    const nextB = Number(live.team_b_score || 0);
+    const previous = previousScores.current;
+    const deltaA = previous.a === null ? 0 : Math.max(0, nextA - previous.a);
+    const deltaB = previous.b === null ? 0 : Math.max(0, nextB - previous.b);
+    previousScores.current = { a: nextA, b: nextB };
+    if (deltaA || deltaB) {
+      setScorePulse({ a: deltaA, b: deltaB });
+      const timer = window.setTimeout(() => setScorePulse({ a: 0, b: 0 }), 1250);
+      return () => window.clearTimeout(timer);
+    }
+  }, [live?.team_a_score, live?.team_b_score, live]);
+
+  useEffect(() => {
     if (live?.match_status !== "finished") return;
     const timer = window.setTimeout(() => router.push(`/live/${id}`), 8000);
     return () => window.clearTimeout(timer);
@@ -643,8 +660,9 @@ export default function LiveMatchPage() {
       <style jsx global>{`
         @keyframes matchCount { 0% { transform: scale(2.5) rotate(-12deg); opacity:0; } 35% { transform:scale(1); opacity:1; } 100% { transform:scale(.65); opacity:0; } }
         @keyframes matchConfetti { 0% { transform:translateY(10px) rotate(0) scale(.5); opacity:0; } 25% { opacity:1; } 100% { transform:translateY(-40px) rotate(160deg) scale(1.2); opacity:0; } }
+        @keyframes scorePop { 0% { transform:translate(-50%,14px) scale(.7); opacity:0; } 25% { transform:translate(-50%,0) scale(1.1); opacity:1; } 100% { transform:translate(-50%,-40px) scale(.9); opacity:0; } }
       `}</style>
-      <div className="absolute left-0 right-0 top-[166px] z-[5] h-[min(43dvh,420px)] min-h-[220px]">
+      <div className="absolute left-0 right-0 top-[166px] z-[5] h-[min(34dvh,360px)] min-h-[220px]">
         <div className="absolute inset-0 grid grid-cols-2">
           <section className="relative min-w-0 overflow-hidden border-r border-white/35">
             <MatchVideo liveId={id} label={hostName} />
@@ -652,6 +670,7 @@ export default function LiveMatchPage() {
               <p className="truncate text-[11px] font-extrabold">{hostName}</p>
               <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-violet-600 to-pink-500 px-2 py-0.5 text-[8px] font-black">STREAMER 1</span>
               {live.match_status === "finished" && <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-[8px] font-black ${scoreA===scoreB?"bg-zinc-600":"text-zinc-950 bg-amber-300"}`}>{scoreA===scoreB?"ÉGALITÉ":scoreA>scoreB?"👑 GAGNÉ":"PERDU"}</span>}
+              {scorePulse.a > 0 && <span className="pointer-events-none absolute left-1/2 top-[28%] z-20 -translate-x-1/2 animate-[scorePop_1.2s_ease-out] text-xl font-black text-fuchsia-200 drop-shadow-[0_0_12px_rgba(236,72,153,0.9)]">+{formatNumber(scorePulse.a)}</span>}
             </div>
           </section>
           <section className="relative min-w-0 overflow-hidden">
@@ -660,13 +679,14 @@ export default function LiveMatchPage() {
               <p className="truncate text-[11px] font-extrabold">{opponentName}</p>
               <span className="mt-1 inline-flex rounded-full bg-gradient-to-r from-blue-600 to-sky-400 px-2 py-0.5 text-[8px] font-black">STREAMER 2</span>
               {live.match_status === "finished" && <span className={`ml-1 inline-flex rounded-full px-2 py-0.5 text-[8px] font-black ${scoreA===scoreB?"bg-zinc-600":"text-zinc-950 bg-amber-300"}`}>{scoreA===scoreB?"ÉGALITÉ":scoreB>scoreA?"👑 GAGNÉ":"PERDU"}</span>}
+              {scorePulse.b > 0 && <span className="pointer-events-none absolute left-1/2 top-[28%] z-20 -translate-x-1/2 animate-[scorePop_1.2s_ease-out] text-xl font-black text-sky-200 drop-shadow-[0_0_12px_rgba(56,189,248,0.9)]">+{formatNumber(scorePulse.b)}</span>}
             </div>
           </section>
         </div>
         <div className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-gradient-to-br from-violet-600 to-pink-500 px-3 py-1.5 text-sm font-black italic shadow-[0_0_22px_rgba(217,70,239,0.6)]">VS</div>
         {live.match_status === "finished" && scoreA !== scoreB && <div className={`pointer-events-none absolute inset-y-0 ${scoreA>scoreB?"left-0":"right-0"} w-1/2 overflow-hidden`}>{Array.from({length:18}).map((_,i)=><span key={i} className="absolute animate-[matchConfetti_2s_ease-out_infinite] text-sm" style={{left:`${(i*17)%94}%`,top:`${(i*29)%88}%`,animationDelay:`${i*65}ms`}}>✦</span>)}</div>}
       </div>
-      <div className="absolute left-2 right-2 top-[calc(166px+min(43dvh,420px)+4px)] z-10 flex rounded-xl border border-white/10 bg-black/45 backdrop-blur-xl">
+      <div className="absolute left-2 right-2 top-[calc(166px+min(34dvh,360px)+4px)] z-10 flex rounded-xl border border-white/10 bg-black/45 backdrop-blur-xl">
         <DonorRanking title={`TOP · ${hostName}`} donors={donorsA} loading={donorsLoading} color="pink" />
         <div className="my-2 w-px bg-white/10" />
         <DonorRanking title={`TOP · ${opponentName}`} donors={donorsB} loading={donorsLoading} color="blue" />
