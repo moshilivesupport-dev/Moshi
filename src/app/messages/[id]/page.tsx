@@ -516,7 +516,7 @@ export default function ConversationPage() {
 
           <form
             onSubmit={sendMessage}
-            className="sticky bottom-0 flex items-center gap-2 border-t border-gray-100 bg-white/95 p-3 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-xl"
+            className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 border-t border-gray-100 bg-white/95 p-3 pb-3 backdrop-blur-xl"
           >
             <input
               ref={inputRef}
