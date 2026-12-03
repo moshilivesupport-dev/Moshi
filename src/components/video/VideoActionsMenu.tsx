@@ -149,31 +149,50 @@ async function downloadWithWatermark(
       context.drawImage(video, 0, 0, width, height);
 
       const padding = Math.max(18, Math.round(width * 0.025));
-      const fontSize = Math.max(20, Math.round(width * 0.035));
-      const watermarkY = height - padding * 2;
+      const logoMaxWidth = Math.round(width * 0.24);
+      const logoMaxHeight = Math.round(height * 0.065);
+      const logo = new Image();
+      logo.src = "/brand/moshi-logo.jpg";
 
-      context.save();
-      context.textAlign = "right";
-      context.textBaseline = "bottom";
-      context.shadowColor = "rgba(0,0,0,0.85)";
-      context.shadowBlur = 7;
-      context.fillStyle = "#ffffff";
-      context.font = `bold ${fontSize}px Arial`;
+      // Le filigrane est la marque Moshi uniquement, jamais le nom du créateur.
+      const drawMoshiWatermark = () => {
+        context.save();
+        context.globalAlpha = 0.94;
+        if (logo.complete && logo.naturalWidth > 0) {
+          const ratio = Math.min(
+            logoMaxWidth / logo.naturalWidth,
+            logoMaxHeight / logo.naturalHeight
+          );
+          const logoWidth = logo.naturalWidth * ratio;
+          const logoHeight = logo.naturalHeight * ratio;
+          const x = width - padding - logoWidth;
+          const y = height - padding - logoHeight;
+          context.fillStyle = "rgba(0,0,0,0.34)";
+          const radius = Math.max(8, Math.round(logoHeight * 0.18));
+          context.beginPath();
+          context.roundRect(
+            x - padding * 0.35,
+            y - padding * 0.2,
+            logoWidth + padding * 0.7,
+            logoHeight + padding * 0.4,
+            radius
+          );
+          context.fill();
+          context.drawImage(logo, x, y, logoWidth, logoHeight);
+        } else {
+          const fontSize = Math.max(20, Math.round(width * 0.035));
+          context.textAlign = "right";
+          context.textBaseline = "bottom";
+          context.shadowColor = "rgba(0,0,0,0.85)";
+          context.shadowBlur = 7;
+          context.fillStyle = "#ffffff";
+          context.font = `bold ${fontSize}px Arial`;
+          context.fillText("MOSHI", width - padding, height - padding);
+        }
+        context.restore();
+      };
 
-      context.fillText("MOSHI", width - padding, watermarkY);
-
-      context.font = `${Math.max(
-        13,
-        Math.round(fontSize * 0.65)
-      )}px Arial`;
-
-      context.fillText(
-        `@${creatorUsername}`,
-        width - padding,
-        watermarkY - fontSize * 1.15
-      );
-
-      context.restore();
+      drawMoshiWatermark();
 
       animationFrame = requestAnimationFrame(drawFrame);
     };
@@ -205,7 +224,7 @@ async function downloadWithWatermark(
     const anchor = document.createElement("a");
 
     anchor.href = downloadUrl;
-    anchor.download = `moshi-${creatorUsername}-video.${extension}`;
+    anchor.download = `moshi-video.${extension}`;
 
     document.body.appendChild(anchor);
     anchor.click();
