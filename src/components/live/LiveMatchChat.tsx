@@ -78,31 +78,31 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
     let cancelled = false;
 
     const channel = supabase
-      .channel(`live-match-chat-${liveId}`, {
-        config: {
-          broadcast: {
-            self: false,
-          },
-        },
-      })
-      .on("broadcast", { event: "message" }, ({ payload }) => {
-        const incoming = payload as ChatMessage;
-
-        if (
-          !incoming?.id ||
-          !incoming?.text ||
-          !incoming?.userId
-        ) {
-          return;
-        }
-
-        setMessages((previous) => {
-          if (previous.some((item) => item.id === incoming.id)) {
-            return previous;
-          }
-
-          return [...previous, incoming].slice(-60);
-        });
+      .channel(`live-match-chat-db-${liveId}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "live_messages",
+        filter: `live_id=eq.${liveId}`,
+      }, async ({ new: row }) => {
+        const record = row as { id: string; user_id: string; content: string; created_at: string };
+        if (!record?.id || !record.user_id) return;
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("username,full_name,avatar_url")
+          .eq("id", record.user_id)
+          .maybeSingle();
+        const incoming: ChatMessage = {
+          id: record.id,
+          userId: record.user_id,
+          name: profile?.full_name || profile?.username || "Spectateur",
+          avatar: profile?.avatar_url || null,
+          text: record.content,
+          createdAt: new Date(record.created_at).getTime(),
+        };
+        setMessages((previous) => previous.some((item) => item.id === incoming.id)
+          ? previous
+          : [...previous, incoming].slice(-60));
       })
       .subscribe((status) => {
         if (cancelled) return;
@@ -110,6 +110,38 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
       });
 
     channelRef.current = channel;
+
+    void (async () => {
+      const { data: rows, error } = await supabase
+        .from("live_messages")
+        .select("id,user_id,content,created_at")
+        .eq("live_id", liveId)
+        .order("created_at", { ascending: true })
+        .limit(60);
+      if (cancelled || error || !rows?.length) return;
+      const ids = Array.from(new Set(rows.map((row) => row.user_id)));
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id,username,full_name,avatar_url")
+        .in("id", ids);
+      if (cancelled) return;
+      const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
+      const history: ChatMessage[] = rows.map((row) => {
+        const profile = profileMap.get(row.user_id);
+        return {
+          id: row.id,
+          userId: row.user_id,
+          name: profile?.full_name || profile?.username || "Spectateur",
+          avatar: profile?.avatar_url || null,
+          text: row.content,
+          createdAt: new Date(row.created_at).getTime(),
+        };
+      });
+      setMessages((previous) => {
+        const known = new Set(previous.map((item) => item.id));
+        return [...history.filter((item) => !known.has(item.id)), ...previous].slice(-60);
+      });
+    })();
 
     return () => {
       cancelled = true;
@@ -134,46 +166,22 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
     const channel = channelRef.current;
     if (!channel) return;
 
-    const outgoing: ChatMessage = {
-      id: crypto.randomUUID(),
-      userId,
-      name: userName,
-      avatar,
-      text: text.slice(0, 300),
-      createdAt: Date.now(),
-    };
-
     setSending(true);
-    setMessage("");
-
-    setMessages((previous) =>
-      [...previous, outgoing].slice(-60)
-    );
-
     try {
-      const result = await channel.send({
-        type: "broadcast",
-        event: "message",
-        payload: outgoing,
+      const { error } = await supabase.from("live_messages").insert({
+        live_id: liveId,
+        user_id: userId,
+        content: text.slice(0, 300),
       });
-
-      if (result !== "ok") {
-        setMessages((previous) =>
-          previous.filter((item) => item.id !== outgoing.id)
-        );
-        setMessage(text);
-      }
+      if (error) throw error;
+      setMessage("");
     } catch (error) {
-      console.error("Envoi du message Match Live :", error);
-
-      setMessages((previous) =>
-        previous.filter((item) => item.id !== outgoing.id)
-      );
+      console.error("Enregistrement du commentaire Match Live :", error);
       setMessage(text);
     } finally {
       setSending(false);
     }
-  }, [message, userId, ready, sending, userName, avatar]);
+  }, [message, userId, ready, sending, liveId, supabase]);
 
   return (
     <section className="pointer-events-auto absolute bottom-[max(env(safe-area-inset-bottom),10px)] left-3 right-3 z-30 mx-auto flex max-w-2xl flex-col">
