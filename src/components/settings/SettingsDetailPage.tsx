@@ -320,7 +320,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
               <Switch checked={settings.notifications.previewMessages} onChange={v => void changeNotification("previewMessages", v)} label="Aperçu des messages" />
             </SettingRow>
             <SettingRow title="Sécurité du compte" description="Alertes de sécurité toujours activées">
-              <badge color="success" label="Obligatoire" />
+              <span className="rounded-full bg-green-50 px-3 py-1 text-[10px] font-bold text-green-700">Obligatoire</span>
             </SettingRow>
           </Group>
           <Group title="Heures calmes">
