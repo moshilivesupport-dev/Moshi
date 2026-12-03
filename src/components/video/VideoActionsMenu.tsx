@@ -138,6 +138,14 @@ async function downloadWithWatermark(videoUrl: string) {
       };
     });
 
+    const logo = new Image();
+    logo.src = "/brand/moshi-logo.jpg";
+    try {
+      await logo.decode();
+    } catch (logoError) {
+      console.warn("Logo Moshi indisponible pour le filigrane :", logoError);
+    }
+
     let animationFrame = 0;
 
     const drawFrame = () => {
@@ -148,9 +156,6 @@ async function downloadWithWatermark(videoUrl: string) {
       const padding = Math.max(18, Math.round(width * 0.025));
       const logoMaxWidth = Math.round(width * 0.24);
       const logoMaxHeight = Math.round(height * 0.065);
-      const logo = new Image();
-      logo.src = "/brand/moshi-logo.jpg";
-
       // Le filigrane est la marque Moshi uniquement, jamais le nom du créateur.
       const drawMoshiWatermark = () => {
         context.save();
