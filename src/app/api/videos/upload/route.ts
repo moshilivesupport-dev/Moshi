@@ -177,9 +177,9 @@ type R2Bucket = {
   delete(key: string): Promise<void>;
 };
 
-function jsonError(message: string, status = 400, errorId?: string) {
+function jsonError(message: string, status = 400, errorId?: string, reason?: string) {
   return NextResponse.json(
-    { error: message, ...(errorId ? { errorId } : {}) },
+    { error: message, ...(reason ? { reason } : {}), ...(errorId ? { errorId } : {}) },
     {
       status,
       headers: errorId ? { "x-moshi-error-id": errorId } : undefined,
@@ -516,7 +516,7 @@ export async function POST(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
+      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
     }
 
     const body = await request.json().catch(() => null);
@@ -977,7 +977,7 @@ export async function PUT(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
+      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
     }
 
     const sessionId =
@@ -1074,7 +1074,7 @@ export async function DELETE(request: NextRequest) {
     const user = await authenticate(request);
 
     if (!user) {
-      return jsonError("Session expirée, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8));
+      return jsonError("Ta session a expiré, reconnecte-toi.", 401, crypto.randomUUID().slice(0, 8), "invalid_or_expired_access_token");
     }
 
     const sessionId =
