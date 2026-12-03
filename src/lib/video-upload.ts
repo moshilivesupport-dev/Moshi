@@ -15,6 +15,7 @@ type UploadOptions = {
   allowShare?: boolean;
   allowDownload?: boolean;
   soundId?: string | null;
+  forceNewSession?: boolean;
 };
 
 type ApiResponse = {
@@ -31,6 +32,7 @@ type ApiResponse = {
   uploadedParts?: Array<{ partNumber: number; etag: string }>;
   directUploaded?: boolean;
   completedVideoId?: string;
+  reason?: string;
 };
 
 const API_URL = "/api/videos/upload";
@@ -46,8 +48,9 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   } catch (parseError) {
     console.error("Réponse JSON d'upload illisible :", parseError);
     if (!response.ok && response.status >= 500) {
-      console.error("Réponse serveur d'upload illisible :", { status: response.status, error: parseError });
-      throw new Error("L'envoi est momentanément indisponible, réessaie plus tard");
+      const errorId = response.headers.get("x-moshi-error-id");
+      console.error("Réponse serveur d'upload illisible :", { status: response.status, errorId });
+      throw new Error(`Service d'envoi indisponible (réf. ${errorId || "non disponible"}).`);
     }
     throw new Error(response.ok ? "Réponse du service d'envoi invalide." : "L'envoi est momentanément indisponible, réessaie plus tard");
   }
@@ -56,9 +59,12 @@ async function readResponse(response: Response): Promise<ApiResponse> {
     if (response.status === 401) {
       throw new Error("Ta session a expiré, reconnecte-toi.");
     }
+    if (response.status === 413) {
+      throw new Error("Vidéo trop lourde (max 500 Mo).");
+    }
     if (response.status >= 500) {
-      console.error("Échec serveur de l'envoi vidéo :", { status: response.status, errorId: data?.errorId });
-      throw new Error("L'envoi est momentanément indisponible, réessaie plus tard");
+      console.error("Échec serveur de l'envoi vidéo :", { status: response.status, errorId: data?.errorId, reason: data?.reason });
+      throw new Error(`Service d'envoi indisponible (réf. ${data?.errorId || response.headers.get("x-moshi-error-id") || "non disponible"}).`);
     }
     throw new Error(data?.error || `Erreur serveur (${response.status}).`);
   }
@@ -66,94 +72,15 @@ async function readResponse(response: Response): Promise<ApiResponse> {
   return data;
 }
 
-async function uploadPart(
-  url: string,
-  chunk: Blob,
-  onProgress: (loaded: number, total: number) => void,
-  signal?: AbortSignal,
-  reportFailure?: (details: { httpStatus: number; providerCode: string; providerMessage: string; storageResponse: string }) => Promise<string | undefined>
-): Promise<ApiResponse> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    const abort = () => xhr.abort();
-    if (signal?.aborted) {
-      reject(new DOMException("Envoi annulé.", "AbortError"));
-      return;
-    }
-    signal?.addEventListener("abort", abort, { once: true });
-
-    xhr.upload.onprogress = (event: ProgressEvent) => {
-      if (event.lengthComputable) onProgress(event.loaded, event.total);
-    };
-    xhr.onload = async () => {
-      signal?.removeEventListener("abort", abort);
-      if (xhr.status < 200 || xhr.status >= 300) {
-        const providerMessage = xhr.responseText
-          .match(new RegExp("<Message>([^<]+)</Message>", "i"))?.[1];
-        const providerCode = xhr.responseText
-          .match(new RegExp("<Code>([^<]+)</Code>", "i"))?.[1];
-        let errorId = crypto.randomUUID().slice(0, 8);
-        try {
-          errorId = await reportFailure?.({
-            httpStatus: xhr.status,
-            providerCode: providerCode || "",
-            providerMessage: providerMessage || "",
-            storageResponse: xhr.responseText || "",
-          }) || errorId;
-        } catch (reportError) {
-          console.error("Impossible de transmettre le détail de l'erreur R2 au Worker :", reportError);
-        }
-        console.error("Erreur directe Cloudflare R2 :", {
-          errorId,
-          status: xhr.status,
-          code: providerCode,
-          message: providerMessage,
-          response: xhr.responseText,
-        });
-        reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
-        return;
-      }
-      const etag = xhr.getResponseHeader("ETag")?.replace(/^"|"$/g, "");
-      if (!etag) {
-        console.error("ETag absent après le transfert multipart R2.", { status: xhr.status });
-        reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
-        return;
-      }
-      resolve({ etag });
-    };
-    xhr.onerror = async () => {
-      signal?.removeEventListener("abort", abort);
-      try {
-        const errorId = await reportFailure?.({
-          httpStatus: xhr.status || 0,
-          providerCode: "NETWORK_OR_CORS_ERROR",
-          providerMessage: "XHR network or CORS failure",
-          storageResponse: xhr.responseText || "",
-        });
-        console.error("Erreur réseau/CORS pendant le PUT R2 :", { errorId: errorId || null, status: xhr.status });
-      } catch (reportError) {
-        console.error("Impossible de transmettre l'erreur réseau R2 au Worker :", reportError);
-      }
-      reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
-    };
-    xhr.onabort = () => {
-      signal?.removeEventListener("abort", abort);
-      reject(new DOMException("Envoi annulé.", "AbortError"));
-    };
-    xhr.send(chunk);
-  });
-}
-
 async function uploadDirect(
   url: string,
-  file: File,
+  file: Blob,
   onProgress: (loaded: number, total: number) => void,
   getAuthHeaders: () => Promise<Record<string, string>>,
   refreshAuthHeaders: () => Promise<Record<string, string>>,
   signal?: AbortSignal
-): Promise<void> {
-  const send = async (authHeaders: Record<string, string>): Promise<void> =>
+): Promise<ApiResponse> {
+  const send = async (authHeaders: Record<string, string>): Promise<ApiResponse> =>
     new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", url);
@@ -179,19 +106,28 @@ async function uploadDirect(
           return;
         }
         if (xhr.status < 200 || xhr.status >= 300) {
-          console.error("Échec du transfert direct R2 :", {
-            status: xhr.status, errorId: data.errorId, response: xhr.responseText,
+          console.error("Échec du transfert vidéo via Worker :", {
+            status: xhr.status, errorId: data.errorId, reason: data.reason,
           });
-          reject(new Error(xhr.status >= 500
-            ? "L'envoi est momentanément indisponible, réessaie plus tard"
-            : (data.error || "Échec de l'envoi vidéo.")));
+          if (xhr.status === 401) {
+            const authError = new Error("AUTH_RETRY_REQUIRED") as Error & { status?: number };
+            authError.status = 401;
+            reject(authError);
+            return;
+          }
+          const message = xhr.status === 413
+            ? "Vidéo trop lourde (max 500 Mo)."
+            : xhr.status >= 500
+              ? `Service d'envoi indisponible (réf. ${data.errorId || "non disponible"}).`
+              : (data.error || `Échec de l'envoi vidéo (HTTP ${xhr.status}).`);
+          reject(new Error(message));
           return;
         }
-        resolve();
+        resolve(data);
       };
       xhr.onerror = () => {
         signal?.removeEventListener("abort", abort);
-        reject(new Error("L'envoi est momentanément indisponible, réessaie plus tard"));
+        reject(new Error("Connexion interrompue, réessaie."));
       };
       xhr.onabort = () => {
         signal?.removeEventListener("abort", abort);
@@ -201,10 +137,10 @@ async function uploadDirect(
     });
 
   try {
-    await send(await getAuthHeaders());
+    return await send(await getAuthHeaders());
   } catch (error) {
     if ((error as { status?: number })?.status !== 401) throw error;
-    await send(await refreshAuthHeaders());
+    return await send(await refreshAuthHeaders());
   }
 }
 async function createThumbnailDataUrl(file: File): Promise<string | null> {
@@ -258,6 +194,7 @@ export async function uploadVideoToR2({
   allowShare = true,
   allowDownload = false,
   soundId = null,
+  forceNewSession = false,
 }: UploadOptions): Promise<string> {
   if (!file || file.size <= 0 || file.size > MAX_FILE_SIZE) {
     throw new Error("Vidéo trop lourde (max 500 Mo).");
@@ -367,6 +304,20 @@ export async function uploadVideoToR2({
   let resumed: ApiResponse | null = null;
 
   try {
+    if (forceNewSession) {
+      const previousSessionId = localStorage.getItem(resumeKey);
+      localStorage.removeItem(resumeKey);
+      if (previousSessionId) {
+        try {
+          await authenticatedFetch(`${API_URL}?sessionId=${encodeURIComponent(previousSessionId)}`, {
+            method: "DELETE",
+            signal,
+          });
+        } catch (cleanupError) {
+          console.warn("Nettoyage de l'ancienne session avant nouvel essai impossible :", cleanupError);
+        }
+      }
+    }
     onStatus?.("preparing");
     onProgress?.(0);
 
@@ -468,37 +419,17 @@ export async function uploadVideoToR2({
 
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          const signResponse = await authenticatedFetch(API_URL, {
-            method: "POST",
-            headers: {
-              ...(await getAuthHeaders()),
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              action: "signPart",
-              sessionId,
-              partNumber,
-            }),
-          });
-          const signed = await readResponse(signResponse);
-          if (!signed.uploadUrl) {
-            throw new Error("R2 n'a pas fourni d'URL d'envoi temporaire.");
-          }
-          partResult = await uploadPart(
-            signed.uploadUrl,
+          // Chaque morceau passe par le Worker et son binding R2 : aucun secret S3
+          // ni CORS inter-domaines n'est nécessaire pour écrire dans le bucket.
+          partResult = await uploadDirect(
+            `${API_URL}?sessionId=${encodeURIComponent(sessionId)}&partNumber=${partNumber}`,
             chunk,
-            (loaded) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90))),
-            signal,
-            async (details) => {
-              const reportResponse = await authenticatedFetch(API_URL, {
-                method: "POST",
-                headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
-                body: JSON.stringify({ action: "reportPartError", sessionId, partNumber, ...details }),
-              });
-              const report = await reportResponse.json().catch(() => null) as ApiResponse | null;
-              return report?.errorId;
-            }
+            (loaded, total) => onProgress?.(Math.min(90, Math.round(((completedBytes + loaded) / file.size) * 90) + Math.round((loaded / total) * 0))),
+            getAuthHeaders,
+            refreshAuthHeaders,
+            signal
           );
+          if (!partResult.etag) throw new Error(`R2 n'a pas confirmé la partie ${partNumber}.`);
           const recordedResponse = await authenticatedFetch(API_URL, {
             method: "POST",
             headers: { ...(await getAuthHeaders()), "Content-Type": "application/json" },
