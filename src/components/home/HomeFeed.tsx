@@ -38,6 +38,7 @@ interface FeedItem {
   type: "video" | "live";
   url: string;
   thumbnail_url?: string | null;
+  sound_id?: string | null;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -539,7 +540,7 @@ export default function HomeFeed({
       let videosQuery = supabase
         .from("videos")
         .select(
-          "id, url, thumbnail_url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments"
+          "id, url, thumbnail_url, sound_id, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments"
         )
         .eq("status", "published")
         .eq("is_public", true)
@@ -653,6 +654,7 @@ export default function HomeFeed({
         type: "video",
         url: `/api/videos/${encodeURIComponent(video.id)}`,
         thumbnail_url: video.thumbnail_url || null,
+        sound_id: video.sound_id || null,
         caption: video.caption,
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
@@ -1402,6 +1404,9 @@ export default function HomeFeed({
                   {formatNumber(item.save_count || 0)}
                 </span>
               </button>
+              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} aria-label="Ouvrir le son" className="mt-1 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-4 border-white/70 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 shadow-lg">
+                {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover animate-[spin_8s_linear_infinite]" unoptimized/> : <span className="text-lg">♫</span>}
+              </Link>
             </div>
 
             <div className="absolute bottom-[calc(92px+env(safe-area-inset-bottom))] left-4 right-16 z-20 space-y-2">
