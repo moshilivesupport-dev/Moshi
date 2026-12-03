@@ -36,6 +36,7 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
+  sponsored?: boolean;
   allow_download: boolean;
   user_id: string;
   profiles: {
@@ -429,13 +430,23 @@ export default function HomeFeed({
         }
       }
 
-      let communityCountry: string | null = null;\n      let communityCity: string | null = null;\n      if (mode === "community" && currentUser) {\n        const { data: me, error: meError } = await supabase.from("profiles").select("country,city").eq("id", currentUser.id).maybeSingle();\n        if (meError) throw meError;\n        communityCountry = me?.country || null;\n        communityCity = me?.city || null;\n      }\n\n      let videosQuery = supabase
+      let communityCountry: string | null = null;
+      let communityCity: string | null = null;
+      if (mode === "community" && currentUser) {
+        const { data: me, error: meError } = await supabase.from("profiles").select("country,city").eq("id", currentUser.id).maybeSingle();
+        if (meError) throw meError;
+        communityCountry = me?.country || null;
+        communityCity = me?.city || null;
+      }
+
+      let videosQuery = supabase
         .from("videos")
         .select(
-          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download"
+          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id"
         )
         .eq("status", "published")
         .eq("is_public", true)
+        .is("product_id", null)
         .order("created_at", { ascending: false })
         .limit(30);
 
@@ -445,7 +456,27 @@ export default function HomeFeed({
 
       const { data: videosData, error: videosError } = await videosQuery;
 
-      if (videosError) throw videosError;\n\n      let communityVideos = videosData || [];\n      if (mode === "community") {\n        if (!communityCountry) communityVideos = [];\n        else {\n          const { data: communityProfiles, error: cpError } = await supabase.from("profiles").select("id,country,city").eq("country", communityCountry);\n          if (cpError) throw cpError;\n          const cityIds = (communityProfiles || []).filter(p => communityCity && p.city === communityCity).map(p => p.id);\n          const countryIds = (communityProfiles || []).map(p => p.id);\n          const prioritized = [...new Set([...cityIds, ...countryIds])];\n          communityVideos = communityVideos.filter(v => prioritized.includes(v.user_id));\n        }\n      }
+      if (videosError) throw videosError;
+
+      let communityVideos = videosData || [];
+      let promotedIds = new Set<string>();
+      if (mode === "forYou") {
+        const now = new Date().toISOString();
+        const { data: campaigns, error: campaignError } = await supabase.from("video_promotions").select("video_id").eq("status", "active").lte("starts_at", now).gte("ends_at", now).limit(30);
+        if (campaignError) console.warn("Chargement des campagnes sponsorisées :", campaignError);
+        promotedIds = new Set((campaigns || []).map(c => c.video_id));
+      }
+      if (mode === "community") {
+        if (!communityCountry) communityVideos = [];
+        else {
+          const { data: communityProfiles, error: cpError } = await supabase.from("profiles").select("id,country,city").eq("country", communityCountry);
+          if (cpError) throw cpError;
+          const cityIds = (communityProfiles || []).filter(p => communityCity && p.city === communityCity).map(p => p.id);
+          const countryIds = (communityProfiles || []).map(p => p.id);
+          const prioritized = [...new Set([...cityIds, ...countryIds])];
+          communityVideos = communityVideos.filter(v => prioritized.includes(v.user_id));
+        }
+      }
 
       let livesQuery = supabase
         .from("lives")
@@ -487,7 +518,9 @@ export default function HomeFeed({
         url: `/api/videos/${encodeURIComponent(video.id)}`,
         caption: video.caption,
         like_count: video.like_count || 0,
-        comment_count: video.comment_count || 0,\n        share_count: Number(video.share_count || 0),
+        comment_count: video.comment_count || 0,
+        share_count: Number(video.share_count || 0),
+        sponsored: promotedIds.has(video.id),
         allow_download: video.allow_download === true,
         user_id: video.user_id,
         profiles: profilesMap[video.user_id] || null,
@@ -510,14 +543,10 @@ export default function HomeFeed({
       const feedVideos = mode === "forYou" ? [...videos] : videos;
 
       if (mode === "forYou") {
-        for (let index = feedVideos.length - 1; index > 0; index -= 1) {
-          const randomIndex = Math.floor(Math.random() * (index + 1));
-
-          [feedVideos[index], feedVideos[randomIndex]] = [
-            feedVideos[randomIndex],
-            feedVideos[index],
-          ];
-        }
+        feedVideos.sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored) || b.like_count - a.like_count);
+        const discoveryCount = Math.max(1, Math.floor(feedVideos.length * 0.15));
+        const discovery = feedVideos.splice(Math.max(0, feedVideos.length - discoveryCount), discoveryCount).sort(() => Math.random() - 0.5);
+        feedVideos.splice(Math.max(1, Math.floor(feedVideos.length * 0.55)), 0, ...discovery);
       }
 
       // Répartir les lives dans le fil sans les placer en première position
@@ -755,7 +784,8 @@ export default function HomeFeed({
             url: `/api/videos/${encodeURIComponent(video.id)}`,
             caption: video.caption ?? null,
             like_count: Number(video.like_count ?? 0),
-            comment_count: Number(video.comment_count ?? 0),\n            share_count: Number(video.share_count ?? 0),
+            comment_count: Number(video.comment_count ?? 0),
+            share_count: Number(video.share_count ?? 0),
             allow_download: video.allow_download === true,
             user_id: video.user_id,
             profiles: profile ?? null,
@@ -1085,7 +1115,7 @@ export default function HomeFeed({
               if (!liked[item.id]) void toggleLike(item.id);
             }}
           >
-            <div className="absolute bottom-5 right-3 z-20 flex flex-col items-center gap-3">
+            <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <Link
                 href={`/profile/${item.user_id}`}
                 className="h-10 w-10 overflow-hidden rounded-full border-2 border-white bg-neutral-800"
@@ -1187,7 +1217,8 @@ export default function HomeFeed({
               </button>
             </div>
 
-            <div className="absolute bottom-5 left-4 right-16 z-20 space-y-2">
+            <div className="absolute bottom-[calc(92px+env(safe-area-inset-bottom))] left-4 right-16 z-20 space-y-2">
+              {item.sponsored && <span className="inline-flex rounded-full bg-black/45 px-2 py-1 text-[10px] font-bold text-white">Sponsorisé</span>}
               <Link
                 href={`/profile/${item.user_id}`}
                 className="text-base font-bold text-white drop-shadow-md hover:underline"
@@ -1206,7 +1237,18 @@ export default function HomeFeed({
         );
       })}
 
-      {activeShareVideoId && (\n        <SendToSheet\n          videoId={activeShareVideoId}\n          videoUrl={items.find(item => item.id === activeShareVideoId)?.url || ""}\n          allowDownload={items.find(item => item.id === activeShareVideoId)?.allow_download || false}\n          isOwner={items.find(item => item.id === activeShareVideoId)?.user_id === currentUser?.id}\n          onClose={() => setActiveShareVideoId(null)}\n          onShared={() => setItems(previous => previous.map(item => item.id === activeShareVideoId ? {...item, share_count: (item.share_count || 0) + 1} : item))}\n          onHide={() => setItems(previous => previous.filter(item => item.id !== activeShareVideoId))}\n        />\n      )}\n      {activeCommentsVideoId && (
+      {activeShareVideoId && (
+        <SendToSheet
+          videoId={activeShareVideoId}
+          videoUrl={items.find(item => item.id === activeShareVideoId)?.url || ""}
+          allowDownload={items.find(item => item.id === activeShareVideoId)?.allow_download || false}
+          isOwner={items.find(item => item.id === activeShareVideoId)?.user_id === currentUser?.id}
+          onClose={() => setActiveShareVideoId(null)}
+          onShared={() => setItems(previous => previous.map(item => item.id === activeShareVideoId ? {...item, share_count: (item.share_count || 0) + 1} : item))}
+          onHide={() => setItems(previous => previous.filter(item => item.id !== activeShareVideoId))}
+        />
+      )}
+      {activeCommentsVideoId && (
         <CommentsSheet
           videoId={activeCommentsVideoId}
           onClose={() => setActiveCommentsVideoId(null)}
