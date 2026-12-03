@@ -36,6 +36,7 @@ import {
   Crown,
   Music,
   Share2,
+  Forward,
   X,
   Package,
   ClipboardList,
@@ -1311,7 +1312,7 @@ export default function LiveRoomPage() {
             <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Envoyer un cadeau" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-purple-600 text-white shadow-lg"><Gift size={21} /></button>
             {(isHost || isModerator) && <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><MoreHorizontal size={22} /></button>}
             {isHost && <button type="button" onClick={() => window.dispatchEvent(new Event("moshi-open-match"))} aria-label="Ouvrir Match Live" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><BoxingGloves /></button>}
-            <button type="button" onClick={handleShare} aria-label="Partager le live" title="Partager" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><Share2 size={20} /></button>
+            <button type="button" onClick={handleShare} aria-label="Partager le live" title="Partager" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white"><Forward size={20} /></button>
             <div className="flex h-10 min-w-0 flex-1 items-center gap-1 rounded-full border border-white/20 bg-white/10 px-3">
               <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire..." aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
               <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={16} /></button>
@@ -1319,6 +1320,7 @@ export default function LiveRoomPage() {
           </div>
         </div>
       ) : (
+      <>
       {/* Barre de commentaire basse, séparée des actions rapides comme sur TikTok. */}
       <div
         className={cn(
@@ -1406,8 +1408,7 @@ export default function LiveRoomPage() {
           <span className="text-[10px] font-bold">Partager</span>
         </button>
       </aside>
-
-
+      </>
       )}
       {isHost && !isSellerLive && (
         <nav className="absolute bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-black/65 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
