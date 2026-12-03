@@ -27,7 +27,7 @@ function formatCompact(value: number) {
     .replace(/\u00a0/g, " ");
 }
 
-export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "following" }) {
+export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }: { mode?: "all" | "following"; categoryFilter?: string }) {
   const supabase = useMemo(() => createClient(), []);
   const [lives, setLives] = useState<Live[]>([]);
   const [loading, setLoading] = useState(true);
@@ -68,6 +68,25 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
         .eq("status", "live")
         .order("created_at", { ascending: false });
       if (followedIds) livesQuery = livesQuery.in("host_id", followedIds);
+      if (categoryFilter !== "Tout") {
+        const { data: categories, error: categoriesError } = await supabase
+          .from("categories").select("id").ilike("name", `%${categoryFilter}%`);
+        if (categoriesError) throw categoriesError;
+        const categoryIds = (categories || []).map(category => category.id);
+        if (!categoryIds.length) {
+          setLives([]);
+          return;
+        }
+        const { data: categoryProducts, error: categoryProductsError } = await supabase
+          .from("products").select("id").in("category_id", categoryIds);
+        if (categoryProductsError) throw categoryProductsError;
+        const categoryProductIds = (categoryProducts || []).map(product => product.id);
+        if (!categoryProductIds.length) {
+          setLives([]);
+          return;
+        }
+        livesQuery = livesQuery.in("product_id", categoryProductIds);
+      }
       const { data, error: livesError } = await livesQuery;
 
       if (livesError) throw livesError;
@@ -128,7 +147,7 @@ export default function MoshiLiveFeed({ mode = "all" }: { mode?: "all" | "follow
       setLoading(false);
       setRefreshing(false);
     }
-  }, [supabase, mode]);
+  }, [supabase, mode, categoryFilter]);
 
   useEffect(() => {
     void loadLives();
