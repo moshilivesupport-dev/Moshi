@@ -710,6 +710,7 @@ export default function HomeFeed({
       const mixedFeed = mode === "live" ? [] : [...feedVideos];
       const shuffledLives = [...lives].sort(() => Math.random() - 0.5);
       for (const live of shuffledLives) {
+        if (mixedFeed.length === 0) continue;
         const availableSlots = Array.from(
           { length: mixedFeed.length + 1 },
           (_, index) => index
