@@ -743,7 +743,7 @@ export default function ProfileView({
             <p className="text-sm text-moshi-text/60">{handle}</p>
           </div>
 
-          <div className="h-24 w-24 shrink-0 rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[3px] shadow-sm">
+          <div className="relative h-24 w-24 shrink-0 rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[3px] shadow-sm">
             <div className="w-full h-full rounded-full overflow-hidden border-2 border-white bg-gray-100">
               {profile.avatar_url ? (
                 <Image
