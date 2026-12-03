@@ -429,7 +429,7 @@ function LiveVideoLayout({
         : settings.sellerUploadQuality === "720p"
           ? { resolution: VideoPresets.h720.resolution }
           : settings.sellerUploadQuality === "480p"
-            ? { resolution: VideoPresets.h480.resolution }
+            ? { resolution: VideoPresets.h360.resolution }
             : undefined;
       await localParticipant.setCameraEnabled(next, capture);
       setCameraEnabled(next);
@@ -444,7 +444,7 @@ function LiveVideoLayout({
       ? { resolution: VideoPresets.h1080.resolution }
       : settings.sellerUploadQuality === "720p"
         ? { resolution: VideoPresets.h720.resolution }
-        : { resolution: VideoPresets.h480.resolution };
+        : { resolution: VideoPresets.h360.resolution };
     let cancelled = false;
     void (async () => {
       try {
