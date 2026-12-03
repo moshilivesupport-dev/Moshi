@@ -678,7 +678,7 @@ export default function HomeFeed({
         id: video.id,
         type: "video",
         url: `/api/videos/${encodeURIComponent(video.id)}`,
-        thumbnail_url: video.thumbnail_url || null,
+        thumbnail_url: video.thumbnail_url?.startsWith(`thumbnails/${video.user_id}/`) ? `/api/videos/${encodeURIComponent(video.id)}?thumbnail=1` : video.thumbnail_url || null,
         sound_id: video.sound_id || null,
         sound_title: video.sound_id ? soundMap.get(video.sound_id) || null : null,
         live_id: (livesData || []).find(live => live.host_id === video.user_id)?.id || null,
