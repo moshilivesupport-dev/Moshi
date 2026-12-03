@@ -231,9 +231,11 @@ function DonorRanking({
           const name = donor?.profile?.full_name || donor?.profile?.username || "Donateur";
           return (
             <div key={index} className="flex min-w-0 flex-1 flex-col items-center">
-              <div className={`relative h-8 w-8 overflow-hidden rounded-full border ${border} ${donor ? "bg-white/10" : "bg-white/[0.04]"}`}>
-                {donor?.profile?.avatar_url ? <Image src={donor.profile.avatar_url} alt={name} fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-white/45">{donor ? name.charAt(0).toUpperCase() : "—"}</span>}
-                <span className="absolute -bottom-0.5 -right-0.5 text-[10px] drop-shadow">{["👑","🥈","🥉"][index]}</span>
+              <div className="relative h-8 w-8">
+                <div className={`absolute inset-0 overflow-hidden rounded-full border ${border} ${donor ? "bg-white/10" : "bg-white/[0.04]"}`}>
+                  {donor?.profile?.avatar_url ? <Image src={donor.profile.avatar_url} alt={name} fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-white/45">{donor ? name.charAt(0).toUpperCase() : "—"}</span>}
+                </div>
+                <span className="absolute -bottom-1 -right-1 z-10 text-[10px] drop-shadow">{["👑","🥈","🥉"][index]}</span>
               </div>
               <span className="mt-0.5 max-w-full truncate text-[8px] text-white/65">{donor ? formatNumber(donor.total_price) : "—"}</span>
             </div>
