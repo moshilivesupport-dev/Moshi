@@ -228,7 +228,7 @@ export default function CreatePageContent() {
 
     if (!ALLOWED_TYPES.includes(selectedFile.type)) {
       setError(
-        "Format non accepté. Utilise MP4, MOV, WebM ou M4V."
+        "Format non pris en charge. Utilise MP4, MOV, WebM ou M4V."
       );
       event.target.value = "";
       return;
@@ -241,7 +241,7 @@ export default function CreatePageContent() {
     }
 
     if (selectedFile.size > MAX_FILE_SIZE) {
-      setError("La vidéo ne doit pas dépasser 500 Mo.");
+      setError("Vidéo trop lourde (max 500 Mo).");
       event.target.value = "";
       return;
     }
@@ -655,7 +655,7 @@ export default function CreatePageContent() {
             ) : (
               <>
                 <CheckCircle2 size={20} />
-                Publier la vidéo
+                {error ? "Réessayer" : "Publier la vidéo"}
               </>
             )}
           </button>
