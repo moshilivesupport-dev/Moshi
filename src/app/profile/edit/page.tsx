@@ -49,6 +49,10 @@ export default function EditProfilePage() {
   const [userId, setUserId] = useState<string | null>(null);
 
   const [username, setUsername] = useState("");
+  const [city, setCity] = useState("");
+  const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const initialFormRef = useRef("");
   const [fullName, setFullName] = useState("");
   const [bio, setBio] = useState("");
   const [country, setCountry] = useState("Togo");
@@ -107,6 +111,9 @@ export default function EditProfilePage() {
         setBio(data.bio || "");
         setAvatarUrl(data.avatar_url);
         setCountry(data.country || "Togo");
+        setCity(data.city || "");
+        initialFormRef.current = JSON.stringify([data.username || "", data.full_name || "", data.bio || "", data.country || "Togo", data.city || "", data.link_url || "", data.instagram_url || "", data.tiktok_url || "", data.youtube_url || "", data.facebook_url || ""]);
+        setUsernameAvailable(true);
         setLinkUrl(data.link_url || "");
         setInstagramUrl(data.instagram_url || "");
         setTiktokUrl(data.tiktok_url || "");
@@ -130,6 +137,28 @@ export default function EditProfilePage() {
       active = false;
     };
   }, [supabase, router]);
+
+  useEffect(() => {
+    if (!userId || loading) return;
+    const normalized = username.trim().toLowerCase().replace(/\s/g, "");
+    if (normalized.length < 3 || !/^[a-z0-9._]+$/.test(normalized)) {
+      setUsernameAvailable(null);
+      return;
+    }
+    const original = initialFormRef.current ? (JSON.parse(initialFormRef.current) as string[])[0] : "";
+    if (normalized === original) {
+      setUsernameAvailable(true);
+      setCheckingUsername(false);
+      return;
+    }
+    setCheckingUsername(true);
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.from("profiles").select("id").eq("username", normalized).neq("id", userId).maybeSingle();
+      setUsernameAvailable(!error && !data);
+      setCheckingUsername(false);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [username, userId, loading, supabase]);
 
   async function handleAvatarUpload(
     event: ChangeEvent<HTMLInputElement>
@@ -216,7 +245,7 @@ export default function EditProfilePage() {
       return;
     }
 
-    if (!country.trim()) {
+    if (usernameAvailable === false) {\n      setErrorMessage("Ce nom d’utilisateur est déjà utilisé.");\n      return;\n    }\n\n    if (!country.trim()) {
       setErrorMessage("Choisis ton pays.");
       return;
     }
@@ -284,7 +313,7 @@ export default function EditProfilePage() {
   }
 
   return (
-    <main className="fixed inset-0 z-[100] h-[100dvh] overflow-y-auto overscroll-contain bg-moshi-bg pb-10">
+    <main className="fixed inset-0 z-[100] h-[100dvh] overflow-y-auto overscroll-contain bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 py-3 shadow-sm backdrop-blur">
         <button
           type="button"
@@ -314,7 +343,7 @@ export default function EditProfilePage() {
         </button>
       </header>
 
-      <div className="mx-auto max-w-xl space-y-4 px-4 py-5">
+      <div className="mx-auto max-w-xl space-y-4 px-4 py-5 pb-[calc(140px+env(safe-area-inset-bottom))]">
         {errorMessage && (
           <div className="flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
             <AlertCircle className="h-5 w-5 shrink-0" />
@@ -447,6 +476,12 @@ export default function EditProfilePage() {
           <div className="mt-2 text-right text-xs text-gray-400">
             {bio.length}/150
           </div>
+        </section>
+
+        <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="font-bold text-gray-900">Ville</h2>
+          <p className="mt-1 text-xs text-gray-500">La ville où se trouve ton activité.</p>
+          <input type="text" value={city} onChange={e => setCity(e.target.value)} className={inputClass} placeholder="Lomé" maxLength={80} />
         </section>
 
         <section className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
