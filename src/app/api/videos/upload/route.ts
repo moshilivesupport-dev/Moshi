@@ -810,6 +810,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (message.includes("Identifiants R2 absents")) {
+      return jsonError(
+        "Service d'envoi temporairement indisponible.",
+        503,
+        errorId
+      );
+    }
+
     return jsonError(
       message || "Service d'upload temporairement indisponible.",
       500,
