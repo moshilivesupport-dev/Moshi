@@ -253,8 +253,10 @@ export default function LiveRoomPage() {
 
     const heart: HeartParticle = {
       id: Date.now() + Math.random(),
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top,
+      // Les cœurs apparaissent toujours depuis le coin inférieur droit,
+      // indépendamment de la zone de l'écran touchée.
+      x: rect.width - 46,
+      y: rect.height - 112,
       colorStart: gradient.start,
       colorEnd: gradient.end,
     };
