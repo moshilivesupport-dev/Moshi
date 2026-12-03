@@ -47,18 +47,10 @@ interface HomeFeedProps {
   mode?: "forYou" | "following";
 }
 
-function formatNumber(num: number) {
-  const safeNumber = Math.max(0, Number(num) || 0);
-
-  if (safeNumber >= 1_000_000) {
-    return (safeNumber / 1_000_000).toFixed(1).replace(".0", "") + "M";
-  }
-
-  if (safeNumber >= 1_000) {
-    return (safeNumber / 1_000).toFixed(1).replace(".0", "") + "K";
-  }
-
-  return String(safeNumber);
+function formatNumber(num: number): string {
+  return new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
+    .format(Math.max(0, Number(num) || 0))
+    .replace(/\u00a0/g, " ");
 }
 
 function renderCaption(caption: string): ReactNode[] {
