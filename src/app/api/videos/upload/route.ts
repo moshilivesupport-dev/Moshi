@@ -64,7 +64,7 @@ async function createPresignedPartUrl(
   credentials: R2Credentials
 ): Promise<string> {
   const now = new Date();
-  const date = now.toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const date = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const shortDate = date.slice(0, 8);
   const host = `${R2_BUCKET_NAME}.${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
   const path = `/${session.object_key.split("/").map(awsEncode).join("/")}`;
@@ -93,13 +93,13 @@ async function createPresignedPartUrl(
     "",
     "host",
     "UNSIGNED-PAYLOAD",
-  ].join("\\n");
+  ].join("\n");
   const stringToSign = [
     "AWS4-HMAC-SHA256",
     date,
     scope,
     toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalRequest))),
-  ].join("\\n");
+  ].join("\n");
 
   const dateKey = await hmacSha256(
     new TextEncoder().encode(`AWS4${credentials.secretAccessKey}`),
