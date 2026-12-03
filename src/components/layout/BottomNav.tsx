@@ -178,7 +178,7 @@ export default function BottomNav() {
                   }}
                   aria-label={isCreateMenuOpen ? t("Fermer le menu de création") : t(link.label)}
                   aria-expanded={isCreateMenuOpen}
-                  className="relative flex h-full w-[56px] shrink-0 items-center justify-center"
+                  className="relative flex h-full w-[54px] shrink-0 items-center justify-center"
                 >
                   <motion.span
                     whileTap={{ scale: 0.92 }}
