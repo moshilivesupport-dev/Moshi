@@ -79,7 +79,34 @@ export async function POST(request: Request) {
     }
 
     if (!payment) {
-      return response("Transaction inconnue.", 404);
+      const { data: promotion, error: promotionError } = await adminClient
+        .from("video_promotions")
+        .select("id,user_id,payment_reference,provider_version,provider_transaction_id,notify_token_hash,status,duration_days")
+        .eq("payment_reference", merchantTransactionId)
+        .maybeSingle();
+      if (promotionError) { console.error("CinetPay promotion lookup:", promotionError); return response("Erreur de vérification de promotion.",500); }
+      if (!promotion) return response("Transaction inconnue.",404);
+      if (promotion.status === "active") return response("Promotion déjà activée.");
+      if (promotion.provider_version !== "v1" || !promotion.notify_token_hash || !promotion.provider_transaction_id) return response("Promotion non initialisée correctement.",409);
+      if (promotion.provider_transaction_id !== transactionId) return response("Identifiant de transaction incorrect.",401);
+      const promotionHash = await hashNotifyToken(notifyToken);
+      if (!safeEqual(promotion.notify_token_hash,promotionHash)) return response("Jeton de notification invalide.",401);
+      const provider = await createCinetPayClient().payment.getStatus(transactionId,"TG");
+      if (provider.merchantTransactionId !== merchantTransactionId || provider.transactionId !== transactionId) return response("Les informations du fournisseur ne correspondent pas.",401);
+      if (provider.status === "SUCCESS") {
+        const startsAt = new Date();
+        const endsAt = new Date(startsAt.getTime()+Number(promotion.duration_days)*86400000);
+        const {error:activateError}=await adminClient.from("video_promotions").update({status:"active",paid_at:startsAt.toISOString(),starts_at:startsAt.toISOString(),ends_at:endsAt.toISOString()}).eq("id",promotion.id).eq("status","pending_payment");
+        if(activateError){console.error("Activation promotion:",activateError);return response("Impossible d’activer la promotion.",500);}
+        await adminClient.from("notifications").insert({user_id:promotion.user_id,title:"Promotion activée",body:"Ta promotion vidéo est maintenant active.",type:"video_promotion",data:{promotion_id:promotion.id},target_url:"/promote"});
+        return response("Promotion activée.");
+      }
+      if (["FAILED","TRANSACTION_EXIST","INSUFFICIENT_BALANCE"].includes(provider.status)) {
+        const {error:cancelError}=await adminClient.from("video_promotions").update({status:"cancelled"}).eq("id",promotion.id);
+        if(cancelError)return response("Impossible d’enregistrer le paiement refusé.",500);
+        return response("Paiement refusé.");
+      }
+      return response("Paiement toujours en attente.");
     }
 
     if (payment.status === "accepted") {
