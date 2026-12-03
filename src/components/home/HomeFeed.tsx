@@ -37,6 +37,7 @@ interface FeedItem {
   comment_count: number;
   share_count?: number;
   sponsored?: boolean;
+  subtitle_segments?: {start:number;end:number;text:string}[];
   viewer_count?: number;
   allow_download: boolean;
   user_id: string;
@@ -100,6 +101,8 @@ function FeedVideo({
 
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [activeSubtitle, setActiveSubtitle] = useState("");
+  const [subtitlesVisible, setSubtitlesVisible] = useState(true);
   const { settings } = useMoshiSettings();
   const [isWifi, setIsWifi] = useState(false);
   const canAutoPlay = !settings.dataSaver && settings.autoplay !== "never" &&
@@ -257,6 +260,7 @@ function FeedVideo({
       className="moshi-video relative w-full overflow-hidden bg-black"
       onPointerDown={handlePointerDown}
       onClick={handleVideoClick}
+      onContextMenu={event => { event.preventDefault(); setSubtitlesVisible(value => !value); }}
       style={{
         height: "100%",
         minHeight: "100%",
@@ -272,6 +276,7 @@ function FeedVideo({
         playsInline
         autoPlay={canAutoPlay}
         preload={settings.dataSaver ? "none" : isVisible ? "auto" : "metadata"}
+        onTimeUpdate={event => { const time=event.currentTarget.currentTime; const segment=item.subtitle_segments?.find(s=>time>=s.start&&time<s.end); setActiveSubtitle(segment?.text || ""); }}
         onError={(event) => {
           console.warn(
             "Erreur de chargement vidéo :",
@@ -281,6 +286,8 @@ function FeedVideo({
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+
+      {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/45 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
 
       {isPaused && isVisible && (
         <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
@@ -443,7 +450,7 @@ export default function HomeFeed({
       let videosQuery = supabase
         .from("videos")
         .select(
-          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id"
+          "id, url, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments"
         )
         .eq("status", "published")
         .eq("is_public", true)
@@ -522,6 +529,7 @@ export default function HomeFeed({
         comment_count: video.comment_count || 0,
         share_count: Number(video.share_count || 0),
         sponsored: promotedIds.has(video.id),
+        subtitle_segments: Array.isArray(video.subtitle_segments) ? video.subtitle_segments : [],
         allow_download: video.allow_download === true,
         user_id: video.user_id,
         profiles: profilesMap[video.user_id] || null,
