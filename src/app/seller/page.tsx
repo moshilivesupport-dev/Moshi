@@ -14,6 +14,12 @@ import {
   ImagePlus,
   MapPin,
   Store,
+  BarChart3,
+  Boxes,
+  CircleDollarSign,
+  Radio,
+  ChevronRight,
+  ShoppingCart,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -93,6 +99,13 @@ export default function SellerDashboardPage() {
   const [sellerCountry, setSellerCountry] = useState("Togo");
 
   const [photos, setPhotos] = useState<ProductPhoto[]>([]);
+
+  const activeProducts = products.filter((product) => product.status === "active");
+  const draftProducts = products.filter((product) => product.status !== "active");
+  const totalStock = products.reduce(
+    (total, product) => total + Math.max(0, Number(product.stock) || 0),
+    0
+  );
 
   const loadProducts = async (id: string) => {
     const { data, error } = await supabase
@@ -553,31 +566,106 @@ export default function SellerDashboardPage() {
 
   return (
     <div className="min-h-[100dvh] bg-moshi-bg pb-32">
-      <header className="sticky top-0 z-20 flex items-center justify-between bg-white px-4 py-4 shadow-sm">
-        <Link
-          href="/"
-          className="p-2"
-          aria-label={t("Retour")}
-        >
-          <ArrowLeft className="h-6 w-6" />
-        </Link>
-
-        <h1 className="text-lg font-bold">
-          {t("Ma Boutique")}
-        </h1>
-
-        <Link
-          href="/seller/orders"
-          className="relative p-2"
-          aria-label={t("Mes commandes")}
-        >
-          <Package className="h-6 w-6 text-moshi-purple" />
-        </Link>
+      <header className="sticky top-0 z-30 border-b border-gray-100 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Link href="/" className="flex h-10 w-10 items-center justify-center rounded-full bg-moshi-bg" aria-label={t("Retour")}>
+              <ArrowLeft className="h-5 w-5" />
+            </Link>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-moshi-purple">{t("Espace vendeur")}</p>
+              <h1 className="text-lg font-extrabold text-gray-900">{t("Tableau de bord")}</h1>
+            </div>
+          </div>
+          <Link href="/seller/orders" className="flex h-10 items-center gap-2 rounded-full bg-moshi-bg px-3 text-sm font-bold text-moshi-purple" aria-label={t("Mes commandes")}>
+            <ShoppingCart size={17} />
+            <span className="hidden sm:inline">{t("Commandes")}</span>
+          </Link>
+        </div>
       </header>
 
-      <div className="mx-auto max-w-md p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
+        <section className="overflow-hidden rounded-3xl bg-white shadow-sm">
+          <div className="moshi-gradient relative overflow-hidden p-5 text-white sm:p-7">
+            <div className="absolute -right-8 -top-10 h-40 w-40 rounded-full border-[22px] border-white/10" />
+            <div className="relative">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white/80">
+                <Store size={15} />
+                {t("PILOTAGE DE TA BOUTIQUE")}
+              </div>
+              <h2 className="mt-2 max-w-lg text-2xl font-extrabold sm:text-3xl">{t("Bienvenue dans ton espace vendeur")}</h2>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-white/85">{t("Gère tes produits, suis tes commandes et prépare tes prochaines ventes en direct depuis un seul endroit.")}</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-extrabold text-moshi-purple shadow-sm">
+                  <Plus size={16} /> {t("Ajouter un produit")}
+                </button>
+                <Link href="/live/start" className="inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/10 px-4 py-2.5 text-xs font-extrabold text-white">
+                  <Radio size={16} /> {t("Lancer un live vendeur")}
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-gray-100">
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center gap-1.5 text-gray-400"><Package size={15} /><span className="text-[10px] font-semibold">{t("Produits")}</span></div>
+              <p className="mt-2 text-2xl font-extrabold text-gray-900">{products.length}</p>
+              <p className="mt-1 text-[10px] text-gray-400">{t("Au catalogue")}</p>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center gap-1.5 text-gray-400"><CheckCircle size={15} /><span className="text-[10px] font-semibold">{t("Publiés")}</span></div>
+              <p className="mt-2 text-2xl font-extrabold text-green-600">{activeProducts.length}</p>
+              <p className="mt-1 text-[10px] text-gray-400">{t("Visibles aux acheteurs")}</p>
+            </div>
+            <div className="p-4 sm:p-5">
+              <div className="flex items-center gap-1.5 text-gray-400"><Boxes size={15} /><span className="text-[10px] font-semibold">{t("Stock total")}</span></div>
+              <p className="mt-2 text-2xl font-extrabold text-gray-900">{totalStock}</p>
+              <p className="mt-1 text-[10px] text-gray-400">{t("Unités disponibles")}</p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-extrabold text-gray-900">{t("Raccourcis")}</h2>
+              <p className="mt-0.5 text-xs text-gray-500">{t("Accède rapidement aux outils de vente")}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Link href="/seller/orders" className="group flex min-h-[112px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-moshi-purple/30">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-moshi-bg text-moshi-purple"><ShoppingCart size={19} /></span>
+              <span className="flex items-center justify-between gap-2 text-sm font-bold text-gray-800">{t("Commandes")}<ChevronRight size={16} className="text-gray-400" /></span>
+            </Link>
+            <button type="button" onClick={() => setShowForm(true)} className="flex min-h-[112px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 text-left shadow-sm transition hover:border-moshi-purple/30">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-moshi-bg text-moshi-purple"><Plus size={19} /></span>
+              <span className="flex items-center justify-between gap-2 text-sm font-bold text-gray-800">{t("Nouveau produit")}<ChevronRight size={16} className="text-gray-400" /></span>
+            </button>
+            <Link href="/live/start" className="flex min-h-[112px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-moshi-purple/30">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-pink-500"><Radio size={19} /></span>
+              <span className="flex items-center justify-between gap-2 text-sm font-bold text-gray-800">{t("Live vendeur")}<ChevronRight size={16} className="text-gray-400" /></span>
+            </Link>
+            <a href="#seller-products" className="flex min-h-[112px] flex-col justify-between rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-moshi-purple/30">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><BarChart3 size={19} /></span>
+              <span className="flex items-center justify-between gap-2 text-sm font-bold text-gray-800">{t("Mon catalogue")}<ChevronRight size={16} className="text-gray-400" /></span>
+            </a>
+          </div>
+        </section>
+
+        <section id="seller-products" className="scroll-mt-24 rounded-3xl bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-moshi-purple">{t("GESTION DU CATALOGUE")}</p>
+            <h2 className="mt-1 text-lg font-extrabold text-gray-900">{t("Mes produits")}</h2>
+            <p className="mt-1 text-xs text-gray-500">{activeProducts.length} {t("publié(s)")} · {draftProducts.length} {t("à vérifier ou non publiés")}</p>
+          </div>
+          <button type="button" onClick={() => setShowForm(true)} className="inline-flex items-center gap-2 rounded-full moshi-gradient px-4 py-2.5 text-xs font-bold text-white">
+            <Plus size={15} /> {t("Ajouter")}
+          </button>
+        </div>
+
         {products.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-4 py-20">
+          <div className="flex flex-col items-center justify-center gap-4 py-14">
             <Package className="h-12 w-12 text-gray-300" />
 
             <p className="text-sm text-gray-500">
@@ -667,15 +755,16 @@ export default function SellerDashboardPage() {
             })}
           </div>
         )}
+        </section>
       </div>
 
       <button
         type="button"
         onClick={() => setShowForm(true)}
         aria-label={t("Ajouter un produit")}
-        className="fixed bottom-6 right-6 z-40 flex h-16 w-16 items-center justify-center rounded-full moshi-gradient text-white shadow-2xl shadow-purple-500/50 transition active:scale-95"
+        className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full moshi-gradient text-white shadow-xl shadow-purple-500/30 transition active:scale-95 sm:hidden"
       >
-        <Plus size={32} strokeWidth={2.5} />
+        <Plus size={27} strokeWidth={2.5} />
       </button>
 
       {showForm && (
