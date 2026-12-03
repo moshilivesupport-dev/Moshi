@@ -4,7 +4,6 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Bell, Search, ShoppingBag, Sparkles } from "lucide-react";
-import HomeFeed from "@/components/home/HomeFeed";
 import MoshiLiveFeed from "@/components/home/MoshiLiveFeed";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +42,7 @@ export default function HomePage() {
       </header>
 
       <section className="mx-auto max-w-2xl">
-        {activeTab === "Pour toi" ? <MoshiLiveFeed /> : <HomeFeed mode="following" />}
+        <MoshiLiveFeed mode={activeTab === "Pour toi" ? "all" : "following"} />
       </section>
       <div className="pointer-events-none fixed bottom-[106px] right-4 z-30 hidden sm:block">
         <div className="flex items-center gap-2 rounded-full bg-white/90 px-3 py-2 text-[10px] font-semibold text-gray-400 shadow-sm"><Sparkles className="h-3 w-3 text-purple-400" /> MOSHI LIVE</div>
