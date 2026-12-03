@@ -26,8 +26,6 @@ import {
   Users,
   Heart,
   Share2,
-  Zap,
-  EyeOff,
 } from "lucide-react";
 
 type Profile = {
