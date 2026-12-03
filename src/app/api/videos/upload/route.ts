@@ -209,30 +209,31 @@ function getServices() {
 async function authenticate(request: NextRequest) {
   const authorization = request.headers.get("authorization");
 
-  if (!authorization?.startsWith("Bearer ")) {
+  if (!authorization || !/^Bearer\\s+/i.test(authorization)) {
+    console.warn("Upload refusé : en-tête Authorization absent ou mal formé.", {
+      hasAuthorization: Boolean(authorization),
+      method: request.method,
+      path: new URL(request.url).pathname,
+    });
     return null;
   }
 
-  const token = authorization.slice(7).trim();
-
+  const token = authorization.replace(/^Bearer\\s+/i, "").trim();
   if (!token) return null;
 
-  const { supabaseUrl, anonKey } = getServices();
-
-  const client = createClient(supabaseUrl, anonKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
-
-  const { data, error } = await client.auth.getUser(token);
+  // Vérifier le JWT avec le client serveur privilégié déjà configuré pour
+  // ce projet. getUser(jwt) valide toujours le jeton auprès de Supabase Auth;
+  // la clé service_role ne remplace jamais le JWT de l'utilisateur.
+  const { admin } = getServices();
+  const { data, error } = await admin.auth.getUser(token);
 
   if (error || !data.user) {
-    console.error("Authentification upload refusée :", {
+    console.error("Authentification upload refusée par Supabase Auth :", {
       status: error?.status,
       code: error?.code,
       message: error?.message,
+      hasToken: true,
+      tokenLength: token.length,
     });
     return null;
   }
