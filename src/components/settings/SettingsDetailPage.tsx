@@ -81,6 +81,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   const [exportRequest, setExportRequest] = useState<{ id: string; status: string; expires_at: string } | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
   const [privateConfirmation, setPrivateConfirmation] = useState(false);
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | "unsupported">("default");
 
   const titles: Record<Screen, string> = {
     appearance: "Apparence", video: "Qualité vidéo", privacy: "Confidentialité",
@@ -105,7 +106,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
     return () => { active = false; };
   }, [screen, supabase]);
 
-  async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
+  async function changeNotification<K extends keyof MoshiSettings["notifications"]>(key: K, value: MoshiSettings["notifications"][K]) {\n    await change("notifications", { ...settings.notifications, [key]: value });\n  }\n\n  async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
     await updateSetting(key, value);
     if (key === "language") setPreferences({ language: value as MoshiLanguage });
   }
@@ -268,17 +269,69 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
         </Group>
       </>}
 
-      {ready && screen === "notifications" && <Group title="Préférences de notification">
-        {([
-          ["Lives et invitations", "live"],
-          ["Messages", "messages"],
-          ["Commandes et livraisons", "orders"],
-          ["Promotions et nouveautés", "promotions"],
-        ] as const).map(([label,key]) => <SettingRow key={key} title={label} description="Notifications push et dans l’application">
-          <Switch checked={settings.notifications[key]} onChange={v => void change("notifications", {...settings.notifications,[key]:v})} label={label} />
-        </SettingRow>)}
-      </Group>}
-
+      {ready && screen === "notifications" && <>
+        <Group title="Notifications">
+          <SettingRow title="Notifications activées" description="Autoriser les notifications Moshi sur cet appareil">
+            <Switch checked={settings.notifications.push} onChange={v => void changeNotification("push", v)} label="Notifications activées" />
+          </SettingRow>
+          {notificationPermission === "denied" && <div className="m-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">
+            Les notifications sont bloquées par le téléphone. Ouvre les réglages du navigateur ou de l’application Moshi pour les autoriser.
+            <button type="button" onClick={() => { window.alert("Sur iPhone : Réglages → Notifications → Moshi ou Safari → Autoriser les notifications."); }} className="mt-2 block font-bold underline">Ouvrir les réglages</button>
+          </div>}
+          {notificationPermission === "default" && <div className="m-3 rounded-xl bg-purple-50 p-3 text-xs text-purple-800">
+            Autorise les notifications dans ton navigateur pour recevoir les alertes de lives et de commandes.
+            <button type="button" onClick={async () => { if ("Notification" in window) setNotificationPermission(await Notification.requestPermission()); }} className="mt-2 block font-bold underline">Autoriser les notifications</button>
+          </div>}
+        </Group>
+        <Group title="Activité">
+          {([
+            ["Lives des comptes suivis", "followedLives", "Être averti quand un compte suivi démarre un live"],
+            ["Rappels de lives planifiés", "liveReminder", "Rappel 15 minutes avant le début"],
+            ["Commentaires et mentions", "comments", "Quand quelqu’un commente ou te mentionne"],
+            ["Nouveaux abonnés", "followers", "Quand un compte commence à te suivre"],
+            ["Cadeaux reçus", "gifts", "Quand tu reçois un cadeau pendant un live"],
+            ["Commandes et livraison", "orders", "Paiement, expédition et livraison · activé par défaut"],
+            ["Promotions et ventes flash", "promotions", "Offres et promotions de la boutique"],
+            ["Nouveautés Moshi", "moshiNews", "Conseils et nouvelles fonctionnalités"],
+          ] as const).map(([label,key,description]) => <SettingRow key={key} title={label} description={description}>
+            <Switch checked={settings.notifications[key]} onChange={v => void changeNotification(key, v)} label={label} />
+          </SettingRow>)}
+          <SettingRow title="Alertes de live : cloche seulement" description="Pas de notification push, uniquement le rappel par cloche">
+            <Switch checked={settings.notifications.liveBellOnly} onChange={v => void changeNotification("liveBellOnly", v)} label="Cloche seulement" />
+          </SettingRow>
+          <SettingRow title="Aperçu des messages" description="Afficher un extrait du message dans la notification">
+            <Switch checked={settings.notifications.previewMessages} onChange={v => void changeNotification("previewMessages", v)} label="Aperçu des messages" />
+          </SettingRow>
+          <SettingRow title="Sécurité du compte" description="Alertes de sécurité toujours activées · Obligatoire">
+            <span className="rounded-full bg-green-50 px-3 py-1 text-[10px] font-bold text-green-700">Obligatoire</span>
+          </SettingRow>
+        </Group>
+        <Group title="Heures calmes">
+          <SettingRow title="Activer les heures calmes" description="Suspend les alertes non urgentes pendant cette période">
+            <Switch checked={settings.notifications.quietHours} onChange={v => void changeNotification("quietHours", v)} label="Heures calmes" />
+          </SettingRow>
+          <div className={`grid grid-cols-2 gap-3 p-4 ${settings.notifications.quietHours ? "" : "opacity-40"}`}>
+            <label className="text-xs font-semibold text-gray-600">Début<input type="time" disabled={!settings.notifications.quietHours} value={settings.notifications.quietStart} onChange={e => void changeNotification("quietStart", e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900" /></label>
+            <label className="text-xs font-semibold text-gray-600">Fin<input type="time" disabled={!settings.notifications.quietHours} value={settings.notifications.quietEnd} onChange={e => void changeNotification("quietEnd", e.target.value)} className="mt-1 w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900" /></label>
+          </div>
+        </Group>
+        <Group title="Canaux et sons">
+          {([
+            ["Notifications push", "push"],
+            ["E-mail", "email"],
+            ["SMS (commandes uniquement)", "sms"],
+            ["Son", "sound"],
+            ["Vibration", "vibration"],
+            ["Badge du nombre de non lus", "unreadBadge"],
+          ] as const).map(([label,key]) => <SettingRow key={key} title={label}>
+            <Switch checked={settings.notifications[key]} onChange={v => void changeNotification(key, v)} label={label} />
+          </SettingRow>)}
+        </Group>
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => { if (window.confirm("Désactiver toutes les notifications non obligatoires ?")) void change("notifications", { ...settings.notifications, live:false, followedLives:false, liveReminder:false, messages:false, comments:false, followers:false, gifts:false, orders:false, promotions:false, moshiNews:false, push:false }); }} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-xs font-bold text-gray-700">Tout désactiver</button>
+          <button type="button" onClick={() => { if (window.confirm("Rétablir les réglages de notification par défaut ?")) void change("notifications", { ...settings.notifications, live:true, followedLives:true, liveReminder:true, messages:true, comments:true, followers:true, gifts:true, orders:true, promotions:false, moshiNews:false, push:true, email:true, sms:false, sound:true, vibration:true, unreadBadge:true, security:true }); }} className="rounded-xl moshi-gradient px-3 py-3 text-xs font-bold text-white">Rétablir par défaut</button>
+        </div>
+      </>}
       {ready && screen === "data" && <>
         <div className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm">
           <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-purple-50 text-moshi-purple"><FileArchive className="h-5 w-5" /></div>
