@@ -150,14 +150,14 @@ export default function BottomNav() {
 
   return (
     <>
-      <div className="fixed inset-x-4 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]">
         <nav
           aria-label={t("Navigation principale")}
           className={cn(
-            "mx-auto flex h-[68px] max-w-lg items-center justify-around rounded-[26px] border px-2 backdrop-blur-xl",
+            "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2",
             pathname === "/"
-              ? "border-white/15 bg-black/75 shadow-none"
-              : "border-white/70 bg-white/95 shadow-lg"
+              ? "border-white/10 bg-black shadow-none"
+              : "border-white/70 bg-white shadow-lg"
           )}
         >
           {links.map((link) => {
@@ -186,11 +186,11 @@ export default function BottomNav() {
                   >
                     <span aria-hidden="true" className="absolute inset-0 translate-x-[-4px] rounded-[14px] bg-[#FF4D91]" />
                     <span aria-hidden="true" className="absolute inset-0 translate-x-[4px] rounded-[14px] bg-[#54B9FF]" />
-                    <span className="relative z-10 flex h-[40px] w-[56px] items-center justify-center rounded-[14px] moshi-gradient">
+                    <span className="relative z-10 flex h-[38px] w-[56px] items-center justify-center rounded-[10px] bg-white text-black shadow-md">
                       {isCreateMenuOpen ? (
-                        <X className="h-[22px] w-[22px] text-white" strokeWidth={3.2} />
+                        <X className="h-[22px] w-[22px] text-black" strokeWidth={3.2} />
                       ) : (
-                        <Plus className="h-[22px] w-[22px] text-white" strokeWidth={3.2} />
+                        <Plus className="h-[25px] w-[25px] text-black" strokeWidth={3.4} />
                       )}
                     </span>
                   </motion.span>
