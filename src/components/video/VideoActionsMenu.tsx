@@ -21,10 +21,7 @@ interface VideoActionsMenuProps {
   allowDownload: boolean;
 }
 
-async function downloadWithWatermark(
-  videoUrl: string,
-  creatorUsername: string
-) {
+async function downloadWithWatermark(videoUrl: string) {
   if (
     typeof MediaRecorder === "undefined" ||
     typeof HTMLCanvasElement.prototype.captureStream !== "function"
@@ -387,10 +384,7 @@ export default function VideoActionsMenu({
       const protectedDownloadUrl =
         `/api/videos/${encodeURIComponent(videoId)}?download=1`;
 
-      await downloadWithWatermark(
-        protectedDownloadUrl,
-        creatorUsername
-      );
+      await downloadWithWatermark(protectedDownloadUrl);
 
       setOpen(false);
     } catch (error) {
