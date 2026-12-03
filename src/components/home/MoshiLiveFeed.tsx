@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Users, PlayCircle, RefreshCw } from "lucide-react";
@@ -33,9 +33,15 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const pageRef = useRef(0);
+  const touchStartY = useRef<number | null>(null);
 
-  const loadLives = useCallback(async (silent = false) => {
-    if (silent) {
+  const loadLives = useCallback(async (silent = false, append = false) => {
+    if (append) {
+      setLoadingMore(true);
+    } else if (silent) {
       setRefreshing(true);
     } else {
       setLoading(true);
@@ -49,6 +55,7 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) {
           setLives([]);
+          setHasMore(false);
           setError("Connecte-toi pour voir les lives des comptes que tu suis.");
           return;
         }
@@ -58,6 +65,8 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
         followedIds = [...new Set((follows || []).map(row => row.following_id))];
         if (!followedIds.length) {
           setLives([]);
+          setHasMore(false);
+          pageRef.current = 0;
           return;
         }
       }
@@ -75,6 +84,8 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
         const categoryIds = (categories || []).map(category => category.id);
         if (!categoryIds.length) {
           setLives([]);
+          setHasMore(false);
+          pageRef.current = 0;
           return;
         }
         const { data: categoryProducts, error: categoryProductsError } = await supabase
@@ -83,11 +94,14 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
         const categoryProductIds = (categoryProducts || []).map(product => product.id);
         if (!categoryProductIds.length) {
           setLives([]);
+          setHasMore(false);
+          pageRef.current = 0;
           return;
         }
         livesQuery = livesQuery.in("product_id", categoryProductIds);
       }
-      const { data, error: livesError } = await livesQuery;
+      const pageStart = append ? pageRef.current * 30 : 0;
+      const { data, error: livesError } = await livesQuery.range(pageStart, pageStart + 29);
 
       if (livesError) throw livesError;
 
@@ -129,25 +143,43 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
         });
       }
 
-      setLives(
-        liveRows.map((live) => ({
-          id: live.id,
-          title: live.title || "Live en direct",
-          host_id: live.host_id,
-          viewer_count: live.viewer_count || 0,
-          product_id: live.product_id,
-          product: live.product_id ? productsMap[live.product_id] || null : null,
-          profiles: profilesMap[live.host_id] || null,
-        }))
-      );
+      const mappedLives: Live[] = liveRows.map((live) => ({
+        id: live.id,
+        title: live.title || "Live en direct",
+        host_id: live.host_id,
+        viewer_count: live.viewer_count || 0,
+        product_id: live.product_id,
+        product: live.product_id ? productsMap[live.product_id] || null : null,
+        profiles: profilesMap[live.host_id] || null,
+      }));
+      setHasMore(liveRows.length === 30);
+      pageRef.current = append ? pageRef.current + 1 : 1;
+      if (append) {
+        setLives(current => {
+          const existing = new Set(current.map(item => item.id));
+          return [...current, ...mappedLives.filter(item => !existing.has(item.id))];
+        });
+      } else {
+        setLives(mappedLives);
+      }
     } catch (err) {
       console.error("Erreur chargement Moshi Live :", err);
       setError("Impossible de charger les lives. Réessaie.");
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setLoadingMore(false);
     }
   }, [supabase, mode, categoryFilter]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 500;
+      if (nearBottom && hasMore && !loadingMore && !loading && !refreshing) void loadLives(true, true);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [hasMore, loadingMore, loading, refreshing, loadLives]);
 
   useEffect(() => {
     void loadLives();
@@ -194,7 +226,7 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
   }
 
   return (
-    <div className="min-h-[70dvh] overflow-y-auto bg-moshi-bg px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-5">
+    <div className="min-h-[70dvh] overflow-y-auto bg-moshi-bg px-4 pb-[calc(132px+env(safe-area-inset-bottom))] pt-5" onTouchStart={event => { if (window.scrollY === 0) touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={event => { const start = touchStartY.current; touchStartY.current = null; const end = event.changedTouches[0]?.clientY; if (start !== null && end !== undefined && end - start > 70 && window.scrollY === 0 && !refreshing) void loadLives(true); }}>
       <div className="mb-5 flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -355,6 +387,7 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
           })}
         </div>
       )}
+      {loadingMore && <div className="flex justify-center py-5"><span className="h-6 w-6 animate-spin rounded-full border-2 border-purple-300 border-t-transparent" /></div>}
     </div>
   );
 }
