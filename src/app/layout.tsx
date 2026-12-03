@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 import BottomNav from "@/components/layout/BottomNav";
+import NetworkStatusBanner from "@/components/layout/NetworkStatusBanner";
 import LiveInvitationListener from "@/components/live/LiveInvitationListener";
 import { MoshiPreferencesProvider } from "@/components/providers/MoshiPreferencesProvider";
 import { MoshiSettingsProvider } from "@/components/providers/MoshiSettingsProvider";
@@ -60,6 +61,7 @@ export default function RootLayout({
       <body className="min-h-[100dvh] bg-moshi-bg text-moshi-text antialiased">
         <MoshiPreferencesProvider>
           <MoshiSettingsProvider>
+            <NetworkStatusBanner />
             <div className="pb-[calc(88px+env(safe-area-inset-bottom))]">
               {children}
             </div>
