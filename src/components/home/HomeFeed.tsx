@@ -39,6 +39,7 @@ interface FeedItem {
   url: string;
   thumbnail_url?: string | null;
   sound_id?: string | null;
+  sound_title?: string | null;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -649,12 +650,21 @@ export default function HomeFeed({
       if (saveCountError) console.warn("Compteurs d’enregistrements indisponibles :", saveCountError);
       const saveCountMap = new Map(((saveCountRows || []) as {video_id:string;save_count:number}[]).map(row => [row.video_id,Number(row.save_count)]));
 
+      const soundIds = [...new Set(communityVideos.map(video => video.sound_id).filter((id): id is string => !!id))];
+      const soundMap = new Map<string,string>();
+      if (soundIds.length) {
+        const { data: sounds, error: soundsError } = await supabase.from("sounds").select("id,title,artist").in("id",soundIds);
+        if (soundsError) console.warn("Titres des sons indisponibles :", soundsError);
+        (sounds || []).forEach(sound => soundMap.set(sound.id, [sound.title,sound.artist].filter(Boolean).join(" · ")));
+      }
+
       const videos: FeedItem[] = (communityVideos || []).map((video) => ({
         id: video.id,
         type: "video",
         url: `/api/videos/${encodeURIComponent(video.id)}`,
         thumbnail_url: video.thumbnail_url || null,
         sound_id: video.sound_id || null,
+        sound_title: video.sound_id ? soundMap.get(video.sound_id) || null : null,
         caption: video.caption,
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
@@ -1424,6 +1434,7 @@ export default function HomeFeed({
                   {renderCaption(item.caption)}
                 </p>
               )}
+              {item.sound_title && <Link href={item.sound_id ? "/sounds/"+item.sound_id : "#"} onClick={event=>event.stopPropagation()} className="flex max-w-full items-center gap-2 overflow-hidden text-xs font-semibold text-white/90"><span>♫</span><span className="truncate">{item.sound_title}</span></Link>}
             </div>
           </FeedVideo>
         );
