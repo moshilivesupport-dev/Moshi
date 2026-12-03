@@ -288,7 +288,7 @@ export default function MoshiLiveFeed({ mode = "all", categoryFilter = "Tout" }:
               <Link
                 href={`/live/${live.id}`}
                 key={live.id}
-                className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-white bg-white shadow-sm ring-1 ring-gray-100 transition-transform duration-200 active:scale-[0.99]"
+                className={`group relative aspect-[4/5] overflow-hidden rounded-2xl border bg-white shadow-sm ring-1 transition-transform duration-200 active:scale-[0.99] ${mode === "following" ? "border-purple-200 ring-purple-100" : "border-white ring-gray-100"}`}
               >
                 {live.product?.image ? (
                   <Image src={live.product.image} alt={live.product.title} fill unoptimized className="object-cover opacity-90 transition-transform duration-300 group-hover:scale-105" />
