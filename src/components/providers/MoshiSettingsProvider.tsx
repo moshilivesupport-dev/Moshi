@@ -73,6 +73,12 @@ function applySettings(settings: MoshiSettings) {
   root.dataset.accent = settings.accent;
   root.dataset.textSize = settings.textSize;
   root.dataset.reducedMotion = settings.reducedMotion ? "true" : "false";
+  root.dataset.dataSaver = settings.dataSaver ? "true" : "false";
+  root.dataset.videoAutoplay = settings.autoplay;
+  root.dataset.videoQuality = settings.playbackQuality;
+  root.dataset.mobileQuality = settings.mobileQuality;
+  root.dataset.wifiQuality = settings.wifiQuality;
+  root.dataset.sellerUploadQuality = settings.sellerUploadQuality;
   root.lang = settings.language;
 }
 
@@ -132,12 +138,14 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
       }
       const next = {
         ...DEFAULT_MOSHI_SETTINGS,
+        ...(local || {}),
         ...remote,
-        ...(queued || local || {}),
+        ...(queued || {}),
         notifications: {
           ...DEFAULT_MOSHI_SETTINGS.notifications,
+          ...(local?.notifications || {}),
           ...(remote.notifications || {}),
-          ...(queued?.notifications || local?.notifications || {}),
+          ...(queued?.notifications || {}),
         },
       } as MoshiSettings;
       if (!queued && !local && Object.keys(remote).length === 0) next.language = "fr";
@@ -148,6 +156,7 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
     })().catch((e) => {
       console.error("Chargement des réglages Moshi :", e);
       if (active) {
+        setError("Impossible de charger les réglages depuis le compte. Les choix locaux restent disponibles.");
         const local = readJson(LOCAL_KEY);
         const next = { ...DEFAULT_MOSHI_SETTINGS, ...(local || {}) } as MoshiSettings;
         setSettings(next);
