@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -12,8 +13,8 @@ import { useRouter } from "next/navigation";
 import {
   Package,
   Loader2,
-  ArrowLeft,
   Search,
+  ShoppingCart,
   Heart,
   MessageCircle,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
 import { getProductImageUrls } from "@/lib/products";
+import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
 
 type CategoryRelation =
   | { name: string }
@@ -85,6 +87,8 @@ export default function ShopPage() {
   } | null>(null);
 
   const [liking, setLiking] = useState<string[]>([]);
+  const [cartCount, setCartCount] = useState(0);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -220,6 +224,35 @@ export default function ShopPage() {
     void loadProducts();
   }, [loadProducts]);
 
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const loadCartCount = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active || !user) {
+        if (active) setCartCount(0);
+        return;
+      }
+      const { data } = await supabase
+        .from("cart_items")
+        .select("quantity")
+        .eq("user_id", user.id);
+      if (active) setCartCount((data || []).reduce((sum, item) => sum + Math.max(0, Number(item.quantity) || 0), 0));
+      if (!channel) {
+        channel = supabase.channel(`shop-cart-count-${user.id}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "cart_items", filter: `user_id=eq.${user.id}` }, () => { void loadCartCount(); })
+          .subscribe();
+      }
+    };
+
+    void loadCartCount();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [supabase]);
+
   const toggleLike = async (productId: string) => {
     if (!currentUser) {
       router.push("/auth/login");
@@ -309,41 +342,39 @@ export default function ShopPage() {
   });
 
   return (
-    <div className="min-h-[100dvh] bg-moshi-bg pb-28">
-      <header className="sticky top-0 z-20 bg-white/95 shadow-sm backdrop-blur-md">
-        <div className="px-3 pb-3 pt-4 sm:px-4">
-          <div className="mb-3 flex items-center gap-3">
-            <Link
-              href="/"
-              aria-label={t("Retour à l'accueil")}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-50 text-moshi-text"
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-
-            <h1 className="flex-1 text-xl font-extrabold text-moshi-text">
-              {t("Boutique")}
-            </h1>
-
-            <span className="text-xs text-gray-400 sm:text-sm">
-              {products.length} {t("produit(s)")}
-            </span>
-          </div>
-
+    <div className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
+      <MoshiAppHeader
+        actions={<>
+          <button
+            type="button"
+            onClick={() => searchInputRef.current?.focus()}
+            aria-label={t("Rechercher un produit")}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700"
+          ><Search className="h-5 w-5" /></button>
+          <Link
+            href="/cart"
+            aria-label={`${t("Panier")}, ${cartCount} ${t("article(s)")}`}
+            className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gray-50 text-gray-700"
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {cartCount > 0 && <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full moshi-gradient px-1 text-[10px] font-bold text-white">{cartCount > 99 ? "99+" : cartCount}</span>}
+          </Link>
+        </>}
+      >
+        <div className="mt-3">
+          <h1 className="mb-2 text-base font-extrabold text-moshi-text">{t("Boutique")}</h1>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
-
             <input
+              ref={searchInputRef}
               value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
+              onChange={(event) => setSearch(event.target.value)}
               placeholder={t("Rechercher un produit...")}
               className="w-full rounded-2xl bg-gray-100 py-3 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-[#9D7BEA]/25 sm:py-4 sm:text-base"
             />
           </div>
         </div>
-      </header>
+      </MoshiAppHeader>
 
       <main className="px-2 py-4 sm:px-4 sm:py-5">
         <div className="mb-3 flex items-center justify-between px-1">
@@ -373,7 +404,7 @@ export default function ShopPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {filtered.map((product) => {
               const itemStats = stats[product.id] || {
                 likes: 0,
