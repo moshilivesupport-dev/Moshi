@@ -586,6 +586,13 @@ export default function HomeFeed({
         const campaignRows = (campaigns || []) as { video_id: string; promotion_id: string }[];
         promotedIds = new Set(campaignRows.map(campaign => campaign.video_id));
         promotionMap = new Map(campaignRows.map(campaign => [campaign.video_id,campaign.promotion_id]));
+        const promotedVideoIds = campaignRows.map(campaign => campaign.video_id);
+        if (promotedVideoIds.length) {
+          const { data: promotedVideos, error: promotedVideosError } = await supabase.from("videos").select("id,url,thumbnail_url,caption,like_count,comment_count,share_count,user_id,created_at,allow_download,product_id,subtitle_segments").in("id", promotedVideoIds).eq("status","published").eq("is_public",true).is("product_id",null);
+          if (promotedVideosError) throw promotedVideosError;
+          const existingIds = new Set(feedVideoRows.map(video => video.id));
+          feedVideoRows = [...feedVideoRows, ...(promotedVideos || []).filter(video => !existingIds.has(video.id))];
+        }
       }
       let communityVideos = feedVideoRows.filter(video => !excludedIds.has(video.id));
       if (mode === "community") {
