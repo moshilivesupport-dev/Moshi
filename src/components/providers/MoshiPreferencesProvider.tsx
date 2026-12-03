@@ -176,11 +176,18 @@ export function MoshiPreferencesProvider({
 
       if (error) throw error;
 
-      const savedLanguage = isMoshiLanguage(
-        data?.preferred_language
-      )
-        ? data.preferred_language
-        : "fr";
+      const { data: accountSettings } = await supabase
+        .from("user_settings")
+        .select("settings")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const accountLanguage = accountSettings?.settings?.language;
+      const savedLanguage = isMoshiLanguage(accountLanguage)
+        ? accountLanguage
+        : isMoshiLanguage(data?.preferred_language)
+          ? data.preferred_language
+          : "fr";
 
       const savedCurrency = isMoshiCurrency(
         data?.preferred_currency
