@@ -338,6 +338,9 @@ export default function CreatePageContent() {
         onProgress: setProgress,
         onStatus: setUploadStatus,
         signal: controller.signal,
+        visibility,
+        allowComments,
+        allowShare,
       });
 
       router.replace("/");
