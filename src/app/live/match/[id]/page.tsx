@@ -734,8 +734,11 @@ export default function LiveMatchPage() {
         <div className="flex items-center justify-between">
           <div className="flex min-w-0 items-center gap-2">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-violet-500 to-pink-500 font-black">M</div>
-            <span className="text-base font-black">moshi</span>
+            <span className="text-sm font-black">moshi</span>
             <span className="rounded-full border border-fuchsia-300/20 bg-white/10 px-2 py-1 text-[9px] font-extrabold tracking-wider"><Trophy className="mr-1 inline h-3 w-3 text-amber-300" />BATTLE</span>
+            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-black/45 p-0.5">
+              {([2,3,4] as const).map((count) => <button key={count} type="button" onClick={() => setPreviewPlayerCount(count)} className={`h-6 min-w-6 rounded-full px-1.5 text-[9px] font-black transition ${previewPlayerCount===count?"bg-gradient-to-r from-violet-600 to-pink-500 text-white":"text-white/50"}`}>{count}</button>)}
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1 rounded-full bg-black/40 px-2.5 py-1 text-[10px] text-white/80"><Eye size={12} />{formatNumber(Number(live.viewer_count||0))}</span>
@@ -743,12 +746,30 @@ export default function LiveMatchPage() {
           </div>
         </div>
         <div className="relative mt-2 overflow-hidden rounded-full border border-white/15 bg-black/55 shadow-[0_0_18px_rgba(139,92,246,0.15)]">
-          <div className="relative flex h-9 w-full">
-            <div className="flex items-center justify-start bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 px-3 transition-[width] duration-500" style={{width:`${percentA}%`}}><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreA)}</span></div>
-            <div className="flex flex-1 items-center justify-end bg-gradient-to-r from-blue-600 to-sky-400 px-3"><span className="text-[14px] font-black tabular-nums">{formatNumber(scoreB)}</span></div>
-            <div className="pointer-events-none absolute inset-y-[-2px] z-10 w-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_rgba(255,255,255,0.7)]" style={{left:`${percentA}%`,transition:"left 450ms ease-out"}} />
-            <div className={`absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-black tabular-nums shadow-lg ${active&&remaining<=10?"animate-pulse border-red-300/60 bg-red-600 text-white":"border-white/25 bg-zinc-950/95 text-white"}`}><Clock3 size={11}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>
+          <div className="flex h-8 w-full overflow-hidden">
+            {scoreSegments.map((segment) => (
+              <div key={segment.id} className={`relative flex h-full items-center justify-center overflow-hidden bg-gradient-to-r ${segment.gradient} transition-[width] duration-500`} style={{width:`${segment.width}%`}}>
+                {segment.id === "a" && <span className="truncate px-1 text-[11px] font-black text-white">{formatNumber(scoreA)}</span>}
+                {segment.id === "b" && <span className="truncate px-1 text-[11px] font-black text-white">{activeBoosters.a === "mist" ? "???" : formatNumber(scoreB)}</span>}
+                {segment.id === "c" && <span className="text-[9px] font-black text-white/90">J3</span>}
+                {segment.id === "d" && <span className="text-[9px] font-black text-white/90">J4</span>}
+                {segment.id === "a" && activeBoosters.a === "glove" && <span className="absolute right-1 top-0.5 rounded-full bg-black/55 px-1 text-[8px] font-black text-white">x2</span>}
+                {segment.id === "b" && activeBoosters.b === "glove" && <span className="absolute left-1 top-0.5 rounded-full bg-black/55 px-1 text-[8px] font-black text-white">x2</span>}
+                {(segment.id === "a" && activeBoosters.b === "mist") || (segment.id === "b" && activeBoosters.a === "mist") ? <span className="pointer-events-none absolute inset-0 animate-pulse bg-gradient-to-r from-white/35 via-violet-100/55 to-white/25 blur-[2px]" /> : null}
+              </div>
+            ))}
           </div>
+          {previewPlayerCount === 2 && <div className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/25 bg-zinc-950/95 px-2.5 py-1 text-[10px] font-black tabular-nums text-white shadow-lg"><Clock3 size={11}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>}
+        </div>
+        {previewPlayerCount > 2 && <div className="mt-1 flex items-start gap-1">
+          {scoreSegments.map((segment) => <div key={segment.id} className="min-w-0 text-center" style={{width:`${segment.width}%`}}>
+            <span className={`block truncate text-[8px] font-extrabold ${segment.id==="a"?"text-fuchsia-200":segment.id==="b"?"text-sky-200":segment.id==="c"?"text-violet-200":"text-amber-200"}`}>{segment.id==="a"?hostName:segment.id==="b"?opponentName:`Streamer ${segment.id==="c"?"3":"4"}`}</span>
+            <span className="block text-[9px] font-black tabular-nums text-white">{segment.id==="a"?formatNumber(scoreA):segment.id==="b"?(activeBoosters.a==="mist"?"???":formatNumber(scoreB)):"—"}</span>
+          </div>)}
+        </div>}
+        <div className="mt-1 flex items-center justify-center">
+          <div className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-black tabular-nums ${timeBonusPulse?"animate-pulse border-emerald-300/70 bg-emerald-500/25 text-emerald-100":active&&remaining<=10?"animate-pulse border-red-300/60 bg-red-600 text-white":"border-white/15 bg-black/55 text-white"}`}><Clock3 size={11}/>{active?formatTime(remaining):live.match_status==="finished"?"RÉSULTAT":"EN ATTENTE"}</div>
+          {timeBonusPulse && <span className="ml-2 animate-[scorePop_1.2s_ease-out] text-[11px] font-black text-emerald-300">+30s</span>}
         </div>
         {active&&remaining>0&&remaining<=30&&<p className="mt-1 text-center text-[9px] font-extrabold uppercase tracking-[0.2em] text-amber-200">⚡ Points x2</p>}
       </header>
