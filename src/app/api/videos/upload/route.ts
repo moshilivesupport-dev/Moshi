@@ -828,7 +828,7 @@ export async function POST(request: NextRequest) {
 
     if (message.includes("Identifiants R2 absents")) {
       return jsonError(
-        "Service d'envoi temporairement indisponible.",
+        "Configuration R2 incomplète : identifiants d'envoi manquants. Contacte l'administrateur.",
         503,
         errorId
       );
