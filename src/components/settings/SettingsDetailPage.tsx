@@ -319,9 +319,6 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             <SettingRow title="Aperçu des messages" description="Afficher un extrait du message dans l’alerte">
               <Switch checked={settings.notifications.previewMessages} onChange={v => void changeNotification("previewMessages", v)} label="Aperçu des messages" />
             </SettingRow>
-            <SettingRow title="Sécurité du compte" description="Alertes de sécurité toujours activées">
-              <span className="rounded-full bg-green-50 px-3 py-1 text-[10px] font-bold text-green-700">Obligatoire</span>
-            </SettingRow>
           </Group>
           <Group title="Heures calmes">
             <SettingRow title="Activer les heures calmes" description="Suspendre les alertes non urgentes">
@@ -344,6 +341,11 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             </SettingRow>)}
           </Group>
         </div>
+        <Group title="Sécurité">
+          <SettingRow title="Sécurité du compte" description="Alertes de sécurité toujours activées">
+            <span className="rounded-full bg-green-50 px-3 py-1 text-[10px] font-bold text-green-700">Obligatoire</span>
+          </SettingRow>
+        </Group>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => { if (window.confirm("Désactiver toutes les notifications non obligatoires ?")) void change("notifications", { ...settings.notifications, live:false, followedLives:false, liveReminder:false, messages:false, comments:false, followers:false, gifts:false, orders:false, promotions:false, moshiNews:false, push:false }); }} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-xs font-bold text-gray-700">Tout désactiver</button>
           <button type="button" onClick={() => { if (window.confirm("Rétablir les réglages de notification par défaut ?")) void change("notifications", { ...settings.notifications, live:true, followedLives:true, liveReminder:true, messages:true, comments:true, followers:true, gifts:true, orders:true, promotions:false, moshiNews:false, push:true, email:true, sms:false, sound:true, vibration:true, unreadBadge:true, security:true }); }} className="rounded-xl moshi-gradient px-3 py-3 text-xs font-bold text-white">Rétablir par défaut</button>
