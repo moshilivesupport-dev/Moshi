@@ -1050,10 +1050,7 @@ export async function PUT(request: NextRequest) {
     }
     const errorId = crypto.randomUUID().slice(0, 8);
     const failure = error as { name?: string; code?: string; status?: number; statusCode?: number; message?: string };
-    const safeMessage = String(failure.message || "Erreur inconnue")
-      .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
-      .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
-      .slice(0, 1200);
+    const safeMessage = sanitizeDiagnostic(failure.message || "Erreur inconnue");
     console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
       errorId, stage,
       httpStatus: failure.status ?? failure.statusCode ?? 503,
