@@ -388,6 +388,12 @@ export default function HomeFeed({
         if (error) throw error;
 
         viewedVideosRef.current.add(videoId);
+        const { error: historyError } = await supabase.from("video_view_history").upsert({
+          user_id: currentUser.id,
+          video_id: videoId,
+          viewed_at: new Date().toISOString(),
+        });
+        if (historyError) console.warn("Historique de visionnage non synchronisé :", historyError);
         const viewedItem = items.find(item => item.id === videoId);
         if (viewedItem?.promotion_id) {
           const response = await fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: viewedItem.promotion_id, eventType: "view" }) });
@@ -474,7 +480,18 @@ export default function HomeFeed({
 
       if (videosError) throw videosError;
 
-      let communityVideos = videosData || [];
+      const excludedIds = new Set<string>();
+      if (currentUser && mode === "forYou") {
+        const [hiddenResult, historyResult] = await Promise.all([
+          supabase.from("video_hidden").select("video_id").eq("user_id", currentUser.id),
+          supabase.from("video_view_history").select("video_id").eq("user_id", currentUser.id),
+        ]);
+        if (hiddenResult.error) throw hiddenResult.error;
+        if (historyResult.error) throw historyResult.error;
+        (hiddenResult.data || []).forEach(row => excludedIds.add(row.video_id));
+        (historyResult.data || []).forEach(row => excludedIds.add(row.video_id));
+      }
+      let communityVideos = (videosData || []).filter(video => !excludedIds.has(video.id));
       let promotedIds = new Set<string>();
       let promotionMap = new Map<string,string>();
       if (mode === "forYou") {
