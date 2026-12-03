@@ -1349,7 +1349,7 @@ export default function HomeFeed({
           >
             <div className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-3">
               <div className="relative mb-1">
-                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id || item.has_story ? "animate-pulse" : "")}>
+                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-[3px] border-transparent bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id || item.has_story ? "animate-pulse motion-reduce:animate-none" : "")}>
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
                     {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
@@ -1453,7 +1453,7 @@ export default function HomeFeed({
                 </span>
               </button>
               <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} aria-label="Ouvrir le son" className="mt-1 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-4 border-white/70 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 shadow-lg">
-                {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover animate-[spin_8s_linear_infinite]" unoptimized/> : <span className="text-lg">♫</span>}
+                {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover animate-[spin_8s_linear_infinite] motion-reduce:animate-none" unoptimized/> : <span className="text-lg">♫</span>}
               </Link>
             </div>
 
