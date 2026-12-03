@@ -81,7 +81,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
 
   const filtered = contacts.filter(c => (c.username || c.full_name || "").toLowerCase().includes(query.toLowerCase()));
   const copyLink = () => act("copy", async () => { await navigator.clipboard.writeText(shareUrl); await recordShare("copy_link"); });
-  const external = (channel: string, url: string) => act(channel, async () => { window.open(url, "_blank", "noopener,noreferrer"); await recordShare(channel); });
+  const external = (channel: string, url: string) => act(channel, async () => { const opened = window.open(url, "_blank", "noopener,noreferrer"); if (!opened && !url.startsWith("sms:")) throw new Error("Partage externe bloqué par le navigateur."); await recordShare(channel); });
 
   if (typeof document === "undefined") return null;
   return createPortal(
