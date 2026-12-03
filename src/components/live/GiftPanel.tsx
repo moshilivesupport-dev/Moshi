@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Image from "next/image";
 import {
   X,
   Coins,
@@ -302,7 +303,7 @@ export default function GiftPanel({
                           : "border-white/15 opacity-65"
                       )}>
                         {recipient.avatarUrl ? (
-                          <img src={recipient.avatarUrl} alt="" className="h-full w-full rounded-full object-cover" />
+                          <Image src={recipient.avatarUrl} alt="" width={44} height={44} unoptimized className="h-full w-full rounded-full object-cover" />
                         ) : (
                           <span className="flex h-full w-full items-center justify-center rounded-full bg-white/10 text-xs font-black text-white">{recipient.label.charAt(0).toUpperCase()}</span>
                         )}
