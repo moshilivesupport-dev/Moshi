@@ -219,14 +219,12 @@ export default function LiveRoomPage() {
       if (donorsError) throw donorsError;
 
       const { data: donorSettings, error: settingsError } = await supabase
-        .from("user_settings")
-        .select("user_id,settings")
-        .in("user_id", topIds);
+        .rpc("get_live_gift_donor_visibility", { p_live_id: id });
       if (settingsError) throw settingsError;
 
       const hiddenDonorIds = new Set(
         (donorSettings || [])
-          .filter((row) => row.settings?.showGiftActivity === false)
+          .filter((row) => row.show_activity === false)
           .map((row) => row.user_id)
       );
 
