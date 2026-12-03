@@ -12,7 +12,6 @@ import {
   UserPlus,
   Radio,
   Info,
-  Loader2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -304,9 +303,7 @@ export default function NotificationsPage() {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="h-7 w-7 animate-spin text-purple-500" />
-          </div>
+          <div className="space-y-3 py-2">{[1,2,3,4,5].map(n => <div key={n} className="h-[76px] animate-pulse rounded-2xl bg-white" />)}</div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-24 text-center">
             <div className="mb-4 rounded-full bg-purple-100 p-5">
