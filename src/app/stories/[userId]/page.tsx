@@ -326,9 +326,10 @@ export default function StoryViewerPage() {
     setSendingReply(true);
     try {
       const pair = [currentUserId, userId].sort().join(":");
-      let { data: conversation, error: conversationError } = await supabase
+      const { data: existingConversation, error: conversationError } = await supabase
         .from("conversations").select("id").eq("direct_pair_key", pair).maybeSingle();
       if (conversationError) throw conversationError;
+      let conversation = existingConversation;
       if (!conversation) {
         const created = await supabase.from("conversations").insert({ type: "direct", created_by: currentUserId, direct_pair_key: pair }).select("id").single();
         if (created.error) throw created.error;
