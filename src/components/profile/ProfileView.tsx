@@ -84,6 +84,7 @@ export default function ProfileView({
     : "/";
 
   const [activeTab, setActiveTab] = useState<ProfileTab>("videos");
+  const [bioExpanded, setBioExpanded] = useState(false);
   const [videos, setVideos] = useState<VideoData[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -632,8 +633,8 @@ export default function ProfileView({
 
   return (
     <>
-      <div className="min-h-[100dvh] bg-moshi-bg text-moshi-text pb-24">
-        <header className="px-4 pt-6 pb-2 flex items-center justify-between">
+      <div className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))] text-moshi-text">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-gray-100 bg-white/90 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2 backdrop-blur-xl">
           <button
             type="button"
             onClick={handleProfileBack}
@@ -720,7 +721,7 @@ export default function ProfileView({
             <p className="text-sm text-moshi-text/60">{handle}</p>
           </div>
 
-          <div className="w-20 h-20 rounded-full p-[3px] bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA]">
+          <div className="h-24 w-24 shrink-0 rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[3px] shadow-sm">
             <div className="w-full h-full rounded-full overflow-hidden border-2 border-white bg-gray-100">
               {profile.avatar_url ? (
                 <Image
@@ -740,7 +741,7 @@ export default function ProfileView({
           </div>
         </div>
 
-        <div className="px-4 flex items-center gap-8 mb-4">
+        <div className="mx-4 mb-4 grid grid-cols-3 rounded-2xl border border-gray-100 bg-white px-2 py-3 shadow-sm">
           <button
             type="button"
             onClick={() => setFollowListType("following")}
@@ -750,7 +751,7 @@ export default function ProfileView({
             <p className="text-lg font-bold">
               {formatNumber(stats.following_count)}
             </p>
-            <p className="text-xs text-moshi-text/60">Suivis</p>
+            <p className="text-[11px] font-medium text-gray-500">Abonnements</p>
           </button>
 
           <button
@@ -762,7 +763,7 @@ export default function ProfileView({
             <p className="text-lg font-bold">
               {formatNumber(stats.followers_count)}
             </p>
-            <p className="text-xs text-moshi-text/60">Followers</p>
+            <p className="text-[11px] font-medium text-gray-500">Abonnés</p>
           </button>
 
           <div className="text-center">
@@ -854,7 +855,7 @@ export default function ProfileView({
           </div>
         )}
 
-        <div className="flex border-b border-gray-200">
+        <div className="sticky top-[60px] z-20 flex border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const selected = activeTab === tab.id;
@@ -872,13 +873,13 @@ export default function ProfileView({
                 aria-label={tab.label}
                 aria-pressed={selected}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${
+                className={`flex-1 py-3 flex flex-col items-center justify-center gap-1 border-b-2 text-[10px] font-semibold transition-colors ${
                   selected
                     ? "border-moshi-purple text-moshi-purple"
                     : "border-transparent text-gray-400"
                 }`}
               >
-                <Icon className="w-5 h-5" />
+                <Icon className="h-5 w-5" /><span>{tab.label}</span>
               </button>
             );
           })}
