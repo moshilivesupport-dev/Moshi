@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/client";
 import { getFlag } from "@/lib/utils";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import VideoActionsMenu from "@/components/video/VideoActionsMenu";
+import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 let moshiAudioUnlocked = false;
 
@@ -102,6 +103,18 @@ function FeedVideo({
 
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const { settings } = useMoshiSettings();
+  const [isWifi, setIsWifi] = useState(false);
+  const canAutoPlay = !settings.dataSaver && settings.autoplay !== "never" &&
+    (settings.autoplay === "always" || (settings.autoplay === "wifi" && isWifi));
+
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: EventTarget & { type?: string } }).connection;
+    const updateNetwork = () => setIsWifi(connection?.type === "wifi");
+    updateNetwork();
+    connection?.addEventListener("change", updateNetwork);
+    return () => connection?.removeEventListener("change", updateNetwork);
+  }, []);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -148,7 +161,7 @@ function FeedVideo({
     const video = videoRef.current;
     if (!video) return;
 
-    if (!isVisible || isPaused) {
+    if (!isVisible || isPaused || !canAutoPlay) {
       video.pause();
       return;
     }
@@ -178,7 +191,7 @@ function FeedVideo({
       cancelled = true;
       video.pause();
     };
-  }, [isVisible, isPaused]);
+  }, [isVisible, isPaused, canAutoPlay]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -260,8 +273,8 @@ function FeedVideo({
         className="absolute inset-0 h-full w-full object-cover"
         loop
         playsInline
-        autoPlay
-        preload={isVisible ? "auto" : "metadata"}
+        autoPlay={canAutoPlay}
+        preload={settings.dataSaver ? "none" : isVisible ? "auto" : "metadata"}
         onError={(event) => {
           console.warn(
             "Erreur de chargement vidéo :",
