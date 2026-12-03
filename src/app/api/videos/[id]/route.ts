@@ -3,6 +3,7 @@ import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const runtime = "nodejs";
@@ -15,6 +16,8 @@ type VideoRow = {
   allow_download: boolean;
   storage_provider: string | null;
   storage_key: string | null;
+  user_id: string;
+  visibility: "public" | "followers" | "private";
 };
 
 type R2Metadata = {
@@ -43,6 +46,34 @@ type R2Bucket = {
     }
   ): Promise<R2ObjectBody | null>;
 };
+
+async function getRequestUser(request: NextRequest, supabaseUrl: string, anonKey: string) {
+  const authorization = request.headers.get("authorization");
+  if (authorization?.startsWith("Bearer ")) {
+    const client = createClient(supabaseUrl, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data, error } = await client.auth.getUser(authorization.slice(7));
+    if (error) {
+      console.error("Vérification du jeton de lecture vidéo impossible :", error);
+      return null;
+    }
+    return data.user;
+  }
+
+  const client = createServerClient(supabaseUrl, anonKey, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll: () => undefined,
+    },
+  });
+  const { data, error } = await client.auth.getUser();
+  if (error) {
+    console.error("Vérification de la session cookie vidéo impossible :", error);
+    return null;
+  }
+  return data.user;
+}
 
 function getStoragePath(value: string, supabaseUrl: string): string | null {
   try {
@@ -211,7 +242,7 @@ export async function GET(
     const { data: video, error } = await admin
       .from("videos")
       .select(
-        "id,url,status,allow_download,storage_provider,storage_key"
+        "id,url,status,allow_download,storage_provider,storage_key,user_id,visibility"
       )
       .eq("id", id)
       .maybeSingle<VideoRow>();
@@ -229,6 +260,52 @@ export async function GET(
         { error: "Vidéo introuvable." },
         { status: 404 }
       );
+    }
+
+    const visibility = video.visibility || "public";
+    if (visibility !== "public") {
+      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      const viewer = anonKey
+        ? await getRequestUser(request, supabaseUrl, anonKey)
+        : null;
+
+      if (!viewer) {
+        return NextResponse.json(
+          { error: "Connecte-toi pour voir cette vidéo." },
+          { status: 401 }
+        );
+      }
+
+      if (viewer.id !== video.user_id) {
+        if (visibility === "private") {
+          return NextResponse.json(
+            { error: "Cette vidéo est privée." },
+            { status: 403 }
+          );
+        }
+
+        const { data: follow, error: followError } = await admin
+          .from("follows")
+          .select("follower_id")
+          .eq("follower_id", viewer.id)
+          .eq("following_id", video.user_id)
+          .maybeSingle();
+
+        if (followError) {
+          console.error("Vérification de l'abonnement pour une vidéo restreinte impossible :", followError);
+          return NextResponse.json(
+            { error: "Impossible de vérifier l'accès à cette vidéo." },
+            { status: 500 }
+          );
+        }
+
+        if (!follow) {
+          return NextResponse.json(
+            { error: "Cette vidéo est réservée aux abonnés du créateur." },
+            { status: 403 }
+          );
+        }
+      }
     }
 
     if (wantsDownload && video.allow_download !== true) {
