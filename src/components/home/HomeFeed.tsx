@@ -371,6 +371,7 @@ export default function HomeFeed({
 
   const [items, setItems] = useState<FeedItem[]>([]);
   const feedScrollRef = useRef<HTMLDivElement | null>(null);
+  const refreshTouchRef = useRef<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [liked, setLiked] = useState<Record<string, boolean>>({});
@@ -1273,6 +1274,8 @@ export default function HomeFeed({
   return (
     <div
       ref={feedScrollRef}
+      onTouchStart={event => { refreshTouchRef.current = event.touches[0]?.clientY ?? null; }}
+      onTouchEnd={event => { const start=refreshTouchRef.current;const end=event.changedTouches[0]?.clientY;refreshTouchRef.current=null;if(start!==null&&end!==undefined&&end-start>100&&(feedScrollRef.current?.scrollTop||0)<8)void loadFeed(); }}
       className="moshi-feed fixed left-0 right-0 top-0 z-0 bg-black"
       style={{
         height: "100dvh",
