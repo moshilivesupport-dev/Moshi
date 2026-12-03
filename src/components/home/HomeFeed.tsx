@@ -554,6 +554,18 @@ export default function HomeFeed({
       const { data: videosData, error: videosError } = await videosQuery;
 
       if (videosError) throw videosError;
+      let feedVideoRows = videosData || [];
+      if (mode === "following" && followedIds?.length) {
+        const { data: repostRows, error: repostError } = await supabase.from("video_reposts").select("video_id").in("user_id", followedIds).order("created_at", { ascending: false }).limit(30);
+        if (repostError) throw repostError;
+        const repostIds = [...new Set((repostRows || []).map(row => row.video_id))];
+        if (repostIds.length) {
+          const { data: repostedVideos, error: repostedVideosError } = await supabase.from("videos").select("id,url,thumbnail_url,caption,like_count,comment_count,share_count,user_id,created_at,allow_download,product_id,subtitle_segments").in("id", repostIds).eq("status","published").eq("is_public",true).is("product_id",null);
+          if (repostedVideosError) throw repostedVideosError;
+          const existingIds = new Set(feedVideoRows.map(video => video.id));
+          feedVideoRows = [...feedVideoRows, ...(repostedVideos || []).filter(video => !existingIds.has(video.id))];
+        }
+      }
 
       const excludedIds = new Set<string>();
       if (currentUser && mode === "forYou") {
@@ -575,7 +587,7 @@ export default function HomeFeed({
         promotedIds = new Set(campaignRows.map(campaign => campaign.video_id));
         promotionMap = new Map(campaignRows.map(campaign => [campaign.video_id,campaign.promotion_id]));
       }
-      let communityVideos = (videosData || []).filter(video => !excludedIds.has(video.id));
+      let communityVideos = feedVideoRows.filter(video => !excludedIds.has(video.id));
       if (mode === "community") {
         if (!communityCountry) communityVideos = [];
         else {
@@ -606,7 +618,7 @@ export default function HomeFeed({
 
       const userIds = [
         ...(livesData || []).map((live) => live.host_id),
-        ...(videosData || []).map((video) => video.user_id),
+        ...feedVideoRows.map((video) => video.user_id),
       ];
 
       const uniqueIds = [...new Set(userIds)];
