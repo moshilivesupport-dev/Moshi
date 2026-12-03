@@ -298,6 +298,7 @@ export async function uploadVideoToR2({
       });
       created = await readResponse(createResponse);
       if (!created.sessionId || !created.partSize) throw new Error("La réponse du serveur est incomplète.");
+    sessionId = created.sessionId;
       sessionId = created.sessionId;
       try { localStorage.setItem(resumeKey, sessionId); } catch (storageError) {
         console.warn("Impossible de mémoriser la session d'envoi sur cet appareil.", storageError);
