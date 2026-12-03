@@ -160,11 +160,7 @@ export async function GET(request: Request) {
         if (error) throw error;
         messages = data || [];
       }
-      const { data: liveComments, error: liveCommentsError } = await supabase
-        .from("live_messages").select("id,live_id,user_id,content,created_at")
-        .eq("user_id", user.id).order("created_at", { ascending: true });
-      if (liveCommentsError) throw liveCommentsError;
-      output.messages = { conversations: messages, liveComments: liveComments || [] };
+      output.messages = messages;
     }
 
     const json = new TextEncoder().encode(JSON.stringify(payload, null, 2));
