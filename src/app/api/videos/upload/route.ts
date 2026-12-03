@@ -108,11 +108,12 @@ function providerFailure(message: string, provider: string, source: unknown) {
   };
   const wrapped = new Error(message) as Error & {
     provider?: string; providerCode?: string; providerMessage?: string;
-    status?: number; details?: string; hint?: string;
+    providerErrorName?: string; status?: number; details?: string; hint?: string;
   };
   wrapped.provider = provider;
   wrapped.providerCode = original?.code;
   wrapped.providerMessage = original?.message;
+  wrapped.providerErrorName = original?.name;
   wrapped.status = original?.status ?? original?.statusCode;
   wrapped.details = original?.details;
   wrapped.hint = original?.hint;
@@ -921,7 +922,7 @@ export async function POST(request: NextRequest) {
     const diagnosticError = error as {
       name?: string; code?: string; status?: number; statusCode?: number;
       details?: string; hint?: string; provider?: string; providerCode?: string;
-      providerMessage?: string;
+      providerMessage?: string; providerErrorName?: string;
     };
     const safeMessage = sanitizeDiagnostic(errorMessage);
     console.error("MOSHI_VIDEO_UPLOAD_FAILURE", {
@@ -930,7 +931,7 @@ export async function POST(request: NextRequest) {
       action,
       httpStatus: diagnosticError.status ?? diagnosticError.statusCode ?? 503,
       provider: diagnosticError.provider || (stage.startsWith("supabase") ? "Supabase" : "Cloudflare R2 / Worker"),
-      errorName: diagnosticError.name || "Error",
+      errorName: diagnosticError.providerErrorName || diagnosticError.name || "Error",
       errorCode: diagnosticError.providerCode || diagnosticError.code || null,
       errorMessage: diagnosticError.providerMessage
         ? sanitizeDiagnostic(diagnosticError.providerMessage)
