@@ -131,6 +131,7 @@ export default function CommentsSheet({
   const [voiceUploading, setVoiceUploading] = useState(false);
   const [voiceDurationMs, setVoiceDurationMs] = useState(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [sortMode, setSortMode] = useState<"popular" | "recent">("popular");
 
   useEffect(() => {
     setMounted(true);
@@ -726,7 +727,11 @@ export default function CommentsSheet({
     }
   };
 
-  const roots = comments.filter((comment) => !comment.parent_comment_id);
+  const roots = comments
+    .filter((comment) => !comment.parent_comment_id)
+    .sort((a,b) => sortMode === "popular"
+      ? (likes[b.id] || 0) - (likes[a.id] || 0) || new Date(b.created_at).getTime()-new Date(a.created_at).getTime()
+      : new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
 
   const repliesFor = (commentId: string) =>
     comments.filter((comment) => comment.parent_comment_id === commentId);
@@ -868,7 +873,7 @@ export default function CommentsSheet({
         className="fixed left-0 right-0 z-[9999] flex flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl"
         style={{
           bottom: keyboardHeight,
-          height: `min(calc(78dvh - ${keyboardHeight}px), 760px)`,
+          height: `min(calc(70dvh - ${keyboardHeight}px), 760px)`,
           paddingBottom: "env(safe-area-inset-bottom)",
           overscrollBehavior: "contain",
         }}
@@ -890,6 +895,10 @@ export default function CommentsSheet({
           </button>
         </header>
 
+        <div className="flex shrink-0 items-center gap-2 px-4 py-2">
+          <button type="button" onClick={() => setSortMode("popular")} className={sortMode === "popular" ? "rounded-full bg-purple-100 px-3 py-1.5 text-xs font-bold text-purple-700" : "rounded-full bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-500"}>Populaires</button>
+          <button type="button" onClick={() => setSortMode("recent")} className={sortMode === "recent" ? "rounded-full bg-purple-100 px-3 py-1.5 text-xs font-bold text-purple-700" : "rounded-full bg-gray-100 px-3 py-1.5 text-xs font-bold text-gray-500"}>Récents</button>
+        </div>
         <div
           ref={listRef}
           className="min-h-0 flex-1 overflow-y-auto px-4 pb-5"
