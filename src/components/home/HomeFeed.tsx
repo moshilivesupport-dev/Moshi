@@ -38,9 +38,7 @@ interface FeedItem {
   like_count: number;
   comment_count: number;
   share_count?: number;
-  promotion_id?: string;
-  sponsored?: boolean;
-  promotion_id?: string;
+
   subtitle_segments?: {start:number;end:number;text:string}[];
   viewer_count?: number;
   allow_download: boolean;
@@ -397,11 +395,6 @@ export default function HomeFeed({
           viewed_at: new Date().toISOString(),
         });
         if (historyError) console.warn("Historique de visionnage non synchronisé :", historyError);
-        const viewedItem = items.find(item => item.id === videoId);
-        if (viewedItem?.promotion_id) {
-          const response = await fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: viewedItem.promotion_id, eventType: "view" }) });
-          if (!response.ok) console.warn("Vue sponsorisée non comptabilisée.");
-        }
       } catch (error) {
         console.error("Erreur comptabilisation vue vidéo :", error);
       } finally {
@@ -511,15 +504,6 @@ export default function HomeFeed({
         (historyResult.data || []).forEach(row => excludedIds.add(row.video_id));
       }
       let communityVideos = (videosData || []).filter(video => !excludedIds.has(video.id));
-      let promotedIds = new Set<string>();
-      let promotionMap = new Map<string,string>();
-      if (mode === "forYou") {
-        const now = new Date().toISOString();
-        const { data: campaigns, error: campaignError } = await supabase.from("video_promotions").select("id,video_id").eq("status", "active").lte("starts_at", now).gte("ends_at", now).limit(30);
-        if (campaignError) console.warn("Chargement des campagnes sponsorisées :", campaignError);
-        promotedIds = new Set((campaigns || []).map(c => c.video_id));
-        promotionMap = new Map((campaigns || []).map(c => [c.video_id,c.id]));
-      }
       if (mode === "community") {
         if (!communityCountry) communityVideos = [];
         else {
@@ -574,8 +558,6 @@ export default function HomeFeed({
         like_count: video.like_count || 0,
         comment_count: video.comment_count || 0,
         share_count: Number(video.share_count || 0),
-        sponsored: promotedIds.has(video.id),
-        promotion_id: promotionMap.get(video.id),
         subtitle_segments: Array.isArray(video.subtitle_segments) ? video.subtitle_segments : [],
         allow_download: video.allow_download === true,
         user_id: video.user_id,
@@ -600,7 +582,8 @@ export default function HomeFeed({
       const feedVideos = mode === "forYou" ? [...videos] : videos;
 
       if (mode === "forYou") {
-        feedVideos.sort((a, b) => Number(!!b.sponsored) - Number(!!a.sponsored) || b.like_count - a.like_count);
+        // Classement organique : récence et interactions, sans achat de portée.
+        feedVideos.sort((a, b) => b.like_count - a.like_count);
         const discoveryCount = Math.max(1, Math.floor(feedVideos.length * 0.15));
         const discovery = feedVideos.splice(Math.max(0, feedVideos.length - discoveryCount), discoveryCount).sort(() => Math.random() - 0.5);
         feedVideos.splice(Math.max(1, Math.floor(feedVideos.length * 0.55)), 0, ...discovery);
@@ -1297,7 +1280,6 @@ export default function HomeFeed({
             </div>
 
             <div className="absolute bottom-[calc(92px+env(safe-area-inset-bottom))] left-4 right-16 z-20 space-y-2">
-              {item.sponsored && <span className="inline-flex rounded-full bg-black/45 px-2 py-1 text-[10px] font-bold text-white">Sponsorisé</span>}
               <Link
                 href={`/profile/${item.user_id}`}
                 className="text-base font-bold text-white drop-shadow-md hover:underline"
