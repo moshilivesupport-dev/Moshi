@@ -243,6 +243,8 @@ export default function CreatePageContent() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [authExpired, setAuthExpired] = useState(false);
+  const errorReference = error?.match(/\(réf\.\s*([^)]+)\)/i)?.[1] ?? null;
+  const errorWithoutReference = error?.replace(/\s*\(réf\.[^)]+\)/i, "").trim() ?? null;
 
   const hashtags = useMemo(
     () => extractHashtags(caption),
@@ -765,7 +767,12 @@ export default function CreatePageContent() {
 
         {error && (
           <div className="mt-5 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-600">
-            {error}
+            <p>{errorWithoutReference}</p>
+            {errorReference && (
+              <p className="mt-1 text-xs font-semibold text-red-500">
+                Réf. {errorReference}
+              </p>
+            )}
           </div>
         )}
         {authExpired && (
