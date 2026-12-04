@@ -35,6 +35,12 @@ interface Profile {
   avatar_url: string | null;
 }
 
+interface SourceVideo {
+  id: string;
+  thumbnail_url: string | null;
+  caption: string | null;
+}
+
 interface StoryViewer {
   viewer_id: string;
   viewed_at: string | null;
@@ -61,6 +67,8 @@ export default function StoryViewerPage() {
   const [storyLiked, setStoryLiked] = useState(false);
   const [likingStory, setLikingStory] = useState(false);
   const [sourceAuthor, setSourceAuthor] = useState<Profile | null>(null);
+  const [sourceVideo, setSourceVideo] = useState<SourceVideo | null>(null);
+  const [sourceUnavailable, setSourceUnavailable] = useState(false);
 
   const [viewers, setViewers] = useState<StoryViewer[]>([]);
   const [viewersOpen, setViewersOpen] = useState(false);
@@ -75,7 +83,8 @@ export default function StoryViewerPage() {
 
   const currentStory = stories[index];
   const isOwner = !!currentUserId && currentUserId === userId;
-  const isVideo = currentStory?.media_type === "video";
+  const isSharedVideo = !!currentStory?.source_video_id;
+  const isVideo = currentStory?.media_type === "video" && !isSharedVideo;
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -227,19 +236,28 @@ export default function StoryViewerPage() {
     let active = true;
     async function loadSourceAuthor() {
       setSourceAuthor(null);
+      setSourceVideo(null);
+      setSourceUnavailable(false);
       if (!currentStory?.source_video_id) return;
       const { data: source } = await supabase
         .from("videos")
-        .select("id,user_id,status,is_public")
+        .select("id,user_id,status,is_public,thumbnail_url,caption")
         .eq("id", currentStory.source_video_id)
         .maybeSingle();
-      if (!active || !source || source.status !== "published" || source.is_public !== true) return;
+      if (!active) return;
+      if (!source || source.status !== "published" || source.is_public !== true) {
+        setSourceUnavailable(true);
+        return;
+      }
       const { data: author } = await supabase
         .from("profiles")
         .select("id,username,avatar_url")
         .eq("id", source.user_id)
         .maybeSingle();
-      if (active) setSourceAuthor(author);
+      if (active) {
+        setSourceAuthor(author);
+        setSourceVideo({ id: source.id, thumbnail_url: source.thumbnail_url, caption: source.caption });
+      }
     }
     void loadSourceAuthor();
     return () => { active = false; };
@@ -583,7 +601,56 @@ export default function StoryViewerPage() {
 
       {/* CONTENU DE LA STORY (PLEIN ÉCRAN) */}
       <div className="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
-        {isVideo ? (
+        {isSharedVideo ? (
+          sourceVideo && sourceAuthor ? (
+            <Link
+              href={"/video/" + sourceVideo.id}
+              onClick={(event) => event.stopPropagation()}
+              className="relative z-30 mx-5 flex w-full max-w-[340px] flex-col overflow-hidden rounded-[24px] border border-white/15 bg-[#17131f] text-left shadow-2xl shadow-black/50"
+            >
+              <div className="relative aspect-[9/12] max-h-[52dvh] w-full overflow-hidden bg-gradient-to-br from-[#29203c] via-[#17131f] to-[#102235]">
+                {sourceVideo.thumbnail_url ? (
+                  <Image
+                    src={sourceVideo.thumbnail_url}
+                    alt="Aperçu de la vidéo originale"
+                    fill
+                    unoptimized
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white backdrop-blur">
+                      <span className="ml-1 text-3xl">▶</span>
+                    </span>
+                  </div>
+                )}
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-4 pt-16">
+                  <div className="mb-2 flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/10 text-xs font-bold">
+                      {sourceAuthor.avatar_url ? (
+                        <Image src={sourceAuthor.avatar_url} alt="" width={32} height={32} unoptimized className="h-full w-full object-cover" />
+                      ) : (sourceAuthor.username || "M").slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="text-sm font-bold">@{sourceAuthor.username || "créateur"}</span>
+                    <span className="ml-auto rounded-full bg-white/15 px-2 py-1 text-[10px] font-semibold">Vidéo originale</span>
+                  </div>
+                  <p className="line-clamp-3 text-sm text-white/90">{sourceVideo.caption || "Découvrir la vidéo"}</p>
+                </div>
+                <span className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-xl text-white backdrop-blur">▶</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 px-4 py-3">
+                <span className="text-xs font-semibold text-white/75">Voir la publication originale</span>
+                <span className="text-sm font-extrabold text-pink-300">Ouvrir ↗</span>
+              </div>
+            </Link>
+          ) : (
+            <div className="mx-5 flex w-full max-w-[340px] flex-col items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-5 py-8 text-center text-white/75">
+              <span className="text-3xl">▶</span>
+              <p className="text-sm font-bold">Vidéo indisponible</p>
+              <p className="text-xs text-white/60">{sourceUnavailable ? "La publication originale a été supprimée ou n’est plus publique." : "Chargement de la publication originale…"}</p>
+            </div>
+          )
+        ) : isVideo ? (
           <video
             key={currentStory.id}
             ref={videoRef}
@@ -654,10 +721,6 @@ export default function StoryViewerPage() {
         </button>
         {replySent ? <p className="flex-1 rounded-full bg-black/55 px-4 py-3 text-center text-xs font-semibold text-emerald-200">Réponse envoyée ✓</p> : <><input value={replyText} onChange={event=>setReplyText(event.target.value)} maxLength={500} placeholder="Répondre à la story…" className="h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-black/55 px-4 text-sm text-white outline-none placeholder:text-white/60"/><button type="button" onClick={()=>void sendStoryReply()} disabled={sendingReply||!replyText.trim()} className="h-11 rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 px-4 text-xs font-bold text-white disabled:opacity-50">{sendingReply?"…":"Envoyer"}</button></>}
       </div>}
-      {currentStory.source_video_id && sourceAuthor && <Link href={"/video/" + currentStory.source_video_id} onClick={event=>event.stopPropagation()} className="absolute bottom-[calc(132px+env(safe-area-inset-bottom))] left-4 right-4 z-40 flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-semibold text-white backdrop-blur">
-        <span className="min-w-0 flex-1 truncate">Vidéo originale de @{sourceAuthor.username || "créateur"}</span>
-        <span className="shrink-0 text-pink-300">Voir la vidéo ↗</span>
-      </Link>}
 
       {/* BOUTON RETOUR (en bas) */}
       <div className="absolute bottom-5 left-0 right-0 z-30 flex justify-center px-4 pb-safe">
