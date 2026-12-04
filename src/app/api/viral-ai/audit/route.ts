@@ -67,7 +67,7 @@ export async function POST(request: Request) {
   let auditType: AuditType | null = null;
   let quotaReserved = false;
   let auditId: string | null = null;
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient> | null = null;
 
   try {
     const userClient = await createClient();
@@ -76,6 +76,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Connecte-toi pour utiliser Viral AI." }, { status: 401 });
     }
     userId = user.id;
+    admin = createAdminClient();
 
     const body = await request.json() as Record<string, unknown>;
     auditType = body.type === "account" ? "account" : body.type === "video" ? "video" : null;
@@ -243,13 +244,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, auditId, result });
   } catch (error) {
-    if (auditId && userId) {
+    if (auditId && userId && admin) {
       await admin.from("viral_ai_audits")
         .update({ status: "failed", error_code: "AUDIT_FAILED" })
         .eq("id", auditId)
         .eq("user_id", userId);
     }
-    if (quotaReserved && userId && auditType) {
+    if (quotaReserved && userId && auditType && admin) {
       const { error: releaseError } = await admin.rpc("release_viral_ai_quota", {
         p_user_id: userId,
         p_audit_type: auditType,
