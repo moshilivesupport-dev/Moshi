@@ -254,10 +254,10 @@ function FeedVideo({
     const video = videoRef.current;
     if (!video) return;
 
-    firstGestureRef.current = true;
     // Safari iOS exige une action directe de l'utilisateur pour activer le son.
     // Si aucune préférence de silence n'a été choisie, le premier toucher déverrouille l'audio.
     if (isMuted && !userMutedPreferenceRef.current) {
+      firstGestureRef.current = true;
       video.muted = false;
       setIsMuted(false);
       try { localStorage.setItem("moshi:feed:muted", "false"); } catch { /* stockage privé */ }
