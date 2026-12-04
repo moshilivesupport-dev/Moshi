@@ -20,8 +20,6 @@ import {
   Share2,
   Plus,
   Check,
-  Volume2,
-  VolumeX,
   BadgeCheck,
 } from "lucide-react";
 import { motion } from "framer-motion";
