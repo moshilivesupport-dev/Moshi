@@ -120,7 +120,7 @@ export async function POST(request: Request) {
       country,
       updated_at: new Date().toISOString(),
     };
-    if (ownedShop.is_test_store !== true) shopPatch.status = "active";
+    if (!isTestStore) shopPatch.status = "active";
 
     const { error: shopUpdateError } = await auth.adminClient
       .from("stores")
