@@ -366,6 +366,10 @@ export default function CreatePageContent() {
         console.error("Chargement des sons disponibles impossible :", soundsError);
       } else if (!cancelled) {
         setSounds(data ?? []);
+        const requestedSoundId = new URLSearchParams(window.location.search).get("soundId");
+        if (requestedSoundId && (data || []).some(sound => sound.id === requestedSoundId)) {
+          setSoundId(requestedSoundId);
+        }
       }
       if (!cancelled) setSoundLoading(false);
     };
