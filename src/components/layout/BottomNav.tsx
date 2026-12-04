@@ -166,6 +166,14 @@ export default function BottomNav() {
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={(event) => {
+                  // Sur iOS, forcer une navigation navigateur vers l'accueil
+                  // évite de rester bloqué sur le profil avec une transition App Router.
+                  if (link.href === "/") {
+                    event.preventDefault();
+                    window.location.assign("/");
+                  }
+                }}
                 className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2"
               >
                 <div className="relative flex h-9 w-10 items-center justify-center">
