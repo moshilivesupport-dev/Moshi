@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Home,
   MessageCircle,
@@ -29,7 +29,6 @@ const hiddenRoutes = ["/admin", "/seller", "/auth", "/live", "/create", "/create
 
 export default function BottomNav() {
   const pathname = usePathname();
-  const router = useRouter();
   const { t } = useMoshiPreferences();
   const supabase = useMemo(() => createClient(), []);
   const [unreadMessageCount, setUnreadMessageCount] = useState<number | null>(null);
