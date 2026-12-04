@@ -723,9 +723,9 @@ export default function ProfileView({
                   viewBox="0 0 24 24"
                   role="img"
                   aria-label="Compte certifié"
-                  title="Compte certifié"
                   className="h-[22px] w-[22px] shrink-0 drop-shadow-sm"
                 >
+                  <title>Compte certifié</title>
                   <path
                     d="M12 1.25 14.35 2.6l2.7-.15 1.15 2.45 2.45 1.15-.15 2.7L21.85 11l-1.35 2.35.15 2.7-2.45 1.15-1.15 2.45-2.7-.15L12 20.85l-2.35-1.35-2.7.15-1.15-2.45-2.45-1.15.15-2.7L2.15 11 3.5 8.65l-.15-2.7L5.8 4.8l1.15-2.45 2.7.15L12 1.25Z"
                     fill="#2589F5"
