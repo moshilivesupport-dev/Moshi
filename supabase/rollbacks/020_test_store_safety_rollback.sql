@@ -3,6 +3,26 @@
 -- AND after reverting application code that reads stores.is_test_store.
 -- This restores the product RPC from migration 018 and removes the TEST-only guard.
 
+-- Restore the exact pre-020 signup trigger function from the private backup.
+do $
+declare
+  v_definition text;
+begin
+  select function_definition
+    into v_definition
+    from app_private._migration_020_function_backup
+   where function_name = 'public.handle_new_user()';
+
+  if v_definition is null then
+    raise exception 'Missing backup for public.handle_new_user()';
+  end if;
+
+  execute v_definition;
+end;
+$;
+
+drop table if exists app_private._migration_020_function_backup;
+
 -- Restore the original profile guard before migration 020.
 create or replace function public.protect_profile_privileged_fields()
 returns trigger
