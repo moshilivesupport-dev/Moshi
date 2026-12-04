@@ -98,7 +98,7 @@ export default function SoundPage() {
               {isFavorite ? <BookmarkCheck size={18}/> : <Bookmark size={18}/>}
               {isFavorite ? "Dans mes favoris" : "Ajouter aux favoris"}
             </button>
-            <Link href={"/create? soundId=" + encodeURIComponent(sound.id)} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 px-4 py-2.5 text-sm font-bold text-white">
+            <Link href={"/create?soundId=" + encodeURIComponent(sound.id)} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 px-4 py-2.5 text-sm font-bold text-white">
               <Plus size={18}/> Utiliser ce son
             </Link>
           </div>
