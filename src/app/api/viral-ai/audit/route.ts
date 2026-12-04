@@ -43,6 +43,19 @@ function parseModelJson(value: unknown): AuditResult {
   if (!Number.isFinite(parsed.score) || parsed.score < 0 || parsed.score > 100 || typeof parsed.diagnosis !== "string") {
     throw new Error("Résultat IA incomplet.");
   }
+  parsed.score = Math.round(Math.min(100, Math.max(0, parsed.score)));
+  parsed.diagnosis = parsed.diagnosis.slice(0, 2500);
+  if (parsed.breakdown && typeof parsed.breakdown === "object") {
+    for (const key of ["hook", "retention", "engagement", "seo"] as const) {
+      const value = parsed.breakdown[key];
+      if (typeof value === "number" && Number.isFinite(value)) {
+        parsed.breakdown[key] = Math.round(Math.min(100, Math.max(0, value)));
+      } else {
+        delete parsed.breakdown[key];
+      }
+    }
+  }
+  if (typeof parsed.caption === "string") parsed.caption = parsed.caption.slice(0, 2200);
   return parsed;
 }
 
@@ -111,9 +124,16 @@ export async function POST(request: Request) {
           throw Object.assign(new Error("Vidéo publiée introuvable ou non autorisée."), { status: 404 });
         }
         snapshot = {
-          title: typeof body.title === "string" ? body.title.slice(0, 160) : "",
+          title: typeof body.title === "string" && body.title.trim()
+            ? body.title.trim().slice(0, 160)
+            : (video.caption ?? "").slice(0, 160),
           description: video.caption ?? "",
-          hashtags: cleanStrings(body.hashtags, 20),
+          hashtags: cleanStrings(
+            Array.isArray(body.hashtags) && body.hashtags.length
+              ? body.hashtags
+              : (video.caption ?? "").match(/#[\\p{L}\\p{N}_]+/gu) ?? [],
+            20
+          ),
           durationSeconds: Number(video.duration_seconds ?? 0),
           metrics: {
             views: Number(video.view_count ?? 0),
@@ -223,7 +243,6 @@ export async function POST(request: Request) {
       ],
       max_completion_tokens: 1100,
       temperature: 0.35,
-      response_format: { type: "json_object" },
       store: false,
       user: user.id,
     });
