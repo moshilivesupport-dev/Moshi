@@ -36,27 +36,16 @@ export default function BottomNav() {
   useEffect(() => {
     let active = true;
     let messagesChannel: ReturnType<typeof supabase.channel> | null = null;
-    let notificationsChannel: ReturnType<typeof supabase.channel> | null = null;
 
     const refreshCounts = async (userId: string) => {
-      const [messagesResult, notificationsResult] = await Promise.all([
-        supabase
-          .from("messages")
-          .select("id", { count: "exact", head: true })
-          .eq("receiver_id", userId)
-          .eq("read", false),
-        supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", userId)
-          .is("read_at", null),
-      ]);
+      const messagesResult = await supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("receiver_id", userId)
+        .eq("read", false);
 
-      if (messagesResult.error || notificationsResult.error) {
-        console.error("Impossible de recalculer les badges Moshi :", {
-          messages: messagesResult.error,
-          notifications: notificationsResult.error,
-        });
+      if (messagesResult.error) {
+        console.error("Impossible de recalculer les messages non lus :", messagesResult.error);
         if (active) {
           setUnreadMessageCount(null);
         }
@@ -74,7 +63,6 @@ export default function BottomNav() {
         console.error("Authentification pour les badges impossible :", error);
         if (active) {
           setUnreadMessageCount(null);
-          setUnreadNotificationCount(null);
         }
         return;
       }
@@ -107,23 +95,6 @@ export default function BottomNav() {
           }
         });
 
-      notificationsChannel = supabase
-        .channel(`nav-unread-notifications-${user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "*",
-            schema: "public",
-            table: "notifications",
-            filter: `user_id=eq.${user.id}`,
-          },
-          () => void refreshCounts(user.id)
-        )
-        .subscribe((status) => {
-          if (status === "CHANNEL_ERROR") {
-            console.error("Temps réel des badges de notifications indisponible.");
-          }
-        });
     };
 
     void initialize();
@@ -131,7 +102,6 @@ export default function BottomNav() {
     return () => {
       active = false;
       if (messagesChannel) void supabase.removeChannel(messagesChannel);
-      if (notificationsChannel) void supabase.removeChannel(notificationsChannel);
     };
   }, [supabase]);
 
@@ -149,7 +119,7 @@ export default function BottomNav() {
           aria-label={t("Navigation principale")}
           className={cn(
             "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2 backdrop-blur-xl",
-            "border-[var(--moshi-border)] bg-[var(--moshi-surface)] shadow-[0_-8px_28px_rgba(31,41,55,0.08)]"
+            "border-[var(--moshi-border)] bg-white shadow-[0_-8px_28px_rgba(31,41,55,0.08)]"
           )}
         >
           {links.map((link) => {
@@ -199,7 +169,7 @@ export default function BottomNav() {
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? "text-moshi-purple" : "text-gray-500"
+                      isActive ? "bg-clip-text text-transparent moshi-gradient" : "text-gray-500"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
