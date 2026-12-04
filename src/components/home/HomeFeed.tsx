@@ -583,6 +583,24 @@ export default function HomeFeed({
 
       if (videosError) throw videosError;
       let feedVideoRows = videosData || [];
+
+      // Keep the creator's own public uploads discoverable in their Pour toi feed,
+      // even if they previously opened them and they exist in view history.
+      if (mode === "forYou" && currentUser) {
+        const { data: ownVideos, error: ownVideosError } = await supabase
+          .from("videos")
+          .select("id, url, thumbnail_url, sound_id, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments")
+          .eq("user_id", currentUser.id)
+          .eq("status", "published")
+          .eq("is_public", true)
+          .is("product_id", null)
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (ownVideosError) throw ownVideosError;
+        const existingIds = new Set(feedVideoRows.map(video => video.id));
+        feedVideoRows = [...feedVideoRows, ...(ownVideos || []).filter(video => !existingIds.has(video.id))];
+      }
+
       if (mode === "following" && followedIds?.length) {
         const { data: repostRows, error: repostError } = await supabase.from("video_reposts").select("video_id").in("user_id", followedIds).order("created_at", { ascending: false }).limit(30);
         if (repostError) throw repostError;
