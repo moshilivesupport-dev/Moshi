@@ -1439,47 +1439,44 @@ export default function HomeFeed({
             onSwipeProfile={() => router.push("/profile/" + item.user_id)}
           >
             <div
-              className="absolute bottom-[calc(92px+env(safe-area-inset-bottom))] left-3 right-3 z-20"
+              className="absolute bottom-[calc(170px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-4"
               onPointerDown={event => event.stopPropagation()}
+              aria-label="Actions de la vidéo"
             >
-              <div
-                className="flex h-[44px] w-full items-center gap-1 overflow-x-auto rounded-full border border-white/25 bg-black/45 px-2 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
-                style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
-                aria-label="Actions de la vidéo"
-              >
-                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} aria-label={"Profil de " + authorName} className={"relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id || item.has_story ? "animate-pulse motion-reduce:animate-none" : "")}>
+              <div className="flex flex-col items-center gap-1">
+                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} aria-label={"Profil de " + authorName} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] shadow-lg " + (item.live_id || item.has_story ? "animate-pulse motion-reduce:animate-none" : "")}>
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
-                    {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={36} height={36} className="h-full w-full object-cover" unoptimized/> : <span className="text-xs font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
+                    {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
                 </Link>
                 {currentUser && currentUser.id !== item.user_id && (
-                  <button type="button" onClick={() => void toggleFollowCreator(item.user_id)} className={"shrink-0 rounded-full px-3 py-2 text-[11px] font-bold " + (followingCreators[item.user_id] ? "bg-white/20 text-white" : "moshi-gradient text-white")}>
-                    {followingCreators[item.user_id] ? "Suivi" : "Suivre"}
+                  <button type="button" onClick={() => void toggleFollowCreator(item.user_id)} className={"-mt-2 rounded-full px-2.5 py-1 text-[10px] font-extrabold text-white shadow-lg " + (followingCreators[item.user_id] ? "bg-white/25" : "moshi-gradient")}>
+                    {followingCreators[item.user_id] ? "Suivi" : "＋"}
                   </button>
                 )}
-                <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white transition-colors disabled:opacity-60" aria-pressed={isLiked} aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
-                  <Heart size={21} className={isLiked ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/>
-                  <span className="text-[11px] font-semibold">{formatNumber(item.like_count)}</span>
-                </button>
-                <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white" aria-label="Voir les commentaires">
-                  <MessageCircle size={21}/>
-                  <span className="text-[11px] font-semibold">{formatNumber(item.comment_count)}</span>
-                </button>
-                <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-white" aria-label="Partager cette vidéo">
-                  <Share2 size={20}/>
-                  <span className="text-[11px] font-semibold">{formatNumber(item.share_count || 0)}</span>
-                </button>
-                <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white disabled:opacity-60" aria-pressed={!!saved[item.id]} aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
-                  <Bookmark size={20} className={saved[item.id] ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/>
-                  <span className="text-[11px] font-semibold">{formatNumber(item.save_count || 0)}</span>
-                </button>
-                <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil"} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow">
-                  {item.sound_id ? <Music2 size={19} className="animate-[spin_8s_linear_infinite] motion-reduce:animate-none"/> : author?.avatar_url ? <Image src={author.avatar_url} alt="" width={36} height={36} className="h-full w-full rounded-full object-cover"/> : <span className="text-base">♫</span>}
-                </Link>
               </div>
+              <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg disabled:opacity-60" aria-pressed={isLiked} aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Heart size={29} className={isLiked ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/></span>
+                <span className="text-[11px] font-bold">{formatNumber(item.like_count)}</span>
+              </button>
+              <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg" aria-label="Voir les commentaires">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><MessageCircle size={28}/></span>
+                <span className="text-[11px] font-bold">{formatNumber(item.comment_count)}</span>
+              </button>
+              <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg" aria-label="Partager cette vidéo">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Share2 size={27}/></span>
+                <span className="text-[11px] font-bold">{formatNumber(item.share_count || 0)}</span>
+              </button>
+              <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg disabled:opacity-60" aria-pressed={!!saved[item.id]} aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Bookmark size={27} className={saved[item.id] ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/></span>
+                <span className="text-[11px] font-bold">{formatNumber(item.save_count || 0)}</span>
+              </button>
+              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil"} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
+                {item.sound_id ? <Music2 size={23} className="animate-[spin_8s_linear_infinite] motion-reduce:animate-none"/> : author?.avatar_url ? <Image src={author.avatar_url} alt="" width={44} height={44} className="h-full w-full rounded-full object-cover"/> : <span className="text-base">♫</span>}
+              </Link>
             </div>
 
-            <div className="absolute bottom-[calc(148px+env(safe-area-inset-bottom))] left-4 right-4 z-20 space-y-2">
+            <div className="absolute bottom-[calc(148px+env(safe-area-inset-bottom))] left-4 right-20 z-20 space-y-2">
               {item.sponsored && <span className="inline-flex rounded-full bg-black/45 px-2 py-1 text-[10px] font-bold text-white">Sponsorisé</span>}
               <Link
                 href={`/profile/${item.user_id}`}
