@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send } from "lucide-react";
+import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
