@@ -15,6 +15,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
+import CreateMenu from "@/components/layout/CreateMenu";
 
 const links = [
   { href: "/", label: "Accueil", icon: Home },
@@ -32,6 +33,7 @@ export default function BottomNav() {
   const { t } = useMoshiPreferences();
   const supabase = useMemo(() => createClient(), []);
   const [unreadMessageCount, setUnreadMessageCount] = useState<number | null>(null);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -140,9 +142,9 @@ export default function BottomNav() {
                     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
                       navigator.vibrate?.(8);
                     }
-                    router.push("/create/record");
+                    setIsCreateMenuOpen(true);
                   }}
-                  aria-label="Ouvrir la caméra Moshi"
+                  aria-label="Ouvrir le menu Ajouter"
                   className="relative flex h-full w-[60px] shrink-0 items-center justify-center"
                 >
                   <motion.span
@@ -195,7 +197,7 @@ export default function BottomNav() {
           })}
         </nav>
       </div>
-
+      <CreateMenu isOpen={isCreateMenuOpen} onClose={() => setIsCreateMenuOpen(false)} />
     </>
   );
 }
