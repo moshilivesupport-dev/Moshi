@@ -21,9 +21,9 @@ import {
   Plus,
   Check,
   BadgeCheck,
-  Volume2,
-  VolumeX,
   Music2,
+  ArrowLeft,
+  Play,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -355,15 +355,7 @@ function FeedVideo({
         }}
       />
 
-      <button
-        type="button"
-        aria-label={isMuted ? "Activer le son" : "Couper le son"}
-        onPointerDown={event => event.stopPropagation()}
-        onClick={event => { event.stopPropagation(); toggleSound(); }}
-        className="absolute right-3 top-[calc(env(safe-area-inset-top)+88px)] z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white shadow-lg backdrop-blur-xl"
-      >
-        {isMuted ? <VolumeX size={19}/> : <Volume2 size={19}/>}
-      </button>
+
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/25 via-black/10 to-transparent" />
 
@@ -428,6 +420,9 @@ export default function HomeFeed({
   const [activeCommentsVideoId, setActiveCommentsVideoId] =
     useState<string | null>(null);
   const [activeShareVideoId, setActiveShareVideoId] = useState<string | null>(null);
+  const [communitySelectedVideoId, setCommunitySelectedVideoId] = useState<string | null>(null);
+  const communityGridRef = useRef<HTMLDivElement | null>(null);
+  const communityGridPositionRef = useRef(0);
 
   const loadRequestRef = useRef(0);
   const viewsInFlightRef = useRef<Set<string>>(new Set());
@@ -613,7 +608,7 @@ export default function HomeFeed({
       if (currentUser && mode === "forYou") {
         const [hiddenResult, historyResult] = await Promise.all([
           supabase.from("video_hidden").select("video_id").eq("user_id", currentUser.id),
-          supabase.from("video_view_history").select("video_id").eq("user_id", currentUser.id),
+          supabase.from("video_view_history").select("video_id").eq("user_id", currentUser.id).order("viewed_at", { ascending: false }).limit(200),
         ]);
         if (hiddenResult.error) throw hiddenResult.error;
         if (historyResult.error) throw historyResult.error;
@@ -649,7 +644,7 @@ export default function HomeFeed({
           const countryIds = new Set((communityProfiles || []).filter(p => p.country === communityCountry).map(p => p.id));
           const regionalIds = new Set((communityProfiles || []).map(p => p.id));
           communityVideos = communityVideos.filter(v => regionalIds.has(v.user_id));
-          communityVideos.sort((a,b) => Number(cityIds.has(b.user_id))-Number(cityIds.has(a.user_id)) || Number(countryIds.has(b.user_id))-Number(countryIds.has(a.user_id)) || new Date(b.created_at).getTime()-new Date(a.created_at).getTime());
+          communityVideos.sort((a,b) => Number(cityIds.has(b.user_id))-Number(cityIds.has(a.user_id)) || Number(countryIds.has(b.user_id))-Number(countryIds.has(a.user_id)) || Math.random()-0.5);
         }
       }
 
@@ -752,11 +747,11 @@ export default function HomeFeed({
       const feedVideos = mode === "forYou" ? [...videos] : videos;
 
       if (mode === "forYou") {
-        // Classement organique : récence et interactions, sans achat de portée.
-        feedVideos.sort((a, b) => Number(!!b.sponsored)-Number(!!a.sponsored) || b.like_count - a.like_count);
-        const discoveryCount = Math.max(1, Math.floor(feedVideos.length * 0.15));
-        const discovery = feedVideos.splice(Math.max(0, feedVideos.length - discoveryCount), discoveryCount).sort(() => Math.random() - 0.5);
-        feedVideos.splice(Math.max(1, Math.floor(feedVideos.length * 0.55)), 0, ...discovery);
+        // Tirage aléatoire renouvelé à chaque actualisation, sans classement fixe par popularité.
+        for (let index = feedVideos.length - 1; index > 0; index--) {
+          const swap = Math.floor(Math.random() * (index + 1));
+          [feedVideos[index], feedVideos[swap]] = [feedVideos[swap], feedVideos[index]];
+        }
       }
 
       // Répartir les lives dans le fil sans les placer en première position
@@ -1332,6 +1327,7 @@ export default function HomeFeed({
   );
 
   if (loading) {
+    if (mode === "community") return <div className="h-[100dvh] overflow-hidden bg-[var(--moshi-bg)] px-2 pb-28 pt-[calc(66px+env(safe-area-inset-top))]"><div className="columns-2 gap-2">{Array.from({length:8},(_,i)=><div key={i} className="mb-2 break-inside-avoid overflow-hidden rounded-xl bg-white p-1.5 shadow-sm"><div className={`w-full animate-pulse rounded-lg bg-[#E9E3F7] ${i%3===0?"h-64":i%3===1?"h-44":"h-52"}`}/><div className="mt-2 h-3 w-4/5 animate-pulse rounded bg-[#E9E3F7]"/><div className="mt-2 h-6 w-full animate-pulse rounded bg-[#F1EDF9]"/></div>)}</div></div>;
     return (
       <div className="flex h-[100dvh] items-center justify-center bg-[var(--moshi-bg)]">
         <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#9D7BEA] border-t-transparent" />
@@ -1362,6 +1358,29 @@ export default function HomeFeed({
     );
   }
 
+  if (mode === "community" && !communitySelectedVideoId) {
+    return (
+      <div ref={communityGridRef} className="fixed inset-x-0 bottom-0 top-[calc(58px+env(safe-area-inset-top))] z-0 overflow-y-auto overscroll-y-contain bg-[var(--moshi-bg)] px-2 pb-[calc(112px+env(safe-area-inset-bottom))] pt-2" onTouchStart={event=>{refreshTouchRef.current=event.touches[0]?.clientY??null;}} onTouchEnd={event=>{const start=refreshTouchRef.current;const end=event.changedTouches[0]?.clientY;refreshTouchRef.current=null;if(start!==null&&end!==undefined&&end-start>85&&(communityGridRef.current?.scrollTop||0)<8)void loadFeed();}}>
+        <div className="columns-2 gap-2">
+          {items.filter(item=>item.type==="video").map(item=><button key={item.id} type="button" onClick={()=>{communityGridPositionRef.current=communityGridRef.current?.scrollTop||0;setCommunitySelectedVideoId(item.id);}} className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-[10px] bg-white p-1.5 text-left text-[var(--moshi-text)] shadow-[0_2px_8px_rgba(30,27,75,0.07)]">
+            <div className="relative overflow-hidden rounded-lg bg-[#E9E3F7]" style={{aspectRatio:"3 / 4"}}>
+              {item.thumbnail_url ? <img src={item.thumbnail_url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#E9E3F7] to-[#DCD3F1]"><Play size={30} className="text-[#514B78]"/></div>}
+              <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white backdrop-blur-sm"><Play size={15} fill="currentColor"/></span>
+            </div>
+            {item.caption && <p className="mt-1.5 line-clamp-2 px-0.5 text-[12px] font-medium leading-snug">{item.caption}</p>}
+            <div className="mt-2 flex min-w-0 items-center gap-1.5 px-0.5 pb-0.5">
+              <span className="h-6 w-6 shrink-0 overflow-hidden rounded-full bg-[#E9E3F7]">{item.profiles?.avatar_url ? <img src={item.profiles.avatar_url} alt="" className="h-full w-full object-cover"/> : <span className="flex h-full items-center justify-center text-[10px] font-bold">{(item.profiles?.username||"M").slice(0,1).toUpperCase()}</span>}</span>
+              <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{item.profiles?.username ? "@"+item.profiles.username : item.profiles?.full_name||"Moshi"}</span>
+              <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-[#514B78]"><Heart size={12}/>{formatNumber(item.like_count)}</span>
+            </div>
+          </button>)}
+        </div>
+        {loadError && <button type="button" onClick={()=>void loadFeed()} className="mx-auto mt-4 block rounded-full moshi-gradient px-5 py-2 text-sm font-bold text-white">Réessayer</button>}
+        {!items.length && <div className="py-16 text-center text-sm text-[#514B78]">Rien à découvrir dans ta communauté pour le moment.<Link href="/search" className="ml-1 font-bold text-[#7657D6]">Découvrir</Link></div>}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={feedScrollRef}
@@ -1376,7 +1395,7 @@ export default function HomeFeed({
         WebkitOverflowScrolling: "touch",
       }}
     >
-      {items.map((item) => {
+      {(mode === "community" && communitySelectedVideoId ? items.slice(Math.max(0,items.findIndex(item=>item.id===communitySelectedVideoId))) : items).map((item) => {
         const isLiked = !!liked[item.id];
         const author = item.profiles;
         const authorName =
@@ -1438,60 +1457,59 @@ export default function HomeFeed({
             onReport={() => setActiveShareVideoId(item.id)}
             onSwipeProfile={() => router.push("/profile/" + item.user_id)}
           >
+            {mode === "community" && communitySelectedVideoId && <button type="button" onClick={event=>{event.stopPropagation();setCommunitySelectedVideoId(null);requestAnimationFrame(()=>{if(communityGridRef.current)communityGridRef.current.scrollTop=communityGridPositionRef.current;});}} className="absolute left-3 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white shadow-lg backdrop-blur-sm" aria-label="Retour à la communauté"><ArrowLeft size={22}/></button>}
             <div
-              className="absolute bottom-[calc(170px+env(safe-area-inset-bottom))] right-3 z-20 flex flex-col items-center gap-4"
+              className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-[18px] z-20 flex flex-col items-center gap-[10px]"
               onPointerDown={event => event.stopPropagation()}
               aria-label="Actions de la vidéo"
             >
-              <div className="flex flex-col items-center gap-1">
-                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} aria-label={"Profil de " + authorName} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] shadow-lg " + (item.live_id || item.has_story ? "animate-pulse motion-reduce:animate-none" : "")}>
+              <div className="relative flex h-[54px] flex-col items-center justify-start">
+                <Link href={item.live_id ? "/live/" + item.live_id : "/profile/" + item.user_id} aria-label={"Profil de " + authorName} className={"relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px] " + (item.live_id || item.has_story ? "animate-pulse motion-reduce:animate-none" : "")}>
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-neutral-800">
                     {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
                 </Link>
-                {currentUser && currentUser.id !== item.user_id && (
-                  <button type="button" onClick={() => void toggleFollowCreator(item.user_id)} className={"-mt-2 rounded-full px-2.5 py-1 text-[10px] font-extrabold text-white shadow-lg " + (followingCreators[item.user_id] ? "bg-white/25" : "moshi-gradient")}>
-                    {followingCreators[item.user_id] ? "Suivi" : "＋"}
-                  </button>
+                {currentUser && currentUser.id !== item.user_id && !followingCreators[item.user_id] && (
+                  <button type="button" onClick={() => void toggleFollowCreator(item.user_id)} aria-label="Suivre ce créateur" className="absolute -bottom-1 flex h-5 w-5 items-center justify-center rounded-full moshi-gradient text-white shadow-md"><Plus size={13} strokeWidth={3}/></button>
                 )}
               </div>
-              <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg disabled:opacity-60" aria-pressed={isLiked} aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Heart size={29} className={isLiked ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/></span>
-                <span className="text-[11px] font-bold">{formatNumber(item.like_count)}</span>
+              <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex h-[56px] w-12 flex-col items-center justify-start gap-0.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] disabled:opacity-60" aria-pressed={isLiked} aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
+                <Heart size={32} strokeWidth={1.8} className={isLiked ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)] animate-[moshi-heart-pop_260ms_ease-out]" : "fill-white text-white"}/>
+                <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.like_count)}</span>
               </button>
-              <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg" aria-label="Voir les commentaires">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><MessageCircle size={28}/></span>
-                <span className="text-[11px] font-bold">{formatNumber(item.comment_count)}</span>
+              <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex h-[56px] w-12 flex-col items-center justify-start gap-0.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]" aria-label="Voir les commentaires">
+                <MessageCircle size={31} strokeWidth={1.8} className="fill-white/10"/>
+                <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.comment_count)}</span>
               </button>
-              <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg" aria-label="Partager cette vidéo">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Share2 size={27}/></span>
-                <span className="text-[11px] font-bold">{formatNumber(item.share_count || 0)}</span>
+              <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex h-[56px] w-12 flex-col items-center justify-start gap-0.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] disabled:opacity-60" aria-pressed={!!saved[item.id]} aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                <Bookmark size={31} strokeWidth={1.8} className={saved[item.id] ? "fill-[var(--moshi-accent-mid)] text-[var(--moshi-accent-mid)]" : "fill-white text-white"}/>
+                <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.save_count || 0)}</span>
               </button>
-              <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex flex-col items-center gap-0.5 text-white drop-shadow-lg disabled:opacity-60" aria-pressed={!!saved[item.id]} aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
-                <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"><Bookmark size={27} className={saved[item.id] ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/></span>
-                <span className="text-[11px] font-bold">{formatNumber(item.save_count || 0)}</span>
+              <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex h-[56px] w-12 flex-col items-center justify-start gap-0.5 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]" aria-label="Partager cette vidéo">
+                <svg viewBox="0 0 32 32" className="h-8 w-8 fill-white" aria-hidden="true"><path d="M18.2 3.2a1.7 1.7 0 0 0-2.4 2.4l4.1 4.1h-7.1C7 9.7 2.4 14.3 2.4 20.1c0 4.1 2.3 7.6 5.7 9.4-1.5-2.2-2.2-4.6-2.2-7 0-4.8 3.9-8.7 8.7-8.7h5.3l-4.1 4.1a1.7 1.7 0 1 0 2.4 2.4l7.1-7.1a1.7 1.7 0 0 0 0-2.4z"/></svg>
+                <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.share_count || 0)}</span>
               </button>
-              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil"} className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
-                {item.sound_id ? <Music2 size={23} className="animate-[spin_8s_linear_infinite] motion-reduce:animate-none"/> : author?.avatar_url ? <Image src={author.avatar_url} alt="" width={44} height={44} className="h-full w-full rounded-full object-cover"/> : <span className="text-base">♫</span>}
+              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil du créateur"} className="mt-0.5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
+                {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover"/> : <span className="text-lg font-bold">M</span>}
               </Link>
             </div>
 
-            <div className="absolute bottom-[calc(148px+env(safe-area-inset-bottom))] left-4 right-20 z-20 space-y-2">
+            <div className="absolute bottom-[calc(112px+env(safe-area-inset-bottom))] left-[14px] right-[78px] z-20 space-y-1.5">
               {item.sponsored && <span className="inline-flex rounded-full bg-black/45 px-2 py-1 text-[10px] font-bold text-white">Sponsorisé</span>}
               <Link
                 href={`/profile/${item.user_id}`}
-                className="text-base font-bold text-white drop-shadow-md hover:underline"
+                className="text-[17px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] hover:underline"
               >
                 @{authorName}{" "}
                 {author?.is_verified && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} 
               </Link>
 
               {item.caption && (
-                <p className="line-clamp-3 text-sm text-white drop-shadow-md">
+                <p className="line-clamp-2 text-[14px] leading-snug text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
                   {renderCaption(item.caption)}
                 </p>
               )}
-              {item.sound_title && <Link href={item.sound_id ? "/sounds/"+item.sound_id : "#"} onClick={event=>event.stopPropagation()} className="flex max-w-full items-center gap-2 overflow-hidden text-xs font-semibold text-white/90"><span>♫</span><span className="truncate">{item.sound_title}</span></Link>}
+              {item.sound_title && <Link href={item.sound_id ? "/sounds/"+item.sound_id : "#"} onClick={event=>event.stopPropagation()} className="flex max-w-full items-center gap-2 overflow-hidden text-xs font-semibold text-white drop-shadow"><span>♫</span><span className="truncate">{item.sound_title}</span></Link>}
             </div>
           </FeedVideo>
         );
