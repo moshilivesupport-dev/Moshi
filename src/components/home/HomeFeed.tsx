@@ -1359,7 +1359,7 @@ export default function HomeFeed({
                   <Radio size={40} className="text-white" />
                 </div>
 
-                <span className="mb-3 flex items-center gap-2 rounded-full bg-red-500 px-4 py-1 text-sm font-bold text-white">
+                <span className="mb-3 flex items-center gap-2 rounded-full moshi-gradient px-4 py-1 text-sm font-bold text-white">
                   <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
                   LIVE
                 </span>
@@ -1458,7 +1458,7 @@ export default function HomeFeed({
                 className="flex flex-col items-center gap-1"
                 aria-label="Partager cette vidéo"
               >
-                <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="flex h-10 w-10 items-center justify-center">
                   <Share2 size={26} className="text-white" />
                 </div>
                 <span className="text-[13px] font-bold text-white">{formatNumber(item.share_count || 0)}</span>
