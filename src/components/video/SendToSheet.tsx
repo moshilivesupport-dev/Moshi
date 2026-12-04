@@ -131,7 +131,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   return createPortal(
     <>
       <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[299] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[300] flex max-h-[calc(100dvh-env(safe-area-inset-bottom))] flex-col rounded-t-[24px] border border-[#E9E4F2] bg-white pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)] text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]">
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[300] flex max-h-[calc(100dvh-env(safe-area-inset-bottom))] flex-col overflow-hidden rounded-t-[24px] border border-[#E9E4F2] bg-white pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)] text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]">
         <header data-send-sheet-header="true" className="shrink-0 px-4" onTouchStart={e=>{headerTouchStartY.current=e.touches[0]?.clientY??null;}} onTouchEnd={e=>{const start=headerTouchStartY.current;const end=e.changedTouches[0]?.clientY;headerTouchStartY.current=null;if(start!==null&&end!==undefined&&end-start>65)onClose();}}>
           <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D8D2E4]" />
           <div className="relative flex h-9 items-center justify-center">
@@ -141,7 +141,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
         </header>
         <div className="mt-2 shrink-0 border-b border-[#E9E4F2] py-1.5">
           {contactsLoading ? <p className="px-4 py-4 text-xs text-[#7657D6]">Chargement des contacts…</p> : contacts.length === 0 ? <p className="px-4 py-4 text-xs text-[#514B78]">Aucun contact pour le moment</p> : (
-            <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+            <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] scroll-smooth [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
               {contacts.map(contact => <button key={contact.id} type="button" disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-70">
                 <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] p-[1.5px]">
                   <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
@@ -167,7 +167,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Plus",icon:Share2,bg:"bg-[#E9E4F2] text-[#1E1B4B]",fn:()=>{if(navigator.share)void navigator.share({title:"Vidéo Moshi",url:shareUrl}).then(()=>recordShare("native")).catch(()=>{});else void copyLink();}},
             ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-40">
               <span className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${item.bg}`}>{item.label === "Instagram Direct" ? <SocialLogo name="Instagram"/> : item.label.includes("WhatsApp") ? <SocialLogo name="WhatsApp"/> : item.label === "Snapchat" ? <SocialLogo name="Snapchat"/> : <item.icon size={25} strokeWidth={2.5}/>}</span>
-              <span className="w-full line-clamp-2 w-full whitespace-normal text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
+              <span className="w-full line-clamp-2 whitespace-normal text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
             </button>)}
           </div>
           <div className="mt-1 border-t border-[#E9E4F2] pt-1.5">
