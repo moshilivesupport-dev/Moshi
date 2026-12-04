@@ -221,22 +221,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, cached: true, auditId: cached.id, result: cached.result });
     }
 
-    if (!isAdmin) {
-      const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
-        p_user_id: user.id,
-        p_audit_type: auditType,
-      });
-      if (quotaError) throw quotaError;
-      if (reserved !== true) {
-        return NextResponse.json({
-          error: auditType === "video"
-            ? "Tu as atteint tes 30 audits vidéo mensuels."
-            : "Tu as atteint tes 2 audits de compte mensuels.",
-          code: "QUOTA_EXCEEDED",
-        }, { status: 429 });
-      }
-      quotaReserved = true;
+    const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
+      p_user_id: user.id,
+      p_audit_type: auditType,
+    });
+    if (quotaError) throw quotaError;
+    if (reserved !== true) {
+      return NextResponse.json({
+        error: auditType === "video"
+          ? "Tu as atteint tes 30 audits vidéo mensuels."
+          : "Tu as atteint tes 2 audits de compte mensuels.",
+        code: "QUOTA_EXCEEDED",
+      }, { status: 429 });
     }
+    quotaReserved = true;
 
     const { data: audit, error: insertError } = await admin
       .from("viral_ai_audits")
