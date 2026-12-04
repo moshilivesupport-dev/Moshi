@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Search, Tv2 } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
 import { createClient } from "@/lib/supabase/client";
@@ -51,29 +50,20 @@ export default function HomePage() {
       onTouchStart={event=>{const t=event.touches[0];touchStart.current={x:t.clientX,y:t.clientY};}}
       onTouchEnd={event=>{if(!touchStart.current)return;const t=event.changedTouches[0];const dx=t.clientX-touchStart.current.x;const dy=t.clientY-touchStart.current.y;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.3)changeTab(dx<0?1:-1);touchStart.current=null;}}
     >
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-32 bg-gradient-to-b from-white/95 via-white/60 to-transparent"/>
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-36 bg-gradient-to-b from-black/25 via-black/10 to-transparent"/>
       <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
-        <Link href="/" aria-label="Accueil MOSHI" className="flex h-10 min-w-0 shrink-0 items-center">
-          <Image
-            src="/brand/moshi-logo.jpg"
-            alt="Moshi"
-            width={116}
-            height={40}
-            priority
-            className="h-8 w-auto object-contain sm:h-9"
-          />
-        </Link>
-        <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-4 rounded-full bg-white/85 px-3 py-2 shadow-sm backdrop-blur-md sm:gap-6">
-          {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-gray-900":"font-semibold text-gray-500"}`}>
-            {tab.label}{tab.id === "following" && hasNewFollowing && <span className="absolute -right-2 top-0 h-2 w-2 rounded-full bg-red-500" />}
+        <Link href="/live" aria-label="Voir les lives" className="flex shrink-0 items-center gap-1.5 text-white drop-shadow"><Tv2 size={19}/><span className="text-xs font-extrabold tracking-wide">LIVE</span></Link>
+        <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-3 sm:gap-6">
+          {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-white":"font-semibold text-white/60"}`}>
+            {tab.label}{tab.id === "following" && hasNewFollowing && <span className="absolute -right-2 top-0 h-2 w-2 rounded-full moshi-gradient" />}
             {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
           </button>)}
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Link href="/live" aria-label="Voir les lives en cours" className="flex h-9 min-w-9 flex-col items-center justify-center rounded-xl border border-[var(--moshi-border)] bg-white/90 px-1.5 text-gray-700 shadow-sm backdrop-blur-md">
-            <Tv2 size={17} className="text-moshi-purple"/><span className="text-[7px] font-black tracking-wide">LIVE</span>
+          <Link href="/live" aria-label="Voir les lives en cours" className="flex h-9 min-w-9 items-center justify-center text-white drop-shadow">
+            <Tv2 size={17}/>
           </Link>
-          <Link href="/search" aria-label="Rechercher" className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--moshi-border)] bg-white/90 text-gray-700 shadow-sm backdrop-blur-md"><Search size={19}/></Link>
+          <Link href="/search" aria-label="Rechercher" className="flex h-9 w-9 items-center justify-center text-white drop-shadow"><Search size={19}/></Link>
         </div>
       </header>
       <HomeFeed mode={activeTab}/>
