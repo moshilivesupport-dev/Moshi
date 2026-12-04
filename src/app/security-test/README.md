@@ -1,0 +1,1 @@
+Temporary route for authenticated role/ownership checks. The route uses the current user's browser session only and never displays access tokens. Remove this route after the test campaign. Product tests target isolated TEST stores and the database guard forces every TEST product to draft.
