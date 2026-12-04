@@ -82,7 +82,7 @@ begin
     if new.title !~* '^TEST([[:space:]:—-]|$)' then
       new.title := 'TEST — ' || new.title;
     end if;
-    if coalesce(new.description, '') !~* '^\\[TEST\\]' then
+    if coalesce(new.description, '') !~* '^\[TEST\]' then
       new.description := '[TEST] ' || coalesce(new.description, '');
     end if;
   end if;
