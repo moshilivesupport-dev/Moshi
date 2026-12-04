@@ -92,7 +92,7 @@ export default function ConversationPage() {
         .filter(message => message.message_type === "video")
         .map(message => {
           if (message.video_id) return message.video_id;
-          const match = message.attachment_url?.match(/\\/(?:video|videos)\\/([0-9a-f-]{36})(?:$|[/?#])/i);
+          const match = message.attachment_url?.match(/\/(?:video|videos)\/([0-9a-f-]{36})(?:$|[/?#])/i);
           return match?.[1] || null;
         })
         .filter((id): id is string => !!id))];
@@ -114,7 +114,7 @@ export default function ConversationPage() {
         enrichedMessages = loaded.map(message => {
           const match = message.video_id
             ? message.video_id
-            : message.attachment_url?.match(/\\/(?:video|videos)\\/([0-9a-f-]{36})(?:$|[/?#])/i)?.[1];
+            : message.attachment_url?.match(/\/(?:video|videos)\/([0-9a-f-]{36})(?:$|[/?#])/i)?.[1];
           const video = match ? videoMap.get(match) : null;
           return {
             ...message,
