@@ -121,6 +121,7 @@ export default function LiveRoomPage() {
   const [liveErrorMessage, setLiveErrorMessage] = useState("");
 
   const [isHost, setIsHost] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [isModerator, setIsModerator] = useState(false);
   const [moderatorIds, setModeratorIds] = useState<string[]>([]);
   const [moderatorRoleLoading, setModeratorRoleLoading] = useState(false);
@@ -387,12 +388,13 @@ export default function LiveRoomPage() {
         if (user) {
           const { data: userProfile } = await supabase
             .from("profiles")
-            .select("username, full_name, avatar_url")
+             .select("role, username, full_name, avatar_url")
             .eq("id", user.id)
             .maybeSingle();
 
           if (cancelled) return;
 
+          setIsAdmin(userProfile?.role === "admin");
           setUserName(
             userProfile?.username ||
               userProfile?.full_name ||
@@ -1010,15 +1012,28 @@ export default function LiveRoomPage() {
     setIsLiveProductsOpen(true);
     setLiveProductsLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("products")
-        .select("id,title,price,currency,stock,images")
-        .eq("seller_id", currentUser.id)
-        .eq("status", "active")
-        .gt("stock", 0)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      setLiveSellerProducts(data || []);
+      if (isAdmin) {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (!token) throw new Error("Session expirée. Reconnecte-toi.");
+        const response = await fetch("/api/products?include_products=1", {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) throw new Error(result?.error || "Impossible de charger les produits des boutiques.");
+        setLiveSellerProducts(result?.products || []);
+      } else {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id,title,price,currency,stock,images")
+          .eq("seller_id", currentUser.id)
+          .eq("status", "active")
+          .gt("stock", 0)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        setLiveSellerProducts(data || []);
+      }
     } catch (error) {
       console.error("Chargement des produits du live :", error);
       alert("Impossible de charger les produits disponibles.");
