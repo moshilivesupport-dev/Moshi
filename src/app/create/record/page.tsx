@@ -10,6 +10,7 @@ import {
   Play,
   Pause,
   Loader2,
+  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadVideoToR2 } from "@/lib/video-upload";
@@ -21,7 +22,7 @@ type Sound = {
   url: string;
 };
 
-const MAX_RECORDING_SECONDS = 45;
+const MAX_RECORDING_SECONDS = 600;
 
 function getSupportedMimeType(): string {
   const candidates = [
@@ -57,6 +58,7 @@ export default function RecordVideoPage() {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [filter, setFilter] = useState("none");
+  const [recordingLimit, setRecordingLimit] = useState(15);
   const [error, setError] = useState<string | null>(null);
 
   const [isUploading, setIsUploading] = useState(false);
@@ -337,7 +339,7 @@ export default function RecordVideoPage() {
         const durationSeconds = Math.max(
           1,
           Math.min(
-            MAX_RECORDING_SECONDS,
+            recordingLimit,
             Math.ceil(elapsedSeconds)
           )
         );
@@ -360,7 +362,7 @@ export default function RecordVideoPage() {
 
       recordingTimerRef.current = window.setTimeout(() => {
         finishRecording();
-      }, MAX_RECORDING_SECONDS * 1000);
+      }, recordingLimit * 1000);
     } catch (err) {
       console.error("Démarrage enregistrement :", err);
 
@@ -374,6 +376,29 @@ export default function RecordVideoPage() {
 
   const stopRecording = () => {
     finishRecording();
+  };
+
+  const discardPreview = () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setPreviewBlob(null);
+    setPreviewUrl(null);
+    setPreviewDuration(0);
+  };
+
+  const publishPreview = async () => {
+    if (!previewBlob || !previewDuration) return;
+    setIsUploading(true);
+    setUploadProgress(0);
+    setError(null);
+    try {
+      await publishRecording(previewBlob, previewDuration);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      router.replace("/");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de publier la vidéo.");
+      setIsUploading(false);
+    }
   };
 
   if (isUploading) {
@@ -468,6 +493,11 @@ export default function RecordVideoPage() {
       </div>
 
       <div className="z-20 bg-white p-6">
+        <div className="mb-3 flex items-center justify-center gap-4">
+          {[{label:"10 min",value:600},{label:"60 s",value:60},{label:"15 s",value:15}].map(option => (
+            <button key={option.value} type="button" onClick={() => setRecordingLimit(option.value)} className={recordingLimit === option.value ? "rounded-full bg-gray-100 px-3 py-1.5 text-xs font-extrabold text-gray-900" : "px-2 py-1.5 text-xs font-bold text-gray-500"}>{option.label}</button>
+          ))}
+        </div>
         <div className="hide-scrollbar flex justify-center gap-3 overflow-x-auto pb-4">
           {[
             { label: "Normal", value: "none" },
@@ -517,7 +547,7 @@ export default function RecordVideoPage() {
 
         <p className="mt-2 text-center text-xs text-gray-600">
           {isRecording
-            ? "Enregistrement en cours — maximum 45 secondes"
+            ? "Enregistrement en cours — maximum {recordingLimit} secondes"
             : "Appuie sur le bouton rouge pour enregistrer"}
         </p>
       </div>
