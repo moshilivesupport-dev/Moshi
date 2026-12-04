@@ -38,7 +38,7 @@ const POPULAR_HASHTAGS = [
 ];
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const MAX_DURATION = 600;
+const MAX_DURATION = 45;
 
 const ALLOWED_TYPES = [
   "video/mp4",
@@ -450,7 +450,7 @@ export default function CreatePageContent() {
 
       if (videoDuration > MAX_DURATION) {
         setError(
-          "La vidéo ne doit pas dépasser 10 minutes."
+          "La vidéo ne doit pas dépasser 45 secondes avant la migration 011."
         );
         event.target.value = "";
         return;
@@ -652,7 +652,7 @@ export default function CreatePageContent() {
             <p className="text-center text-xs text-gray-400">
               MP4, MOV, WebM ou M4V
               <br />
-              Maximum 500 Mo · 10 minutes · envoi direct jusqu’à 50 Mo
+              Maximum 500 Mo · 45 secondes · envoi direct jusqu’à 50 Mo
             </p>
           </div>
         ) : (
