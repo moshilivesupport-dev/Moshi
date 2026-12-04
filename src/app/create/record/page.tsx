@@ -489,11 +489,8 @@ export default function RecordVideoPage() {
           </div>
         )}
 
-        {!stream && !error && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Loader2 className="h-10 w-10 animate-spin text-white" />
-          </div>
-        )}
+        {!stream && !error && <div className="absolute inset-0 flex items-center justify-center bg-[var(--moshi-surface-muted)]"><Loader2 className="h-10 w-10 animate-spin text-moshi-purple" /></div>}
+        {!stream && error && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--moshi-surface-muted)] p-6 text-center"><p className="text-sm font-semibold text-[var(--moshi-text)]">{error}</p><button type="button" onClick={retryCamera} className="moshi-gradient rounded-full px-5 py-2.5 text-sm font-bold text-white">Réessayer</button><button type="button" onClick={() => router.push("/create")} className="text-sm font-semibold text-moshi-purple">Importer depuis la galerie</button></div>}
       </div>
 
       <div className="z-20 bg-white p-6">
@@ -567,7 +564,7 @@ export default function RecordVideoPage() {
               <button
                 type="button"
                 onClick={() => setShowMusicMenu(false)}
-                className="rounded-full bg-gray-800 p-2"
+                className="rounded-full bg-gray-100 p-2 text-gray-700"
               >
                 <X size={20} />
               </button>
