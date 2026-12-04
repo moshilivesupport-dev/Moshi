@@ -379,6 +379,55 @@ export default function RecordVideoPage() {
     finishRecording();
   };
 
+  const importVideoToCreate = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("video/")) {
+      setError("Sélectionne une vidéo pour la publier.");
+      return;
+    }
+    setError(null);
+    try {
+      const objectUrl = URL.createObjectURL(file);
+      const metadataVideo = document.createElement("video");
+      metadataVideo.preload = "metadata";
+      const duration = await new Promise<number>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error("Lecture de la vidéo trop longue.")), 15000);
+        metadataVideo.onloadedmetadata = () => { window.clearTimeout(timeout); resolve(metadataVideo.duration); };
+        metadataVideo.onerror = () => { window.clearTimeout(timeout); reject(new Error("Impossible de lire cette vidéo.")); };
+        metadataVideo.src = objectUrl;
+      });
+      URL.revokeObjectURL(objectUrl);
+      if (!Number.isFinite(duration) || duration <= 0 || duration > 600) throw new Error("La vidéo doit durer au maximum 10 minutes.");
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open("moshi-create-video-draft", 1);
+        request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains("drafts")) request.result.createObjectStore("drafts"); };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Brouillons indisponibles."));
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = db.transaction("drafts", "readwrite");
+        transaction.objectStore("drafts").put({
+          file,
+          caption: selectedMusic ? `Vidéo avec le son : ${selectedMusic.title}` : "",
+          visibility: "public",
+          allowComments: true,
+          allowShare: true,
+          allowDownload: false,
+          soundId: selectedMusic?.id || "",
+          thumbnailUrl: null,
+          duration,
+          coverSecond: 0,
+        }, "current");
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error || new Error("Impossible d'enregistrer le brouillon."));
+      });
+      db.close();
+      router.push("/create");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'importer cette vidéo.");
+    }
+  };
+
   const retryCamera = () => { setError(null); setCameraRetry(value => value + 1); };
   const flipCamera = () => { if (!isRecording) setCameraFacing(value => value === "environment" ? "user" : "environment"); };
 
@@ -525,6 +574,11 @@ export default function RecordVideoPage() {
           ))}
         </div>
 
+        <div className="mb-2 flex items-center justify-center gap-7 whitespace-nowrap text-[11px] font-extrabold tracking-wide">
+          <button type="button" onClick={() => router.push("/live/start")} className="text-gray-500">LIVE</button>
+          <span className="text-moshi-purple">CAMÉRA</span>
+          <button type="button" onClick={() => router.push("/create")} className="text-gray-500">CRÉER</button>
+        </div>
         <div className="flex h-20 items-center justify-center">
           {!isRecording ? (
             <button
