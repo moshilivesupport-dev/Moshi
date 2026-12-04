@@ -23,6 +23,9 @@ begin
 end;
 $;
 
+drop trigger if exists guard_test_store_products on public.products;
+drop function if exists public.guard_test_store_products();
+
 drop trigger if exists guard_test_store on public.stores;
 drop function if exists public.guard_test_store();
 
