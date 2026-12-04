@@ -2,6 +2,26 @@
 -- Run only AFTER deleting the TEST store, TEST products, and their R2 objects.
 -- This restores the product RPC from migration 018 and removes the TEST-only guard.
 
+-- Restore the original profile guard before migration 020.
+create or replace function public.protect_profile_privileged_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if not public.is_admin() then
+    if new.role is distinct from old.role then
+      raise exception 'Le rôle du compte ne peut pas être modifié directement';
+    end if;
+    if new.seller_status is distinct from old.seller_status
+       and not (old.seller_status = 'none' and new.seller_status = 'pending') then
+      raise exception 'Le statut vendeur ne peut pas être modifié directement';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
 drop trigger if exists guard_test_store on public.stores;
 drop function if exists public.guard_test_store();
 
