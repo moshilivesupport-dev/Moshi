@@ -28,7 +28,6 @@ import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { getFlag } from "@/lib/utils";
 import CommentsSheet from "@/components/video/CommentsSheet";
-import VideoActionsMenu from "@/components/video/VideoActionsMenu";
 import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
@@ -332,12 +331,12 @@ function FeedVideo({
       />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-      <button type="button" onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();setIsMuted(previous=>{const next=!previous;try{localStorage.setItem("moshi:feed:muted",String(next));}catch{}return next;});}} aria-label={isMuted?"Activer le son":"Couper le son"} className="absolute right-4 top-[calc(env(safe-area-inset-top)+74px)] z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm">{isMuted?<VolumeX size={19}/>:<Volume2 size={19}/>}</button>
 
-      {quickMenuOpen && <div className="absolute inset-x-6 top-1/2 z-50 -translate-y-1/2 rounded-2xl border border-white/15 bg-[#17151d]/95 p-3 text-white shadow-2xl backdrop-blur-xl" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
-        <div className="mb-2 flex items-center justify-between"><p className="text-xs font-extrabold">Options vidéo</p><button type="button" onClick={()=>setQuickMenuOpen(false)} className="rounded-full bg-white/10 px-2 py-1 text-xs">Fermer</button></div>
-        <button type="button" onClick={()=>{onNotInterested();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Pas intéressé(e)</button>
-        <div className="my-2 flex items-center justify-between gap-1"><span className="text-xs text-white/60">Vitesse</span>{[0.5,1,1.5,2].map(rate=><button key={rate} type="button" onClick={()=>{setPlaybackRate(rate);if(videoRef.current)videoRef.current.playbackRate=rate;}} className={playbackRate===rate?"rounded-lg bg-white px-2 py-1 text-xs font-bold text-black":"rounded-lg bg-white/10 px-2 py-1 text-xs"}>{rate}x</button>)}</div>
+
+      {quickMenuOpen && <div className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border border-[var(--moshi-border)] bg-white p-5 pb-[calc(24px+env(safe-area-inset-bottom))] text-[var(--moshi-text)] shadow-2xl" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
+        <div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">Options vidéo</p><button type="button" onClick={()=>setQuickMenuOpen(false)} className="rounded-full bg-gray-100 px-3 py-1.5 text-xs text-gray-700">Fermer</button></div>
+        <button type="button" onClick={()=>{onNotInterested();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-gray-50">Pas intéressé(e)</button>
+        <div className="my-2 flex items-center justify-between gap-1"><span className="text-xs text-gray-500">Vitesse</span>{[0.5,1,1.5,2].map(rate=><button key={rate} type="button" onClick={()=>{setPlaybackRate(rate);if(videoRef.current)videoRef.current.playbackRate=rate;}} className={playbackRate===rate?"rounded-lg moshi-gradient px-2 py-1 text-xs font-bold text-white":"rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700"}>{rate}x</button>)}</div>
         <button type="button" onClick={()=>{setSubtitlesVisible(value=>!value);setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Sous-titres : {subtitlesVisible?"Masquer":"Afficher"}</button>
         <button type="button" onClick={()=>{onSave();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Enregistrer</button>
         <button type="button" onClick={()=>{onReport();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Signaler</button>
@@ -373,6 +372,7 @@ export default function HomeFeed({
   const feedScrollRef = useRef<HTMLDivElement | null>(null);
   const refreshTouchRef = useRef<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [pendingLikes, setPendingLikes] = useState<Record<string, boolean>>({});
@@ -492,6 +492,7 @@ export default function HomeFeed({
 
     const requestId = ++loadRequestRef.current;
     setLoading(true);
+    setLoadError(false);
 
     try {
       let followedIds: string[] | null = null;
@@ -798,10 +799,58 @@ export default function HomeFeed({
     } catch (error) {
       console.error("Erreur chargement du fil :", error);
 
-      if (requestId === loadRequestRef.current) {
-        setEmptyMessage(
-          "Impossible de charger le fil. Vérifie ta connexion puis réessaie."
-        );
+      if (requestId === loadRequestRef.current && mode === "forYou") {
+        // Repli indépendant de l'algorithme recommandé : vidéos publiques récentes.
+        try {
+          const { data: recent, error: recentError } = await supabase
+            .from("videos")
+            .select("id,url,thumbnail_url,sound_id,caption,like_count,comment_count,share_count,user_id,created_at,allow_download,product_id,subtitle_segments")
+            .eq("status", "published")
+            .eq("is_public", true)
+            .is("product_id", null)
+            .order("created_at", { ascending: false })
+            .limit(30);
+          if (recentError) throw recentError;
+          const safeRows = recent || [];
+          const ids = [...new Set(safeRows.map(row => row.user_id))];
+          const { data: profiles, error: profilesError } = ids.length
+            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified").in("id", ids)
+            : { data: [], error: null };
+          if (profilesError) throw profilesError;
+          const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
+          const fallbackItems: FeedItem[] = safeRows.map(row => ({
+            id: row.id,
+            type: "video",
+            url: `/api/videos/${encodeURIComponent(row.id)}`,
+            thumbnail_url: row.thumbnail_url?.startsWith(`thumbnails/${row.user_id}/`) ? `/api/videos/${encodeURIComponent(row.id)}?thumbnail=1` : row.thumbnail_url || null,
+            sound_id: row.sound_id || null,
+            caption: row.caption,
+            like_count: Number(row.like_count || 0),
+            comment_count: Number(row.comment_count || 0),
+            share_count: Number(row.share_count || 0),
+            save_count: 0,
+            subtitle_segments: Array.isArray(row.subtitle_segments) ? row.subtitle_segments : [],
+            allow_download: row.allow_download === true,
+            user_id: row.user_id,
+            profiles: profileMap.get(row.user_id) || null,
+          }));
+          if (requestId !== loadRequestRef.current) return;
+          setItems(fallbackItems);
+          setLiked({});
+          setSaved({});
+          setEmptyMessage("Les recommandations sont temporairement indisponibles. Voici les vidéos publiques les plus récentes.");
+          setLoadError(false);
+        } catch (fallbackError) {
+          console.error("Repli du fil Pour toi indisponible :", fallbackError);
+          if (requestId === loadRequestRef.current) {
+            setItems([]);
+            setEmptyMessage("Impossible de charger le fil. Vérifie ta connexion puis réessaie.");
+            setLoadError(true);
+          }
+        }
+      } else if (requestId === loadRequestRef.current) {
+        setEmptyMessage("Impossible de charger le fil. Vérifie ta connexion puis réessaie.");
+        setLoadError(true);
       }
     } finally {
       if (requestId === loadRequestRef.current) {
@@ -1264,6 +1313,7 @@ export default function HomeFeed({
             Se connecter
           </Link>
         )}
+        {loadError && <button type="button" onClick={() => void loadFeed()} className="moshi-gradient mt-5 rounded-full px-6 py-3 text-sm font-bold text-white">Réessayer</button>}
         {mode === "community" && (
           <Link href="/search" className="moshi-gradient mt-5 rounded-full px-6 py-3 text-sm font-bold text-white">Découvrir</Link>
         )}
@@ -1371,13 +1421,13 @@ export default function HomeFeed({
               >
                 <motion.div
                   whileTap={{ scale: 0.8 }}
-                  className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full"
+                  className="flex h-10 w-10 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]"
                 >
                   <Heart
                     size={27}
                     className={
                       isLiked
-                        ? "fill-[#FF8FB1] text-[#FF8FB1]"
+                        ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]"
                         : "text-white"
                     }
                   />
@@ -1395,7 +1445,7 @@ export default function HomeFeed({
                 className="flex flex-col items-center gap-1"
                 aria-label="Voir les commentaires"
               >
-                <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="flex h-10 w-10 items-center justify-center text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)]">
                   <MessageCircle size={26} className="text-white" />
                 </div>
 
@@ -1417,15 +1467,7 @@ export default function HomeFeed({
                 <span className="text-[13px] font-bold text-white">{formatNumber(item.share_count || 0)}</span>
               </button>
 
-              <VideoActionsMenu
-                videoId={item.id}
-                videoUrl={item.url}
-                creatorUsername={authorName}
-                creatorId={item.user_id}
-                allowDownload={item.allow_download}
-              />
-
-              <button
+                            <button
                 type="button"
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={() => void toggleSave(item.id)}
