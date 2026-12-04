@@ -118,8 +118,8 @@ export default function BottomNav() {
         <nav
           aria-label={t("Navigation principale")}
           className={cn(
-            "mx-auto flex h-[68px] w-full items-center justify-around border-t px-2 backdrop-blur-xl",
-            "border-[var(--moshi-border)] bg-white shadow-[0_-8px_28px_rgba(31,41,55,0.08)]"
+            "mx-auto flex h-[72px] w-full items-center justify-around border-t border-white/20 px-2 backdrop-blur-xl",
+            "bg-[#e83e8c] shadow-[0_-8px_28px_rgba(31,41,55,0.16)]"
           )}
         >
           {links.map((link) => {
@@ -147,7 +147,7 @@ export default function BottomNav() {
                   >
                     <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 -translate-x-1 rounded-[12px] bg-[var(--moshi-accent-start)]" />
                     <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 translate-x-1 rounded-[12px] bg-[var(--moshi-accent-end)]" />
-                    <span className="relative flex h-[38px] w-[56px] items-center justify-center rounded-[12px] bg-[var(--moshi-accent-mid)] text-white">
+                    <span className="relative flex h-[42px] w-[52px] items-center justify-center rounded-[14px] bg-[#155eaa] text-white shadow-lg ring-2 ring-white/80">
                       <Plus className="h-[23px] w-[23px]" strokeWidth={3.2} />
                     </span>
                   </motion.span>
@@ -165,11 +165,11 @@ export default function BottomNav() {
                 href={link.href}
                 className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2"
               >
-                <div className="relative">
+                <div className={cn("relative flex h-9 w-10 items-center justify-center rounded-full transition-all", isActive && "bg-white shadow-md")}>
                   <Icon
                     className={cn(
                       "h-[24px] w-[24px] transition-colors",
-                      isActive ? "bg-clip-text text-transparent moshi-gradient" : "text-gray-500"
+                      isActive ? "text-[#155eaa]" : "text-white"
                     )}
                     strokeWidth={isActive ? 2.5 : 2}
                   />
@@ -182,7 +182,7 @@ export default function BottomNav() {
                 <span
                   className={cn(
                     "whitespace-nowrap text-[11px] font-semibold leading-none transition-colors",
-                    isActive ? "text-moshi-purple" : "text-gray-500"
+                    isActive ? "text-white" : "text-white/90"
                   )}
                 >
                   {t(link.label)}
