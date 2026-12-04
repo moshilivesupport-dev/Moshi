@@ -10,7 +10,6 @@ import {
   Radio,
   ShoppingBag,
   Loader2,
-  ShieldCheck,
   CalendarClock,
   Swords,
 } from "lucide-react";
@@ -148,13 +147,6 @@ export default function CreateMenu({
                 <h2 className="text-lg font-extrabold text-moshi-text">
                   Créer
                 </h2>
-
-                {role === "admin" && (
-                  <div className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-purple-600">
-                    <ShieldCheck size={12} />
-                    Administrateur Moshi
-                  </div>
-                )}
 
                 {role === "acheteur" && (
                   <p className="mt-0.5 text-[11px] text-gray-500">
