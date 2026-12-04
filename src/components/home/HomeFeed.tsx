@@ -334,7 +334,7 @@ function FeedVideo({
         <div className="mb-3 flex items-center justify-between"><p className="text-sm font-extrabold">Options vidéo</p><button type="button" onClick={()=>setQuickMenuOpen(false)} className="rounded-full bg-gray-100 px-3 py-1.5 text-xs text-gray-700">Fermer</button></div>
         <button type="button" onClick={()=>{onNotInterested();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-gray-50">Pas intéressé(e)</button>
         <div className="my-2 flex items-center justify-between gap-1"><span className="text-xs text-gray-500">Vitesse</span>{[0.5,1,1.5,2].map(rate=><button key={rate} type="button" onClick={()=>{setPlaybackRate(rate);if(videoRef.current)videoRef.current.playbackRate=rate;}} className={playbackRate===rate?"rounded-lg moshi-gradient px-2 py-1 text-xs font-bold text-white":"rounded-lg bg-gray-100 px-2 py-1 text-xs text-gray-700"}>{rate}x</button>)}</div>
-        <button type="button" onClick={()=>{setSubtitlesVisible(value=>!value);setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Sous-titres : {subtitlesVisible?"Masquer":"Afficher"}</button>
+        <button type="button" onClick={()=>{setSubtitlesVisible(value=>!value);setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-gray-50">Sous-titres : {subtitlesVisible?"Masquer":"Afficher"}</button>
         <button type="button" onClick={()=>{onSave();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Enregistrer</button>
         <button type="button" onClick={()=>{onReport();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Signaler</button>
       </div>}
@@ -1401,7 +1401,7 @@ export default function HomeFeed({
                     {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full object-cover" unoptimized/> : <span className="text-sm font-bold text-white">{authorName.charAt(0).toUpperCase()}</span>}
                   </span>
                 </Link>
-                {item.live_id && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-red-500 px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>}
+                {item.live_id && <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full moshi-gradient px-1.5 py-0.5 text-[8px] font-black text-white">LIVE</span>}
                 {currentUser && currentUser.id !== item.user_id && !followingCreators[item.user_id] && <button type="button" onPointerDown={event=>event.stopPropagation()} onClick={()=>void toggleFollowCreator(item.user_id)} aria-label="S’abonner" className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 text-white shadow"><Plus size={15} strokeWidth={3}/></button>}
                 {currentUser && currentUser.id !== item.user_id && followingCreators[item.user_id] && <span className="absolute -bottom-2 left-1/2 flex h-6 w-6 -translate-x-1/2 items-center justify-center rounded-full bg-white text-pink-500 shadow"><Check size={14}/></span>}
               </div>
@@ -1476,7 +1476,7 @@ export default function HomeFeed({
                     : "Ajouter aux favoris"
                 }
               >
-                <div className="moshi-glass flex h-10 w-10 items-center justify-center rounded-full">
+                <div className="flex h-10 w-10 items-center justify-center">
                   <Bookmark
                     size={25}
                     className={
