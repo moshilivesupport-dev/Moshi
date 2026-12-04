@@ -90,66 +90,64 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   return createPortal(
     <>
       <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[82dvh] overflow-y-auto overscroll-y-contain rounded-t-[28px] border border-white/10 bg-[#262626] px-3 pb-[calc(12px+env(safe-area-inset-bottom))] pt-2 text-white shadow-[0_-12px_40px_rgba(0,0,0,0.4)]">
-        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/35" />
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[47dvh] overflow-y-auto overscroll-y-contain rounded-t-[24px] border border-[#E9E4F2] bg-white px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]">
+        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[#D8D2E4]" />
         <header className="flex items-center justify-between">
-          <Search size={25} className="text-white" />
+          <Search size={25} className="text-[#1E1B4B]" />
           <h2 className="text-lg font-extrabold">Envoyer à</h2>
           <button onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full text-white"><X size={20}/></button>
         </header>
-        <div className="mt-2 flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3">
-          <Search size={16} className="text-white/70"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-9 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/45"/>
+        <div className="mt-2 flex items-center gap-2 rounded-full border border-[#E9E4F2] bg-[#F7F5FB] px-3">
+          <Search size={16} className="text-[#514B78]"/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-9 min-w-0 flex-1 bg-transparent text-sm text-[#1E1B4B] outline-none placeholder:text-[#8A83A6]"/>
         </div>
-        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-1.5 h-8 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-xs text-white outline-none placeholder:text-white/45"/>
-        <div className="mt-3 flex gap-4 overflow-x-auto overscroll-x-contain pb-3 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
-          {filtered.map(contact => <button key={contact.id} disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[76px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
-            <span className="relative flex h-[64px] w-[64px] items-center justify-center overflow-hidden rounded-full bg-white/15 p-[2px]">
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#414141] text-lg font-bold text-white">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
-              {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/65 text-white"><Check size={23}/></span>}
+        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-1.5 h-8 w-full rounded-xl border border-[#E9E4F2] bg-[#F7F5FB] px-3 text-xs text-[#1E1B4B] outline-none placeholder:text-[#8A83A6]"/>
+        <div className="mt-2 flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+          {filtered.map(contact => <button key={contact.id} disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
+            <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] p-[1.5px]">
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
+              {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-[#1E1B4B]"><Check size={23}/></span>}
             </span>
-            <span className="w-full truncate text-[12px] text-white">{contact.username ? "@"+contact.username : contact.full_name}</span>
-            <span className="text-[10px] text-white/60">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
+            <span className="w-full truncate text-[11px] text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
+            <span className="text-[10px] text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
           </button>)}
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
-        <div className="border-t border-white/10 pt-3">
-          <div className="flex gap-5 overflow-x-auto overscroll-x-contain pb-4 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+        <div className="border-t border-[#E9E4F2] pt-2">
+          <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
             {[
-              {label:"Republier",icon:Repeat2,bg:"bg-[#FFD400] text-white",fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {data,error}=await supabase.from("video_reposts").upsert({video_id:videoId,user_id:userId,comment:note.trim()||null},{onConflict:"video_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();if(error)throw error;if(data)await recordShare("repost");else setError("Tu as déjà republié cette vidéo.");})},
-              {label:"Copier le lien",icon:Link2,bg:"bg-[#2878F5] text-white",fn:copyLink},
-              {label:"WhatsApp",icon:Send,bg:"bg-[#20C968] text-white",fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
-              {label:"Statut",icon:Send,bg:"bg-[#20C968] text-white",fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
-              {label:"Instagram Direct",icon:MessageCircle,bg:"bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 text-white",fn:()=>external("instagram", "https://www.instagram.com/direct/inbox/")},
+              {label:"Republier",icon:Repeat2,bg:"moshi-gradient text-white",fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {data,error}=await supabase.from("video_reposts").upsert({video_id:videoId,user_id:userId,comment:note.trim()||null},{onConflict:"video_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();if(error)throw error;if(data)await recordShare("repost");else setError("Tu as déjà republié cette vidéo.");})},
+              {label:"Copier le lien",icon:Link2,bg:"moshi-gradient text-white",fn:copyLink},
+              {label:"WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
+              {label:"Statut WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
+              {label:"Instagram Direct",icon:MessageCircle,bg:"bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 text-white",fn:()=>external("instagram","https://www.instagram.com/direct/inbox/")},
               {label:"Snapchat",icon:Share2,bg:"bg-[#FFFC00] text-black",fn:()=>external("snapchat","https://www.snapchat.com/")},
-              {label:"Facebook",icon:Share2,bg:"bg-[#1877F2] text-white",fn:()=>external("facebook",`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`)},
-              {label:"SMS",icon:MessageCircle,bg:"bg-[#555555] text-white",fn:()=>external("sms",`sms:?&body=${encodeURIComponent(shareUrl)}`)},
-            ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[92px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-40">
-              <span className={`flex h-[76px] w-[76px] items-center justify-center rounded-full shadow-sm ${item.bg}`}><item.icon size={35} strokeWidth={2.5}/></span>
-              <span className="w-full text-[13px] font-medium leading-tight text-white">{item.label}</span>
+              {label:"SMS",icon:MessageCircle,bg:"bg-[#64748B] text-white",fn:()=>external("sms",`sms:?&body=${encodeURIComponent(shareUrl)}`)},
+              {label:"E-mail",icon:Send,bg:"bg-[#64748B] text-white",fn:()=>external("email",`mailto:?subject=${encodeURIComponent("Vidéo Moshi")}&body=${encodeURIComponent(shareUrl)}`)},
+              {label:"Plus",icon:Share2,bg:"bg-[#E9E4F2] text-[#1E1B4B]",fn:()=>{if(navigator.share)void navigator.share({title:"Vidéo Moshi",url:shareUrl}).then(()=>recordShare("native")).catch(()=>{});else void copyLink();}},
+            ]            ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center disabled:opacity-40">
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${item.bg}`}><item.icon size={35} strokeWidth={2.5}/></span>
+              <span className="w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
             </button>)}
           </div>
-          <div className="border-t border-white/10 pt-4">
-            <div className="flex gap-5 overflow-x-auto overscroll-x-contain pb-3 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+          <div className="border-t border-[#E9E4F2] pt-2">
+            <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
               {[
                 {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
-                {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
-                {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
-                ...(isOwner?[{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}]:[]),
-                {label:"Diffuser",icon:Cast,fn:()=>{if(navigator.share)void navigator.share({title:"Vidéo Moshi",url:shareUrl}).catch(()=>{});else void copyLink();}},
-                {label:"Lien public",icon:Link2,fn:copyLink},
-                {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}),disabled:!allowDownload},
-                {label:"Duo",icon:Users,fn:()=>window.location.assign("/create/record?mode=duo&videoId="+encodeURIComponent(videoId))},
-                {label:"Collage",icon:BookOpen,fn:()=>window.location.assign("/create/record?mode=collage&videoId="+encodeURIComponent(videoId))},
+              {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
+              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}),disabled:!allowDownload},
+              {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
+              ...(isOwner?[{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}]:[]),
+              {label:"Lien de la publication",icon:Link2,fn:copyLink},
               ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[92px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-35">
-                <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#414141] text-white"><item.icon size={34} strokeWidth={2.3}/></span>
+                <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#F0ECF8] text-[#1E1B4B]"><item.icon size={25} strokeWidth={2.3}/></span>
                 <span className="w-full text-[13px] font-medium leading-tight text-white">{item.label}</span>
               </button>)}
             </div>
           </div>
-          {!allowDownload && <p className="mt-1 text-[10px] text-white/45">Le créateur n’autorise pas le téléchargement.</p>}
+          {!allowDownload && <p className="mt-1 text-[10px] text-[#8A83A6]">Le créateur n’autorise pas le téléchargement.</p>}
         </div>
-        {error && <p role="alert" className="mt-3 rounded-xl border border-red-400/20 bg-red-500/10 px-3 py-2 text-xs text-red-200">{error}</p>}
+        {error && <p role="alert" className="mt-3 rounded-xl border border-[#F3D7E2] bg-[#FFF2F6] px-3 py-2 text-xs text-[#9F315B]">{error}</p>}
       </section>
     </>, document.body
   );
