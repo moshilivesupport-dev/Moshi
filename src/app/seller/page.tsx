@@ -50,6 +50,12 @@ interface ProductPhoto {
   preview: string;
 }
 
+interface ProductShop {
+  id: string;
+  name: string;
+  owner_id: string;
+}
+
 const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -79,6 +85,9 @@ export default function SellerDashboardPage() {
 
   const [userId, setUserId] = useState<string | null>(null);
   const [isVendeur, setIsVendeur] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminShops, setAdminShops] = useState<ProductShop[]>([]);
+  const [selectedShopId, setSelectedShopId] = useState("");
 
   const [products, setProducts] = useState<Product[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -94,29 +103,16 @@ export default function SellerDashboardPage() {
 
   const [photos, setPhotos] = useState<ProductPhoto[]>([]);
 
-  const loadProducts = async (id: string) => {
-    const { data, error } = await supabase
+  const loadProducts = async (id: string, allStores = false) => {
+    let query = supabase
       .from("products")
-      .select(
-        `
-          id,
-          title,
-          description,
-          price,
-          currency,
-          images,
-          stock,
-          category_id,
-          status,
-          created_at,
-          category:categories(name)
-        `
-      )
-      .eq("seller_id", id)
-      .order("created_at", { ascending: false });
-
+      .select(`
+        id, title, description, price, currency, images, stock,
+        category_id, status, created_at, category:categories(name)
+      `);
+    if (!allStores) query = query.eq("seller_id", id);
+    const { data, error } = await query.order("created_at", { ascending: false });
     if (error) throw error;
-
     setProducts((data || []) as Product[]);
   };
 
@@ -182,10 +178,25 @@ export default function SellerDashboardPage() {
         if (!mounted) return;
 
         setSellerCountry(profile.country || "Togo");
+        const adminMode = profile.role === "admin";
+        setIsAdmin(adminMode);
 
-        // Si c'est un admin, on charge quand même ses produits (s'il en a)
-        // ou on pourrait charger tous les produits. Ici on garde la logique actuelle.
-        await loadProducts(user.id);
+        if (adminMode) {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData.session?.access_token;
+          if (!token) throw new Error(t("Session expirée. Reconnecte-toi."));
+          const response = await fetch("/api/products", {
+            headers: { Authorization: `Bearer ${token}` },
+            cache: "no-store",
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(result?.error || t("Impossible de charger les boutiques."));
+          const shops = (result?.shops || []) as ProductShop[];
+          setAdminShops(shops);
+          setSelectedShopId(shops[0]?.id || "");
+        }
+
+        await loadProducts(user.id, adminMode);
 
         if (!mounted) return;
 
@@ -450,6 +461,7 @@ export default function SellerDashboardPage() {
           category_id: categoryId,
           images: uploadedImages,
           variants: [],
+          shop_id: isAdmin ? selectedShopId : null,
           publish: uploadResult.errors.length === 0,
         }),
       });
@@ -563,6 +575,21 @@ export default function SellerDashboardPage() {
       </header>
 
       <div className="mx-auto max-w-md p-4">
+        {isAdmin && (
+          <div className="mb-4 rounded-xl border border-purple-100 bg-white p-3">
+            <label className="mb-2 block text-sm font-semibold">{t("Boutique cible (administrateur)")}</label>
+            <select
+              value={selectedShopId}
+              onChange={(event) => setSelectedShopId(event.target.value)}
+              className={inputClass}
+            >
+              <option value="">{t("Choisir une boutique")}</option>
+              {adminShops.map((shop) => (
+                <option key={shop.id} value={shop.id}>{shop.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
         {products.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-4 py-20">
             <Package className="h-12 w-12 text-gray-300" />
@@ -935,6 +962,7 @@ export default function SellerDashboardPage() {
                 disabled={
                   saving ||
                   uploading ||
+                  (isAdmin && !selectedShopId) ||
                   !title.trim() ||
                   description.trim().length < 10 ||
                   !price ||
