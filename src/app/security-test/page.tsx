@@ -141,6 +141,51 @@ export default function MoshiSecurityTestPage() {
     }
   };
 
+  const runSellerProductCreate = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      if (role !== "vendeur" && role !== "seller") throw new Error("Connecte-toi avec le compte vendeur de test.");
+      const token = await getToken();
+      const upload = await uploadTestImage(token);
+      if (!upload.response.ok || typeof upload.body.key !== "string" || typeof upload.body.url !== "string") {
+        throw new Error(String(upload.body.error || `Upload image refusé (HTTP ${upload.response.status}).`));
+      }
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          name: `TEST Produit vendeur ${Date.now()}`,
+          description: "TEST — création temporaire par le vendeur de test.",
+          price_fcfa: 1,
+          stock: 1,
+          category_id: null,
+          images: [{ key: upload.body.key, url: upload.body.url }],
+          variants: [],
+          shop_id: null,
+          shop_address: "TEST — adresse fictive",
+          shop_country: "Togo",
+          publish: true,
+        }),
+      });
+      const body = await responseBody(response);
+      if (!response.ok || typeof body.product_id !== "string") {
+        await deleteTestImage(token, upload.body.key);
+        throw new Error(String(body.error || `Création refusée (HTTP ${response.status}).`));
+      }
+      setCreatedIds((current) => [String(body.product_id), ...current]);
+      addResult({
+        label: "POST /api/products — vendeur sur sa boutique TEST",
+        status: response.status,
+        detail: `product_id=${String(body.product_id)}; statut=${String(body.status)}; test_store=${String(body.test_store)}`,
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Création du produit TEST impossible.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const runOwnProductTest = async () => {
     setBusy(true);
     setError("");
@@ -281,7 +326,8 @@ export default function MoshiSecurityTestPage() {
         {role === "vendeur" || role === "seller" ? (
           <section className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
             <h2 className="font-bold">2. Droits vendeur</h2>
-            <button disabled={busy} onClick={() => void runOwnProductTest()} className="mt-3 w-full rounded-xl border border-violet-200 bg-violet-50 py-3 text-sm font-bold text-violet-800 disabled:opacity-50">Tester la modification de mon produit TEST</button>
+            <button disabled={busy} onClick={() => void runSellerProductCreate()} className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 py-3 text-sm font-bold text-white disabled:opacity-50">Créer un produit TEST sur ma boutique</button>
+            <button disabled={busy} onClick={() => void runOwnProductTest()} className="mt-2 w-full rounded-xl border border-violet-200 bg-violet-50 py-3 text-sm font-bold text-violet-800 disabled:opacity-50">Tester la modification de mon produit TEST</button>
             <label className="mt-4 block text-xs font-semibold text-gray-600">ID du produit TEST d'un autre compte</label>
             <input value={foreignProductId} onChange={(e) => setForeignProductId(e.target.value)} placeholder="Colle ici le product_id fourni par le test admin" className="mt-1 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-violet-400"/>
             <button disabled={busy || !foreignProductId.trim()} onClick={() => void runForeignProductTest()} className="mt-2 w-full rounded-xl border border-rose-200 bg-rose-50 py-3 text-sm font-bold text-rose-700 disabled:opacity-50">Tester le refus sur le produit d'un autre</button>
