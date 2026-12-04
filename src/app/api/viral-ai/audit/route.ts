@@ -59,6 +59,12 @@ function parseModelJson(value: unknown): AuditResult {
   return parsed;
 }
 
+function cleanMetric(value: unknown): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return 0;
+  return Math.round(Math.min(1_000_000_000, Math.max(0, parsed)));
+}
+
 async function hashSnapshot(value: Record<string, unknown>): Promise<string> {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -127,19 +133,19 @@ export async function POST(request: Request) {
           title: typeof body.title === "string" && body.title.trim()
             ? body.title.trim().slice(0, 160)
             : (video.caption ?? "").slice(0, 160),
-          description: video.caption ?? "",
+          description: (video.caption ?? "").slice(0, 2000),
           hashtags: cleanStrings(
             Array.isArray(body.hashtags) && body.hashtags.length
               ? body.hashtags
-              : (video.caption ?? "").match(/#[\p{L}\p{N}_]+/gu) ?? [],
+              : (video.caption ?? "").slice(0, 2000).match(/#[\p{L}\p{N}_]+/gu) ?? [],
             20
           ),
           durationSeconds: Number(video.duration_seconds ?? 0),
           metrics: {
-            views: Number(video.view_count ?? 0),
-            likes: Number(video.like_count ?? 0),
-            comments: Number(video.comment_count ?? 0),
-            shares: Number(video.share_count ?? 0),
+            views: cleanMetric(video.view_count),
+            likes: cleanMetric(video.like_count),
+            comments: cleanMetric(video.comment_count),
+            shares: cleanMetric(video.share_count),
           },
           publishedAt: video.created_at,
         };
@@ -156,10 +162,10 @@ export async function POST(request: Request) {
           hashtags: cleanStrings(body.hashtags, 20),
           durationSeconds,
           metrics: {
-            views: Math.max(0, Number(body.views) || 0),
-            likes: Math.max(0, Number(body.likes) || 0),
-            comments: Math.max(0, Number(body.comments) || 0),
-            shares: Math.max(0, Number(body.shares) || 0),
+            views: cleanMetric(body.views),
+            likes: cleanMetric(body.likes),
+            comments: cleanMetric(body.comments),
+            shares: cleanMetric(body.shares),
           },
         };
       }
@@ -177,7 +183,7 @@ export async function POST(request: Request) {
       }
       snapshot = {
         recentVideos: videos.map(video => ({
-          caption: video.caption ?? "",
+          caption: (video.caption ?? "").slice(0, 1200),
           durationSeconds: Number(video.duration_seconds ?? 0),
           views: Number(video.view_count ?? 0),
           likes: Number(video.like_count ?? 0),
