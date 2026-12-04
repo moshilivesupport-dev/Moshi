@@ -81,31 +81,31 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-black/45" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[78dvh] overflow-y-auto rounded-t-[28px] bg-[#15131c] px-4 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 text-white shadow-2xl">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
+      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-black/20" />
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[78dvh] overflow-y-auto rounded-t-[28px] bg-white px-4 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 text-gray-900 shadow-2xl">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-200" />
         <header className="flex items-center justify-between">
-          <Search size={21} className="text-white/80" />
+          <Search size={21} className="text-gray-600" />
           <h2 className="text-base font-extrabold">Envoyer à</h2>
-          <button onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><X size={20}/></button>
+          <button onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100"><X size={20}/></button>
         </header>
         <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3">
-          <Search size={16} className="text-white/50"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-white/45"/>
+          <Search size={16} className="text-gray-500"/>
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"/>
         </div>
-        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-2 h-10 w-full rounded-xl bg-white/10 px-3 text-sm outline-none placeholder:text-white/45"/>
+        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-2 h-10 w-full rounded-xl bg-white/10 px-3 text-sm outline-none placeholder:text-gray-400"/>
         <div className="mt-4 flex gap-4 overflow-x-auto pb-3">
           {filtered.map(contact => <button key={contact.id} disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[68px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
-            <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 p-[2px]">
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#302b39] text-sm font-bold">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
-              {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60"><Check size={23}/></span>}
+            <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full moshi-gradient p-[2px]">
+              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-gray-100 text-sm font-bold">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
+              {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-gray-900"><Check size={23}/></span>}
             </span>
             <span className="w-full truncate text-[11px]">{contact.username ? "@"+contact.username : contact.full_name}</span>
-            <span className="text-[10px] text-emerald-300">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
+            <span className="text-[10px] text-moshi-purple">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
           </button>)}
-          {!filtered.length && <p className="py-4 text-xs text-white/55">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
+          {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
-        <div className="border-t border-white/10 pt-4">
+        <div className="border-t border-gray-200 pt-4">
           <p className="mb-3 text-xs font-bold text-white/55">PARTAGER</p>
           <div className="flex gap-3 overflow-x-auto pb-3">
             {[
@@ -117,7 +117,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Partager",icon:Share2,fn:()=>copyLink},
               {label:"SMS",icon:MessageCircle,fn:()=>external("sms",`sms:?body=${encodeURIComponent(shareUrl)}`)},
               {label:"Plus",icon:Share2,fn:()=>act("native",async()=>{if(!navigator.share)throw new Error("Partage système indisponible");await navigator.share({title:"Vidéo Moshi",url:shareUrl});await recordShare("native");})}
-            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 via-pink-500 to-sky-500"><item.icon size={23}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
+            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-14 w-14 items-center justify-center rounded-full moshi-gradient"><item.icon size={23}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
           </div>
         </div>
         <div className="border-t border-white/10 pt-4">
@@ -129,11 +129,11 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}) ,disabled:!allowDownload},
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               ...(isOwner ? [{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}] : []),
-            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex w-[78px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#302d37] text-white"><item.icon size={22}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
+            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex w-[78px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-14 w-14 items-center justify-center rounded-full moshi-gradient text-white"><item.icon size={22}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
           </div>
-          {!allowDownload && <p className="mt-2 text-[10px] text-white/40">Le créateur n’autorise pas le téléchargement.</p>}
+          {!allowDownload && <p className="mt-2 text-[10px] text-gray-400">Le créateur n’autorise pas le téléchargement.</p>}
         </div>
-        {error && <p role="alert" className="mt-3 rounded-xl bg-rose-500/15 px-3 py-2 text-xs text-rose-200">{error}</p>}
+        {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
       </section>
     </>, document.body
   );
