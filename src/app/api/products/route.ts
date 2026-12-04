@@ -7,6 +7,21 @@ function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
+export async function GET(request: Request) {
+  const auth = await requireRole(request, ["seller", "vendeur", "admin"]);
+  if (!auth.ok) return fail(auth.error, auth.status);
+
+  let query = auth.adminClient.from("stores").select("id,name,owner_id,status").order("created_at", { ascending: true });
+  if (auth.role !== "admin") query = query.eq("owner_id", auth.user.id);
+
+  const { data, error } = await query;
+  if (error) {
+    console.error("Moshi product shops:", error);
+    return fail("Impossible de charger les boutiques.", 500);
+  }
+  return NextResponse.json({ shops: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function POST(request: Request) {
   const auth = await requireRole(request, ["seller", "vendeur", "admin"]);
   if (!auth.ok) return fail(auth.error, auth.status);
