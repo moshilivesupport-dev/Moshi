@@ -743,7 +743,18 @@ export default function CommentsSheet({
       const reason = action === "report" ? (window.prompt("Motif du signalement : spam, harcèlement, haine, nudité, violence ou autre", "other") || "") : "";
       if (action === "report" && !reason) return;
       const normalized = reason.toLowerCase().includes("spam") ? "spam" : reason.toLowerCase().includes("harc") ? "harassment" : reason.toLowerCase().includes("haine") ? "hate" : reason.toLowerCase().includes("nud") ? "nudity" : reason.toLowerCase().includes("viol") ? "violence" : "other";
-      const response = await fetch("/api/comments/moderation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ commentId, action, pinned, reason: normalized }) });
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error("Ta session a expiré. Reconnecte-toi.");
+      }
+      const response = await fetch("/api/comments/moderation", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify({ commentId, action, pinned, reason: normalized }),
+      });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Action impossible.");
       if (action === "delete") setComments(previous => previous.filter(item => item.id !== commentId && item.parent_comment_id !== commentId));
