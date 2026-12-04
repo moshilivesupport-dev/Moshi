@@ -37,7 +37,7 @@ type ApiResponse = {
 
 const API_URL = "/api/videos/upload";
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const MAX_DURATION = 600;
+const MAX_DURATION = 45;
 const PART_SIZE = 8 * 1024 * 1024;
 const DIRECT_UPLOAD_MAX_SIZE = 50 * 1024 * 1024;
 
@@ -275,7 +275,7 @@ export async function uploadVideoToR2({
     durationSeconds <= 0 ||
     durationSeconds > MAX_DURATION
   ) {
-    throw new Error("La vidéo ne doit pas dépasser 10 minutes.");
+    throw new Error("La vidéo ne doit pas dépasser 45 secondes avant la migration 011.");
   }
 
   const allowedTypes = [
