@@ -78,7 +78,7 @@ function sanitizeDiagnostic(value: unknown, maxLength = 1200): string {
   return String(value ?? "Erreur inconnue")
     .replace(/Bearer\s+[^\s]+/gi, "Bearer [REDACTED]")
     .replace(/X-Amz-[A-Za-z-]+=([^&\s]+)/gi, "X-Amz-[REDACTED]")
-    .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|SUPABASE_SERVICE_ROLE_KEY|secret[_ -]?key|access[_ -]?key|api[_ -]?key)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
+    .replace(/(R2_SECRET_ACCESS_KEY|R2_ACCESS_KEY_ID|secret[_ -]?key|access[_ -]?key|api[_ -]?key)[=: ]+[^\s,]+/gi, "$1=[REDACTED]")
     .slice(0, maxLength);
 }
 
@@ -123,13 +123,13 @@ function providerFailure(message: string, provider: string, source: unknown) {
 function getServices() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
 
-  if (!supabaseUrl || !anonKey || !serviceKey) {
+  if (!supabaseUrl || !anonKey || !secretKey) {
     throw new Error("Configuration Supabase manquante.");
   }
 
-  const admin = createClient(supabaseUrl, serviceKey, {
+  const admin = createClient(supabaseUrl, secretKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
