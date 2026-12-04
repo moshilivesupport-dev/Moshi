@@ -89,7 +89,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           <h2 className="text-base font-extrabold">Envoyer à</h2>
           <button onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100"><X size={20}/></button>
         </header>
-        <div className="mt-3 flex items-center gap-2 rounded-xl bg-white/10 px-3">
+        <div className="mt-3 flex items-center gap-2 rounded-xl bg-gray-100 px-3">
           <Search size={16} className="text-gray-500"/>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"/>
         </div>
@@ -106,7 +106,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
         <div className="border-t border-gray-200 pt-4">
-          <p className="mb-3 text-xs font-bold text-white/55">PARTAGER</p>
+          <p className="mb-3 text-xs font-bold text-gray-500">PARTAGER</p>
           <div className="flex gap-3 overflow-x-auto pb-3">
             {[
               {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
