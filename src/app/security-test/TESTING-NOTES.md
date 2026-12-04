@@ -1,0 +1,1 @@
+Test notes: the seller test account is created by the project owner in Supabase Auth. The test route never displays session tokens. The database migration 020 must be applied manually before creating TEST shops. Do not run migration 011 until separately approved.
