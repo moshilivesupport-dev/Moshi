@@ -739,7 +739,6 @@ export default function ProfileView({
                 <BadgeCheck
                   className="h-[18px] w-[18px] shrink-0 fill-blue-500 text-blue-500"
                   aria-label="Compte certifié"
-                  title="Compte certifié"
                 />
               )}
             </div>
