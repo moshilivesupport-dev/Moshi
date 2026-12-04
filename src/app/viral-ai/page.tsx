@@ -248,6 +248,9 @@ export default function ViralAIPage() {
 
   const isAdmin = status?.isAdmin === true;
   const active = isAdmin || !!status?.subscription?.active;
+  const quotaReached = mode === "account"
+    ? (status?.usage.accountAudits ?? 0) >= 2
+    : (status?.usage.videoAudits ?? 0) >= 30;
   const selectedVideo = videos.find(video => video.id === selectedVideoId);
 
   return (
@@ -274,6 +277,15 @@ export default function ViralAIPage() {
 
         {loading ? (
           <div className="flex justify-center py-16"><Loader2 className="h-7 w-7 animate-spin text-purple-600" /></div>
+        ) : !status ? (
+          <section className="rounded-2xl border border-red-100 bg-white p-5 text-center shadow-sm">
+            <AlertCircle className="mx-auto h-8 w-8 text-red-500" />
+            <h2 className="mt-2 text-sm font-extrabold text-gray-900">Viral AI est temporairement indisponible</h2>
+            <p className="mt-1 text-xs leading-5 text-gray-600">Nous n'avons pas pu vérifier ton accès. Réessaie sans effectuer de paiement supplémentaire.</p>
+            <button type="button" onClick={() => { setLoading(true); void loadStatus(); }} className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-blue-500 px-4 py-2 text-xs font-bold text-white">
+              <RefreshCw className="h-4 w-4" /> Réessayer
+            </button>
+          </section>
         ) : !active ? (
           <section className="overflow-hidden rounded-3xl border border-purple-100 bg-white shadow-sm">
             <div className="bg-gradient-to-r from-[#fce7f3] via-[#ede9fe] to-[#dbeafe] p-6">
@@ -357,8 +369,8 @@ export default function ViralAIPage() {
                 </div>
               )}
 
-              <button type="button" onClick={() => void runAudit()} disabled={busy || (!isAdmin && (mode === "account" ? (status?.usage.accountAudits ?? 0) >= 2 : (status?.usage.videoAudits ?? 0) >= 30))} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-blue-500 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{isAdmin ? "Lancer l'analyse (gratuit)" : "Lancer l'analyse"}
+              <button type="button" onClick={() => void runAudit()} disabled={busy || quotaReached} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-blue-500 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{quotaReached ? "Quota mensuel atteint" : isAdmin ? "Lancer l'analyse (gratuit)" : "Lancer l'analyse"}
               </button>
             </section>
 
