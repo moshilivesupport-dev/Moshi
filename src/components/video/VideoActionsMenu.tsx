@@ -447,12 +447,25 @@ export default function VideoActionsMenu({
       setBusy("story");
 
       const user = await getUser();
+      const { data: source, error: sourceError } = await supabase
+        .from("videos")
+        .select("id,user_id,status,is_public,allow_share,product_id")
+        .eq("id", videoId)
+        .maybeSingle();
+      if (sourceError) throw sourceError;
+      if (!source || source.status !== "published" || source.is_public !== true || source.product_id) {
+        throw new Error("Cette vidéo n’est plus disponible au partage.");
+      }
+      if (source.user_id !== user.id && source.allow_share !== true) {
+        throw new Error("Le créateur n’autorise pas le partage de cette vidéo.");
+      }
 
       const { error } = await supabase.from("stories").insert({
         user_id: user.id,
         media_url: videoUrl,
         media_type: "video",
         caption: `Vidéo de @${creatorUsername}`,
+        source_video_id: videoId,
         duration: 5,
         expires_at: new Date(
           Date.now() + 24 * 60 * 60 * 1000
