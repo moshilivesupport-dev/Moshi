@@ -101,7 +101,7 @@ export default function MessagesPage() {
         supabase
           .from("messages")
           .select(
-            "id,conversation_id,sender_id,receiver_id,content,read,created_at"
+            "id,conversation_id,sender_id,receiver_id,content,read,created_at,message_type"
           )
           .in("conversation_id", conversationIds)
           .order("created_at", { ascending: false })
@@ -191,7 +191,9 @@ export default function MessagesPage() {
           updated_at: conv.updated_at,
           otherUser,
           lastMessage:
-            latest?.content || "Nouvelle conversation",
+            latest?.message_type === "video"
+              ? "🎬 Vidéo partagée"
+              : latest?.content || "Nouvelle conversation",
           unread: unreadByConversation.get(conv.id) ?? 0,
         };
       });
