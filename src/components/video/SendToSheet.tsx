@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Smartphone, Megaphone } from "lucide-react";
+import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
@@ -112,9 +112,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
               {label:"Copier le lien",icon:Copy,fn:copyLink},
               {label:"Message externe",icon:MessageCircle,fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
-              {label:"Statut externe",icon:Smartphone,fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
               {label:"Message social",icon:Send,fn:()=>external("instagram",`https://www.instagram.com/direct/inbox/`)},
-              {label:"Partager",icon:Share2,fn:()=>copyLink},
               {label:"SMS",icon:MessageCircle,fn:()=>external("sms",`sms:?body=${encodeURIComponent(shareUrl)}`)},
               {label:"Plus",icon:Share2,fn:()=>act("native",async()=>{if(!navigator.share)throw new Error("Partage système indisponible");await navigator.share({title:"Vidéo Moshi",url:shareUrl});await recordShare("native");})}
             ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-14 w-14 items-center justify-center rounded-full moshi-gradient"><item.icon size={23}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
