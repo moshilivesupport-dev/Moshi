@@ -305,13 +305,13 @@ export default function ViralAIPage() {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-extrabold text-gray-900">{isAdmin ? "Accès administrateur gratuit" : "Abonnement actif"}</p>
-                  <p className="mt-1 text-xs text-gray-500">{isAdmin ? "Viral AI est offert à l'administration Moshi, sans limite mensuelle." : `Valable jusqu'au ${status?.subscription.current_period_end ? new Date(status.subscription.current_period_end).toLocaleDateString("fr-FR") : "—"}`}</p>
+                  <p className="mt-1 text-xs text-gray-500">{isAdmin ? "Viral AI est offert à l'administration Moshi. Les quotas mensuels restent appliqués." : `Valable jusqu'au ${status?.subscription.current_period_end ? new Date(status.subscription.current_period_end).toLocaleDateString("fr-FR") : "—"}`}</p>
                 </div>
                 <span className="rounded-full bg-green-50 px-3 py-1 text-[11px] font-bold text-green-700">{isAdmin ? "ADMIN · GRATUIT" : "Actif"}</span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-purple-50 p-3"><p className="text-[11px] text-purple-700">Audits vidéo</p><p className="mt-1 text-xl font-black text-gray-900">{isAdmin ? "∞" : status?.usage.videoAudits ?? 0}<span className="text-xs font-semibold text-gray-500">{isAdmin ? " illimités" : " / 30"}</span></p></div>
-                <div className="rounded-xl bg-blue-50 p-3"><p className="text-[11px] text-blue-700">Audits de compte</p><p className="mt-1 text-xl font-black text-gray-900">{isAdmin ? "∞" : status?.usage.accountAudits ?? 0}<span className="text-xs font-semibold text-gray-500">{isAdmin ? " illimités" : " / 2"}</span></p></div>
+                <div className="rounded-xl bg-purple-50 p-3"><p className="text-[11px] text-purple-700">Audits vidéo</p><p className="mt-1 text-xl font-black text-gray-900">{status?.usage.videoAudits ?? 0}<span className="text-xs font-semibold text-gray-500"> / 30</span></p></div>
+                <div className="rounded-xl bg-blue-50 p-3"><p className="text-[11px] text-blue-700">Audits de compte</p><p className="mt-1 text-xl font-black text-gray-900">{status?.usage.accountAudits ?? 0}<span className="text-xs font-semibold text-gray-500"> / 2</span></p></div>
               </div>
               {!isAdmin && <div className="mt-3 flex items-center justify-between gap-3">
                 <p className="text-[11px] text-gray-500">{status?.subscription.cancel_at_period_end ? "Renouvellement désactivé" : "Renouvellement manuel"}</p>
