@@ -26,6 +26,7 @@ import {
   Flag,
   Repeat2,
   FolderHeart,
+  BarChart3,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import FollowListModal from "@/components/profile/FollowListModal";
@@ -1004,7 +1005,17 @@ export default function ProfileView({
                           onClick={() => setMenuOpenId(null)}
                         />
 
-                        <div className="absolute top-9 right-0 z-40 bg-white rounded-xl shadow-xl overflow-hidden min-w-[150px]">
+                        <div className="absolute top-9 right-0 z-40 bg-white rounded-xl shadow-xl overflow-hidden min-w-[170px]">
+                          {(activeTab === "videos" || activeTab === "private") && (
+                            <Link
+                              href={`/videos/${video.id}/analytics`}
+                              onClick={() => setMenuOpenId(null)}
+                              className="flex items-center gap-2 px-4 py-3 text-violet-700 hover:bg-violet-50 w-full text-left text-xs font-semibold"
+                            >
+                              <BarChart3 size={14} />
+                              Statistiques
+                            </Link>
+                          )}
                           {(activeTab === "videos" ||
                             activeTab === "private") && (
                             <button
