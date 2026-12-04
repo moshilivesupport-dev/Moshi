@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Send, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Megaphone } from "lucide-react";
+import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Share2, Check, Users, Megaphone } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
@@ -10,7 +10,7 @@ type Contact = { id: string; username: string | null; full_name: string | null; 
 
 function SocialLogo({ name }: { name: "Instagram" | "Facebook" | "YouTube" | "Snapchat" | "WhatsApp" }) {
   if (name === "Instagram") return <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg>;
-  if (name === "Facebook") return <svg viewBox="0 0 24 24" className="h-7 w-7" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.3V13h2.8v8z"/></svg>;
+  if (name === "Facebook") return <svg viewBox="0 0 24 24" className="h-7 w-7"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.3V13h2.8v8z"/></svg>;
   if (name === "YouTube") return <svg viewBox="0 0 24 24" className="h-7 w-7"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6z"/></svg>;
   if (name === "Snapchat") return <svg viewBox="0 0 24 24" className="h-7 w-7"><path fill="currentColor" d="M12 2.2c-2.8 0-4.6 2.1-4.6 5.2 0 .8.1 1.7.2 2.5-.4.2-.9.1-1.5-.2-.4-.2-.8-.1-1 .3-.2.4 0 .8.4 1 .8.5 1.6.6 2.2.5-.8 1.7-2.1 2.8-4 3.5-.5.2-.7.6-.5 1 .2.4.7.5 1.1.6.7.1 1.2.3 1.4.8.2.4.2.8 1 .9.7.1 1.4-.1 2.1.4.8.6 1.7 1.1 3.2 1.1s2.4-.5 3.2-1.1c.7-.5 1.4-.3 2.1-.4.8-.1.8-.5 1-.9.2-.5.7-.7 1.4-.8.4-.1.9-.2 1.1-.6.2-.4 0-.8-.5-1-1.9-.7-3.2-1.8-4-3.5.6.1 1.4 0 2.2-.5.4-.2.6-.6.4-1-.2-.4-.6-.5-1-.3-.6.3-1.1.4-1.5.2.1-.8.2-1.7.2-2.5 0-3.1-1.8-5.2-4.6-5.2Z"/></svg>;
   return <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.5 11.7a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.4-4.9a8.4 8.4 0 1 1 16.1-3.9Z"/><path d="M8.3 7.8c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4 0 .7.5.8 1.2 1.5 2 2 .3.2.5.2.7 0l.8-.9c.2-.2.4-.2.7-.1l1.8.9c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.6-.5.4-1.2.6-2 .4-1-.2-2.3-.8-3.8-2.1-1.2-1.1-2-2.4-2.2-3.4-.2-.8 0-1.4.4-1.9Z"/></svg>;
