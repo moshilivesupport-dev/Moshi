@@ -14,6 +14,13 @@ export async function GET() {
     }
 
     const admin = createAdminClient();
+    const { data: adminRecord, error: adminCheckError } = await admin
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminCheckError) throw adminCheckError;
+    const isAdmin = Boolean(adminRecord);
     const now = new Date();
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
       .toISOString()
@@ -44,16 +51,20 @@ export async function GET() {
     const periodEnd = subscription?.current_period_end
       ? new Date(subscription.current_period_end)
       : null;
-    const active = subscription?.status === "active" && !!periodEnd && periodEnd > now;
+    const subscriptionActive = subscription?.status === "active" && !!periodEnd && periodEnd > now;
+    const active = isAdmin || subscriptionActive;
 
     return NextResponse.json({
       success: true,
-      subscription: subscription ? { ...subscription, active } : { status: "inactive", active: false },
+      isAdmin,
+      subscription: isAdmin
+        ? { status: "admin", active: true, current_period_end: null, cancel_at_period_end: false }
+        : subscription ? { ...subscription, active } : { status: "inactive", active: false },
       usage: {
         videoAudits: usageResult.data?.video_audits ?? 0,
-        videoLimit: 30,
+        videoLimit: isAdmin ? null : 30,
         accountAudits: usageResult.data?.account_audits ?? 0,
-        accountLimit: 2,
+        accountLimit: isAdmin ? null : 2,
         monthStart,
       },
       history: auditsResult.data ?? [],
