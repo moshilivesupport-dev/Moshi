@@ -11,6 +11,7 @@ import {
   Pause,
   Loader2,
   Check,
+  SwitchCamera,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadVideoToR2 } from "@/lib/video-upload";
@@ -21,8 +22,6 @@ type Sound = {
   artist: string | null;
   url: string;
 };
-
-const MAX_RECORDING_SECONDS = 600;
 
 function getSupportedMimeType(): string {
   const candidates = [
@@ -56,6 +55,8 @@ export default function RecordVideoPage() {
   const recordingStoppedRef = useRef(false);
 
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("environment");
+  const [cameraRetry, setCameraRetry] = useState(0);
   const [isRecording, setIsRecording] = useState(false);
   const [filter, setFilter] = useState("none");
   const [recordingLimit, setRecordingLimit] = useState(15);
@@ -114,7 +115,7 @@ export default function RecordVideoPage() {
         const mediaStream =
           await navigator.mediaDevices.getUserMedia({
             video: {
-              facingMode: "environment",
+              facingMode: cameraFacing,
               width: { ideal: 1080 },
               height: { ideal: 1920 },
             },
@@ -158,7 +159,7 @@ export default function RecordVideoPage() {
 
       musicElementRef.current?.pause();
     };
-  }, []);
+  }, [cameraFacing, cameraRetry]);
 
   // Charger les musiques.
   useEffect(() => {
@@ -378,6 +379,9 @@ export default function RecordVideoPage() {
     finishRecording();
   };
 
+  const retryCamera = () => { setError(null); setCameraRetry(value => value + 1); };
+  const flipCamera = () => { if (!isRecording) setCameraFacing(value => value === "environment" ? "user" : "environment"); };
+
   const discardPreview = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewBlob(null);
@@ -440,13 +444,13 @@ export default function RecordVideoPage() {
   }
 
   return (
-    <main className="relative flex min-h-[100dvh] flex-col bg-[var(--moshi-bg)] text-[var(--moshi-text)]">
+    <main className="relative flex min-h-[100dvh] flex-col bg-[var(--moshi-bg)] px-2 pt-[calc(env(safe-area-inset-top)+8px)] pb-[calc(env(safe-area-inset-bottom)+8px)] text-[var(--moshi-text)]">
       <audio
         ref={audioRef}
         onEnded={() => setIsPlayingPreview(false)}
       />
 
-      <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-white/75 to-transparent p-4">
+      <header className="absolute left-2 right-2 top-[calc(env(safe-area-inset-top)+8px)] z-20 flex items-center justify-between p-3">
         <button
           type="button"
           onClick={() => router.back()}
@@ -466,10 +470,10 @@ export default function RecordVideoPage() {
           {selectedMusic ? "Musique choisie" : "Ajouter une musique"}
         </button>
 
-        <div className="w-10" />
+        <button type="button" onClick={flipCamera} disabled={isRecording} aria-label="Retourner la caméra" className="rounded-full bg-white/80 p-2 text-gray-900 shadow-sm"><SwitchCamera size={20}/></button>
       </header>
 
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden">
+      <div className="relative mx-1 mt-12 mb-2 flex flex-1 items-center justify-center overflow-hidden rounded-[28px] bg-slate-200">
         <video
           ref={videoRef}
           autoPlay
@@ -547,7 +551,7 @@ export default function RecordVideoPage() {
 
         <p className="mt-2 text-center text-xs text-gray-600">
           {isRecording
-            ? "Enregistrement en cours — maximum {recordingLimit} secondes"
+            ? "Enregistrement en cours — maximum {recordingLimit >= 60 ? `${Math.floor(recordingLimit / 60)} min` : `${recordingLimit} s`}"
             : "Appuie sur le bouton rouge pour enregistrer"}
         </p>
       </div>
