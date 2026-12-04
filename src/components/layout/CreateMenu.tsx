@@ -63,8 +63,8 @@ export default function CreateMenu({ isOpen, onClose }: CreateMenuProps) {
     onClose();
     router.push(path);
   };
-  const handleLive = () => {
-    handleAction(role === "vendeur" ? "/live/start" : "/live/start?mode=simple");
+  const handleLive = (mode: "simple" | "vendeur") => {
+    handleAction(mode === "vendeur" ? "/live/start?mode=vendeur" : "/live/start?mode=simple");
   };
 
   const tileClass = "group flex min-h-[116px] flex-col items-center justify-center gap-2 rounded-[22px] border border-white/75 bg-white/55 p-4 text-center shadow-[0_5px_18px_rgba(30,27,75,0.07)] backdrop-blur-xl transition active:scale-[0.97]";
@@ -130,13 +130,32 @@ export default function CreateMenu({ isOpen, onClose }: CreateMenuProps) {
                   </span>
                 </button>
 
-                <button type="button" onClick={handleLive} className={tileClass + " col-span-2 min-h-[76px] flex-row justify-start px-4 text-left"}>
-                  <span className={iconClass}><Radio size={20} /></span>
-                  <span className="flex-1">
-                    <span className="block text-xs font-extrabold">{role === "vendeur" ? "Lancer un live vendeur" : "Lancer un live"}</span>
-                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Diffuser en direct avec ta communauté</span>
-                  </span>
-                </button>
+                {role === "admin" ? (
+                  <>
+                    <button type="button" onClick={() => handleLive("simple")} className={tileClass + " col-span-2 min-h-[76px] flex-row justify-start px-4 text-left"}>
+                      <span className={iconClass}><Radio size={20} /></span>
+                      <span className="flex-1">
+                        <span className="block text-xs font-extrabold">Lancer un live simple</span>
+                        <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Diffuser sans produits de boutique</span>
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => handleLive("vendeur")} className={tileClass + " col-span-2 min-h-[76px] flex-row justify-start px-4 text-left"}>
+                      <span className={iconClass}><ShoppingBag size={20} /></span>
+                      <span className="flex-1">
+                        <span className="block text-xs font-extrabold">Lancer un live vendeur</span>
+                        <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Présenter les produits d’une boutique</span>
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => handleLive(role === "vendeur" ? "vendeur" : "simple")} className={tileClass + " col-span-2 min-h-[76px] flex-row justify-start px-4 text-left"}>
+                    <span className={iconClass}><Radio size={20} /></span>
+                    <span className="flex-1">
+                      <span className="block text-xs font-extrabold">{role === "vendeur" ? "Lancer un live vendeur" : "Lancer un live"}</span>
+                      <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Diffuser en direct avec ta communauté</span>
+                    </span>
+                  </button>
+                )}
 
                 <button type="button" onClick={() => handleAction("/live/schedule")} className={tileClass}>
                   <span className={iconClass}><CalendarClock size={20} /></span>
