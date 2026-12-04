@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Clock3, Flashlight, ImagePlus, Loader2, Music, RotateCcw, Sparkles, SwitchCamera, X } from "lucide-react";
+import { Check, ChevronDown, Clock3, Flashlight, ImagePlus, Loader2, Music, Sparkles, SwitchCamera, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { uploadVideoToR2 } from "@/lib/video-upload";
 
@@ -31,7 +31,6 @@ export default function RecordVideoPage() {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frameRef = useRef<number | null>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("environment");
@@ -100,20 +99,7 @@ export default function RecordVideoPage() {
         const track = media.getVideoTracks()[0];
         const capabilities = track?.getCapabilities?.() as MediaTrackCapabilities & { torch?: boolean };
         setFacingFlashSupported(Boolean(capabilities?.torch));
-        if (videoRef.current) {
-          videoRef.current.srcObject = media;
-          await videoRef.current.play().catch(() => undefined);
-          const w = videoRef.current.videoWidth;
-          const h = videoRef.current.videoHeight;
-          if (w && h) {
-            setVideoSize(`${w} × ${h}`);
-            if (w > h && track?.applyConstraints) {
-              try {
-                await track.applyConstraints({ width: { ideal: quality === "1080p" ? 1080 : 720 }, height: { ideal: quality === "1080p" ? 1920 : 1280 }, aspectRatio: { ideal: 9 / 16 } } as MediaTrackConstraints);
-              } catch (constraintError) { console.info("Le capteur conserve son orientation native; l'aperçu portrait est recadré.", constraintError); }
-            }
-          }
-        }
+        // L'élément vidéo est monté dès le premier rendu; son flux lui est affecté dans l'effet dédié ci-dessous.
       } catch (err) {
         if (!cancelled) setCameraError(err instanceof Error ? err.message : "Impossible d'ouvrir la caméra.");
       }
@@ -121,6 +107,24 @@ export default function RecordVideoPage() {
     void start();
     return () => { cancelled = true; streamRef.current?.getTracks().forEach((track) => track.stop()); streamRef.current = null; };
   }, [cameraFacing, retry, quality]);
+
+  useEffect(() => {
+    if (!stream || !videoRef.current) return;
+    const video = videoRef.current;
+    video.srcObject = stream;
+    void video.play().then(() => {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (w && h) {
+        setVideoSize(`${w} × ${h}`);
+        const track = stream.getVideoTracks()[0];
+        if (w > h && track?.applyConstraints) {
+          void track.applyConstraints({ width: { ideal: quality === "1080p" ? 1080 : 720 }, height: { ideal: quality === "1080p" ? 1920 : 1280 }, aspectRatio: { ideal: 9 / 16 } } as MediaTrackConstraints).catch((e) => console.info("Orientation capteur conservée; recadrage portrait appliqué.", e));
+        }
+      }
+    }).catch(() => setCameraError("La caméra n'a pas pu démarrer. Appuie sur Réessayer."));
+    return () => { video.pause(); video.srcObject = null; };
+  }, [stream, quality]);
 
   useEffect(() => {
     let cancelled = false;
@@ -211,7 +215,6 @@ export default function RecordVideoPage() {
         frameRef.current = requestAnimationFrame(draw);
       };
       draw();
-      canvasRef.current = canvas;
       const videoTrack = canvas.captureStream(30).getVideoTracks()[0];
       const audioTracks = streamRef.current.getAudioTracks();
       const recordingStream = new MediaStream([videoTrack, ...audioTracks]);
@@ -329,7 +332,7 @@ export default function RecordVideoPage() {
       <audio ref={audioRef} onEnded={()=>setIsPlayingPreview(false)}/>
       <input ref={galleryRef} type="file" accept="image/*,video/*" onChange={handleGallery} className="hidden"/>
       <section className="relative mx-2 mt-1 min-h-0 flex-1 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3]">
-        {stream && <video ref={videoRef} autoPlay muted playsInline className="absolute inset-0 h-full w-full object-cover" style={{transform:cameraFacing==="user"?"scaleX(-1)":"none",filter}} onLoadedMetadata={(event)=>{const v=event.currentTarget;setVideoSize(`${v.videoWidth} × ${v.videoHeight}`);}}/>}
+        <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 h-full w-full object-cover ${stream ? "opacity-100" : "opacity-0"}`} style={{transform:cameraFacing==="user"?"scaleX(-1)":"none",filter}} onLoadedMetadata={(event)=>{const v=event.currentTarget;if(v.videoWidth&&v.videoHeight)setVideoSize(`${v.videoWidth} × ${v.videoHeight}`);}}/>
         {!stream && !cameraError && <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3]"><Loader2 className="h-10 w-10 animate-spin text-white drop-shadow"/></div>}
         {cameraError && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3] px-7 text-center text-white"><p className="font-semibold drop-shadow">{cameraError}</p><button onClick={()=>setRetry(v=>v+1)} className="rounded-full bg-white px-6 py-3 font-bold text-violet-700">Réessayer</button><button onClick={()=>galleryRef.current?.click()} className="text-sm font-semibold underline">Importer depuis la galerie</button></div>}
         {overlayText && <div className="pointer-events-none absolute bottom-[34%] left-5 right-5 text-center text-2xl font-extrabold text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.8)]">{overlayText}</div>}
@@ -366,7 +369,7 @@ export default function RecordVideoPage() {
 
         <div className="absolute bottom-3 left-2 right-2 z-20 flex items-center justify-center gap-1">
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1 overflow-x-auto scrollbar-hide">
-            {FILTERS.slice(0,2).map((f)=><button key={f.value} onClick={()=>chooseFilter(f.value,f.label)} disabled={isRecording} className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border-2 border-white shadow"><video ref={undefined} className="h-full w-full object-cover" muted playsInline style={{filter:f.value}}/><span className="absolute inset-0 flex items-end justify-center bg-black/15 pb-1 text-[8px] font-bold text-white">{f.label}</span></button>)}
+            {FILTERS.slice(0,2).map((f)=><button key={f.value} onClick={()=>chooseFilter(f.value,f.label)} disabled={isRecording} className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border-2 border-white shadow"><video ref={(node)=>{if(node&&stream&&node.srcObject!==stream){node.srcObject=stream;void node.play().catch(()=>undefined);}}} className="h-full w-full object-cover" muted playsInline style={{filter:f.value,transform:cameraFacing==="user"?"scaleX(-1)":"none"}}/><span className="absolute inset-0 flex items-end justify-center bg-black/15 pb-1 text-[8px] font-bold text-white">{f.label}</span></button>)}
           </div>
           <div className="flex w-[88px] shrink-0 flex-col items-center">
             {isRecording&&<span className="mb-1 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold text-white">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,"0")}</span>}
@@ -375,7 +378,7 @@ export default function RecordVideoPage() {
             </button>
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide">
-            {FILTERS.slice(2).map((f)=><button key={f.value} onClick={()=>chooseFilter(f.value,f.label)} disabled={isRecording} className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border-2 border-white shadow"><span className="absolute inset-0 bg-gradient-to-br from-pink-300 via-violet-400 to-sky-300" style={{filter:f.value}}/><span className="absolute inset-0 flex items-end justify-center bg-black/15 pb-1 text-[8px] font-bold text-white">{f.label}</span></button>)}
+            {FILTERS.slice(2).map((f)=><button key={f.value} onClick={()=>chooseFilter(f.value,f.label)} disabled={isRecording} className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border-2 border-white shadow"><video ref={(node)=>{if(node&&stream&&node.srcObject!==stream){node.srcObject=stream;void node.play().catch(()=>undefined);}}} className="absolute inset-0 h-full w-full object-cover" muted playsInline style={{filter:f.value,transform:cameraFacing==="user"?"scaleX(-1)":"none"}}/><span className="absolute inset-0 flex items-end justify-center bg-black/15 pb-1 text-[8px] font-bold text-white">{f.label}</span></button>)}
           </div>
         </div>
         {textMode && <div className="absolute bottom-[220px] left-4 right-16 z-30"><input value={overlayText} onChange={e=>setOverlayText(e.target.value)} placeholder="Écris ton texte…" className="w-full rounded-xl bg-white/90 px-3 py-2 text-sm text-gray-900 shadow outline-none"/></div>}
