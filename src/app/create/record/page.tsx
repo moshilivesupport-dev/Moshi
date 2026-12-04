@@ -310,10 +310,34 @@ export default function RecordVideoPage() {
     router.back();
   };
   const switchMode = (next: typeof mode) => {
+    // TikTok-style: changer de mode sans quitter l'écran caméra.
+    if (isRecording || isUploading) return;
     setMode(next);
-    if (next === "LIVE") router.push("/live/start");
-    if (next === "CRÉER") router.push("/create");
-    if (next === "AJOUTER PRODUIT") router.push("/seller");
+    setPhotoMode(false);
+    setTextMode(false);
+    setShowTimer(false);
+    setShowTools(false);
+    setNotice("");
+  };
+
+  const handleMainAction = () => {
+    if (mode === "LIVE") {
+      router.push("/live/start");
+      return;
+    }
+    if (mode === "AJOUTER PRODUIT") {
+      router.push("/seller");
+      return;
+    }
+    if (photoMode) {
+      capturePhoto();
+      return;
+    }
+    if (isRecording) {
+      stopRecording();
+      return;
+    }
+    void startRecording();
   };
 
   if (isUploading) return <main className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#FAF8FF] p-6 text-gray-800"><Loader2 className="mb-4 h-12 w-12 animate-spin text-violet-600"/><h2 className="text-xl font-bold">Publication en cours…</h2><div className="mt-5 h-2 w-full max-w-xs overflow-hidden rounded-full bg-violet-100"><div className="h-full moshi-gradient" style={{width:`${uploadProgress}%`}}/></div><p className="mt-2 text-sm text-gray-500">{uploadProgress}%</p></main>;
@@ -361,7 +385,7 @@ export default function RecordVideoPage() {
         {effectName && <div className="absolute bottom-[222px] left-1/2 z-20 -translate-x-1/2 rounded-full bg-black/30 px-4 py-1.5 text-xs font-bold text-white backdrop-blur">{effectName}</div>}
         {notice && <div className="absolute bottom-[180px] left-4 right-4 z-30 rounded-xl bg-white/90 px-3 py-2 text-center text-xs font-semibold text-violet-800 shadow">{notice}<button onClick={()=>setNotice("")} className="ml-2">✕</button></div>}
 
-        {mode==="CAMÉRA" && <div className="absolute bottom-[126px] left-3 right-3 z-20 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-hide">
+        {mode!=="LIVE" && mode!=="AJOUTER PRODUIT" && <div className="absolute bottom-[126px] left-3 right-3 z-20 flex items-center justify-center gap-1.5 overflow-x-auto scrollbar-hide">
           {DURATIONS.map((item)=><button key={item.value} onClick={()=>{setRecordingLimit(item.value);setPhotoMode(false);setTextMode(false);}} className={recordingLimit===item.value&&!photoMode&&!textMode?"rounded-full bg-white px-3 py-2 text-xs font-extrabold text-gray-900 shadow":"shrink-0 px-2 py-2 text-xs font-bold text-white drop-shadow"}>{item.label}</button>)}
           <button onClick={()=>{setPhotoMode(true);setTextMode(false);}} className={photoMode?"rounded-full bg-white px-3 py-2 text-xs font-extrabold text-gray-900":"px-2 py-2 text-xs font-bold text-white drop-shadow"}>PHOTO</button>
           <button onClick={()=>{setTextMode(true);setPhotoMode(false);}} className={textMode?"rounded-full bg-white px-3 py-2 text-xs font-extrabold text-gray-900":"px-2 py-2 text-xs font-bold text-white drop-shadow"}>TEXTE</button>
@@ -373,9 +397,11 @@ export default function RecordVideoPage() {
           </div>
           <div className="flex w-[88px] shrink-0 flex-col items-center">
             {isRecording&&<span className="mb-1 rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-bold text-white">{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,"0")}</span>}
-            <button onClick={()=>photoMode?capturePhoto():isRecording?stopRecording():void startRecording()} disabled={!stream||!userId||Boolean(cameraError)} aria-label={isRecording?"Arrêter l'enregistrement":photoMode?"Prendre une photo":"Démarrer l'enregistrement"} className="flex h-[84px] w-[84px] items-center justify-center rounded-full border-[4px] border-white bg-transparent shadow-[0_2px_12px_rgba(0,0,0,.2)] disabled:opacity-50">
+            <button onClick={handleMainAction} disabled={(mode==="CAMÉRA"||mode==="CRÉER")&&(!stream||!userId||Boolean(cameraError))} aria-label={mode==="LIVE"?"Démarrer un live":mode==="AJOUTER PRODUIT"?"Ajouter un produit":isRecording?"Arrêter l'enregistrement":photoMode?"Prendre une photo":"Démarrer l'enregistrement"} className="flex h-[84px] w-[84px] items-center justify-center rounded-full border-[4px] border-white bg-transparent shadow-[0_2px_12px_rgba(0,0,0,.2)] disabled:opacity-50">
               <span className={`moshi-gradient flex items-center justify-center ${isRecording?"h-8 w-8 rounded-md":"h-[68px] w-[68px] rounded-full"}`}>{isRecording&&<span className="h-4 w-4 rounded-sm bg-white/90"/>}</span>
             </button>
+            {mode==="LIVE"&&<span className="mt-1 rounded-full bg-rose-500 px-3 py-1 text-[10px] font-extrabold text-white shadow">DÉMARRER LE LIVE</span>}
+            {mode==="AJOUTER PRODUIT"&&<span className="mt-1 rounded-full bg-white/90 px-3 py-1 text-[10px] font-extrabold text-violet-700 shadow">AJOUTER UN PRODUIT</span>}
           </div>
           <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto scrollbar-hide">
             {FILTERS.slice(2).map((f)=><button key={f.value} onClick={()=>chooseFilter(f.value,f.label)} disabled={isRecording} className="relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-full border-2 border-white shadow"><video ref={(node)=>{if(node&&stream&&node.srcObject!==stream){node.srcObject=stream;void node.play().catch(()=>undefined);}}} className="absolute inset-0 h-full w-full object-cover" muted playsInline style={{filter:f.value,transform:cameraFacing==="user"?"scaleX(-1)":"none"}}/><span className="absolute inset-0 flex items-end justify-center bg-black/15 pb-1 text-[8px] font-bold text-white">{f.label}</span></button>)}
