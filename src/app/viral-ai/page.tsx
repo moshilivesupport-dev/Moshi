@@ -112,6 +112,50 @@ export default function ViralAIPage() {
     return () => { active = false; };
   }, [loadStatus, router, supabase]);
 
+  useEffect(() => {
+    const paymentState = new URLSearchParams(window.location.search).get("payment");
+    if (paymentState === "failed") {
+      setError("Le paiement n'a pas abouti. Aucun accès Viral AI n'a été activé.");
+      return;
+    }
+    if (paymentState !== "success") return;
+
+    setNotice("Paiement reçu. Nous vérifions la confirmation CinetPay…");
+    let attempts = 0;
+    let checking = false;
+    const timer = window.setInterval(async () => {
+      if (checking) return;
+      checking = true;
+      attempts += 1;
+      try {
+        const response = await fetch("/api/viral-ai/status", { cache: "no-store" });
+        const data = await response.json();
+        if (response.ok) {
+          setStatus(data as StatusPayload);
+          if (data.subscription?.active) {
+            window.clearInterval(timer);
+            setNotice("Paiement confirmé : ton abonnement Viral AI est actif.");
+          } else if (attempts >= 20) {
+            window.clearInterval(timer);
+            setNotice("Le paiement est en cours de confirmation. Actualise cette page dans un instant.");
+          }
+        } else if (attempts >= 20) {
+          window.clearInterval(timer);
+          setNotice("La confirmation prend plus de temps que prévu. Actualise cette page dans un instant.");
+        }
+      } catch {
+        if (attempts >= 20) {
+          window.clearInterval(timer);
+          setNotice("La confirmation prend plus de temps que prévu. Actualise cette page dans un instant.");
+        }
+      } finally {
+        checking = false;
+      }
+    }, 3000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
   async function subscribe() {
     if (busy) return;
     setBusy(true);
