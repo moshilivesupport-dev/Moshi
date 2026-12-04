@@ -43,6 +43,7 @@ interface Product {
   category_id: string | null;
   category?: { name: string } | null;
   status: string;
+  store_id?: string | null;
   created_at: string;
 }
 
@@ -184,7 +185,7 @@ export default function SellerDashboardPage() {
       .from("products")
       .select(`
         id, title, description, price, currency, images, stock,
-        category_id, status, created_at, category:categories(name)
+        category_id, status, store_id, created_at, category:categories(name)
       `);
     if (!allStores) query = query.eq("seller_id", id);
     const { data, error } = await query.order("created_at", { ascending: false });
@@ -588,7 +589,10 @@ export default function SellerDashboardPage() {
       if (sessionError || !sessionData.session?.access_token) {
         throw new Error(t("Session expirée. Reconnecte-toi."));
       }
-      const response = await fetch(`/api/products/${product.id}`, {
+      const deleteUrl = isAdmin && product.store_id
+        ? `/api/products/${product.id}?shop_id=${encodeURIComponent(product.store_id)}`
+        : `/api/products/${product.id}`;
+      const response = await fetch(deleteUrl, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
       });
