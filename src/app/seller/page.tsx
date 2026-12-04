@@ -76,7 +76,7 @@ async function compressProductPhoto(source: File): Promise<File> {
   let bitmap: ImageBitmap | null = null;
   let width = 0;
   let height = 0;
-  let draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+  let draw: ((ctx: CanvasRenderingContext2D, w: number, h: number) => void) | undefined;
 
   if (typeof createImageBitmap === "function") {
     try {
