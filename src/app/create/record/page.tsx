@@ -318,7 +318,14 @@ export default function RecordVideoPage() {
     const ext = previewBlob.type.includes("mp4") ? "mp4" : "webm";
     const file = new File([previewBlob], `moshi-video-${Date.now()}.${ext}`, { type: previewBlob.type });
     try {
-      const createdVideoId = await uploadVideoToR2({ supabase, file, durationSeconds: previewDuration, caption: selectedMusic ? `Vidéo enregistrée avec la musique : ${selectedMusic.title}` : remixMode === "duo" ? "Duo Moshi" : remixMode === "collage" ? "Collage Moshi" : "Vidéo enregistrée sur Moshi", onProgress: setUploadProgress });
+      const createdVideoId = await uploadVideoToR2({
+        supabase,
+        file,
+        durationSeconds: previewDuration,
+        caption: selectedMusic ? `Vidéo enregistrée avec la musique : ${selectedMusic.title}` : remixMode === "duo" ? "Duo Moshi" : remixMode === "collage" ? "Collage Moshi" : "Vidéo enregistrée sur Moshi",
+        soundId: selectedMusic?.id || null,
+        onProgress: setUploadProgress,
+      });
       if (remixVideoId && remixMode) {
         const relation = remixMode === "duo" ? { duet_from_id: remixVideoId } : { stitch_from_id: remixVideoId, stitch_start_ms: 0 };
         const { error: relationError } = await supabase.from("videos").update(relation).eq("id", createdVideoId).eq("user_id", userId);
