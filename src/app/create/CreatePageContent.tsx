@@ -116,28 +116,92 @@ function getVideoDuration(file: File): Promise<number> {
   });
 }
 
+async function waitForVideoEvent(
+  video: HTMLVideoElement,
+  readyEvents: string[],
+  timeoutMs: number,
+  stage: string
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      readyEvents.forEach((eventName) => video.removeEventListener(eventName, onReady));
+      video.removeEventListener("error", onError);
+    };
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback();
+    };
+    const onReady = () => finish(resolve);
+    const onError = () => {
+      const mediaError = video.error;
+      finish(() => reject(new Error(
+        `Lecture vidéo impossible (étape ${stage}, code média ${mediaError?.code ?? "inconnu"}).`
+      )));
+    };
+    const timeout = window.setTimeout(() => {
+      const diagnostic = {
+        stage,
+        readyState: video.readyState,
+        networkState: video.networkState,
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        mediaErrorCode: video.error?.code ?? null,
+      };
+      console.warn("MOSHI_THUMBNAIL_TIMEOUT", diagnostic);
+      finish(() => reject(new Error(
+        `Délai de création de miniature dépassé (étape ${stage}, readyState ${video.readyState}).`
+      )));
+    }, timeoutMs);
+
+    readyEvents.forEach((eventName) => video.addEventListener(eventName, onReady));
+    video.addEventListener("error", onError);
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) onReady();
+  });
+}
+
 async function extractVideoFrame(file: File, second: number): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
+  video.setAttribute("playsinline", "");
   video.preload = "auto";
-  video.src = objectUrl;
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error("Miniature indisponible"));
-      window.setTimeout(() => reject(new Error("Délai de miniature dépassé")), 10000);
-    });
-    const target = Math.min(Math.max(second, 0), Math.max(0, video.duration - 0.1));
-    if (target > 0) {
-      await new Promise<void>((resolve, reject) => {
-        video.onseeked = () => resolve();
-        video.onerror = () => reject(new Error("Image vidéo indisponible"));
-        video.currentTime = target;
-      });
+    // Installer les écouteurs AVANT src/load évite de manquer un événement sur Safari iOS.
+    const frameReady = waitForVideoEvent(
+      video,
+      ["loadeddata", "canplay"],
+      30000,
+      "decode_frame"
+    );
+    video.src = objectUrl;
+    video.load();
+
+    // Sur iOS, une lecture muette inline aide parfois Safari à décoder la première image.
+    void video.play().catch(() => undefined);
+    await frameReady;
+
+    if (!video.videoWidth || !video.videoHeight) {
+      throw new Error("La vidéo ne fournit aucune image décodable.");
     }
+
+    const target = Math.min(Math.max(second, 0), Math.max(0, video.duration - 0.1));
+    if (target > 0 && Math.abs(video.currentTime - target) > 0.05) {
+      const seeked = waitForVideoEvent(video, ["seeked"], 15000, "seek_frame");
+      video.currentTime = target;
+      await seeked;
+    }
+
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      await waitForVideoEvent(video, ["loadeddata", "canplay"], 10000, "frame_ready_after_seek");
+    }
+
     const canvas = document.createElement("canvas");
     canvas.width = 360;
     canvas.height = Math.max(1, Math.round(360 * (video.videoHeight / video.videoWidth)));
@@ -145,6 +209,19 @@ async function extractVideoFrame(file: File, second: number): Promise<string> {
     if (!context) throw new Error("Canvas indisponible");
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.78);
+  } catch (error) {
+    console.error("MOSHI_THUMBNAIL_EXTRACTION_FAILED", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : String(error),
+      readyState: video.readyState,
+      networkState: video.networkState,
+      videoWidth: video.videoWidth,
+      videoHeight: video.videoHeight,
+      mediaErrorCode: video.error?.code ?? null,
+      fileType: file.type,
+      fileSize: file.size,
+    });
+    throw error;
   } finally {
     video.pause();
     video.removeAttribute("src");
