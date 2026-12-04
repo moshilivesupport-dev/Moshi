@@ -12,7 +12,7 @@ const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const DIRECT_UPLOAD_MAX_SIZE = 50 * 1024 * 1024;
 const PART_SIZE = 8 * 1024 * 1024;
 const MAX_PARTS = 100;
-const MAX_DURATION = 45;
+const MAX_DURATION = 180;
 const R2_ACCOUNT_ID = "fbf72e425130d0627348015cd944946d";
 const R2_BUCKET_NAME = "moshi";
 const R2_REGION = "auto";
@@ -522,7 +522,7 @@ export async function POST(request: NextRequest) {
         duration > MAX_DURATION
       ) {
         return jsonError(
-          "Durée vidéo invalide (maximum 45 secondes avant la migration 011)."
+          "Durée vidéo invalide (maximum 3 minutes / 180 secondes)."
         );
       }
 
@@ -641,9 +641,9 @@ export async function POST(request: NextRequest) {
           await abortMultipart(bucket, session);
           await markSession(session.id, user.id, "aborted");
         } catch (cleanupError) {
-          console.error("Nettoyage de la session vidéo dépassant 45 secondes impossible :", cleanupError);
+          console.error("Nettoyage de la session vidéo dépassant 3 minutes impossible :", cleanupError);
         }
-        return jsonError("Cette session dépasse la limite actuelle de 45 secondes. Relance un envoi plus court.", 400);
+        return jsonError("Cette session dépasse la limite actuelle de 3 minutes. Relance un envoi plus court.", 400);
       }
       if (
         metadata.file_name !== String(body.fileName || "") ||
@@ -807,7 +807,7 @@ export async function POST(request: NextRequest) {
         } catch (cleanupError) {
           console.error("Nettoyage session vidéo invalide impossible :", cleanupError);
         }
-        return jsonError("Durée vidéo invalide. Limite actuelle : 45 secondes avant la migration 011.", 400);
+        return jsonError("Durée vidéo invalide. Limite actuelle : 3 minutes (180 secondes).", 400);
       }
 
       stage = "r2_bucket_confirmation";
