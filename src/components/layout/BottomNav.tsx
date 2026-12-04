@@ -118,8 +118,8 @@ export default function BottomNav() {
         <nav
           aria-label={t("Navigation principale")}
           className={cn(
-            "mx-auto flex h-[72px] w-full items-center justify-around border-t border-white/20 px-2 backdrop-blur-xl",
-            "bg-[#e83e8c] shadow-[0_-8px_28px_rgba(31,41,55,0.16)]"
+            "mx-auto flex h-[76px] w-full items-center justify-around rounded-t-[24px] border border-white/70 px-2 backdrop-blur-2xl",
+            "bg-[rgba(237,230,247,0.84)] shadow-[0_-8px_30px_rgba(30,27,75,0.12)]"
           )}
         >
           {links.map((link) => {
@@ -147,11 +147,9 @@ export default function BottomNav() {
                 >
                   <motion.span
                     whileTap={{ scale: 0.92 }}
-                    className="relative flex h-[56px] w-[56px] items-center justify-center"
+                    className="relative flex h-[56px] w-[60px] items-center justify-center"
                   >
-                    <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 -translate-x-1 rounded-[12px] bg-[var(--moshi-accent-start)]" />
-                    <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 translate-x-1 rounded-[12px] bg-[var(--moshi-accent-end)]" />
-                    <span className="relative flex h-[42px] w-[52px] items-center justify-center rounded-[14px] bg-[#155eaa] text-white shadow-lg ring-2 ring-white/80">
+                    <span className="relative flex h-[38px] w-[56px] items-center justify-center rounded-[13px] bg-gradient-to-r from-[#6C63F0] to-[#4FA3F7] text-white shadow-[0_0_18px_rgba(108,99,240,0.32)]">
                       <Plus className="h-[23px] w-[23px]" strokeWidth={3.2} />
                     </span>
                   </motion.span>
@@ -169,24 +167,25 @@ export default function BottomNav() {
                 href={link.href}
                 className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-2"
               >
-                <div className={cn("relative flex h-9 w-10 items-center justify-center rounded-full transition-all", isActive && "bg-white shadow-md")}>
-                  <Icon
-                    className={cn(
-                      "h-[24px] w-[24px] transition-colors",
-                      isActive ? "text-[#155eaa]" : "text-white"
-                    )}
-                    strokeWidth={isActive ? 2.5 : 2}
-                  />
+                <div className="relative flex h-9 w-10 items-center justify-center">
+                  {isActive ? (
+                    <svg viewBox="0 0 24 24" className="h-[25px] w-[25px]" aria-hidden="true">
+                      <defs><linearGradient id="moshi-nav-active" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#F45AA5"/><stop offset="52%" stopColor="#8B5CF6"/><stop offset="100%" stopColor="#4FA3F7"/></linearGradient></defs>
+                      <Icon width={24} height={24} stroke="url(#moshi-nav-active)" fill={link.href === "/" ? "url(#moshi-nav-active)" : "none"} strokeWidth={2.5}/>
+                    </svg>
+                  ) : (
+                    <Icon className="h-[24px] w-[24px] text-[#1E1B4B]" strokeWidth={1.8}/>
+                  )}
                   {badgeCount !== null && badgeCount > 0 && (
-                    <span className="absolute -right-2 -top-2 flex min-h-4 min-w-4 items-center justify-center rounded-full moshi-gradient px-1 text-[9px] font-bold leading-none text-white">
+                    <span className="absolute -right-2 -top-2 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[#FF2D55] px-1 text-[9px] font-bold leading-none text-white shadow-sm">
                       {badgeLabel}
                     </span>
                   )}
                 </div>
                 <span
                   className={cn(
-                    "whitespace-nowrap text-[11px] font-semibold leading-none transition-colors",
-                    isActive ? "text-white" : "text-white/90"
+                    "whitespace-nowrap text-[11px] leading-none transition-colors text-[#1E1B4B]",
+                    isActive ? "font-extrabold" : "font-medium"
                   )}
                 >
                   {t(link.label)}
