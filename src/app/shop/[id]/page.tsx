@@ -1387,7 +1387,7 @@ export default function ProductDetailPage() {
 
             <button
               onClick={handleSave}
-              disabled={saving || uploading}
+              disabled={saving}
               className="flex-1 moshi-gradient text-white font-bold text-xs py-3 rounded-xl flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {saving ? (
