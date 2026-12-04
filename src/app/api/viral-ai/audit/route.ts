@@ -243,6 +243,7 @@ export async function POST(request: Request) {
       ],
       max_completion_tokens: 1100,
       temperature: 0.35,
+      chat_template_kwargs: { thinking: false },
       store: false,
       user: user.id,
     });
