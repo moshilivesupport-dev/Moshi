@@ -3,6 +3,17 @@ name: Moshi Cloudflare Preview Test
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "next.config.ts"
+      - "open-next.config.ts"
+      - "wrangler.toml"
+      - ".github/workflows/cloudflare-preview.yml"
 
 permissions:
   contents: read
@@ -100,3 +111,38 @@ jobs:
           fi
 
           echo "Toutes les pages testées répondent correctement."
+
+          check_api_status() {
+            METHOD="$1"
+            PATHNAME="$2"
+            EXPECTED="$3"
+            BODY="$4"
+            if [ "$METHOD" = "GET" ]; then
+              STATUS=$(curl -s -o /tmp/moshi-api-response.txt -w "%{http_code}" "http://127.0.0.1:8787${PATHNAME}" || true)
+            else
+              STATUS=$(curl -s -o /tmp/moshi-api-response.txt -w "%{http_code}" -X "$METHOD" -H "content-type: application/json" -d "$BODY" "http://127.0.0.1:8787${PATHNAME}" || true)
+            fi
+            if [ "$STATUS" = "$EXPECTED" ]; then
+              echo "OK API $METHOD $PATHNAME => $STATUS"
+            else
+              echo "ERREUR API $METHOD $PATHNAME => $STATUS (attendu $EXPECTED)"
+              cat /tmp/moshi-api-response.txt || true
+              FAILED=1
+            fi
+          }
+
+          TEST_PRODUCT_ID="00000000-0000-4000-8000-000000000001"
+          check_api_status GET "/api/products" 401 ""
+          check_api_status POST "/api/products" 401 "{}"
+          check_api_status PATCH "/api/products/${TEST_PRODUCT_ID}" 401 "{}"
+          check_api_status DELETE "/api/products/${TEST_PRODUCT_ID}" 401 ""
+          check_api_status GET "/api/profile" 401 ""
+          check_api_status POST "/api/media" 401 "{}"
+
+          if [ "$FAILED" -ne 0 ]; then
+            echo "Les tests API sans authentification ont échoué."
+            cat preview.log
+            exit 1
+          fi
+
+          echo "Tous les tests API 401 sans authentification passent."
