@@ -64,6 +64,36 @@ export async function POST(request: Request) {
 
   if (auth.role === "admin" && !shopId) return fail("La boutique cible est obligatoire pour une action administrateur.", 400);
 
+  if (auth.role !== "admin") {
+    const address = typeof body.shop_address === "string" ? body.shop_address.trim() : "";
+    const country = typeof body.shop_country === "string" ? body.shop_country.trim() : "";
+    if (address.length < 3 || address.length > 500) return fail("Adresse de boutique invalide.", 400);
+    if (country.length < 2 || country.length > 100) return fail("Pays de boutique invalide.", 400);
+
+    const { data: ownedShop, error: shopLookupError } = await auth.adminClient
+      .from("stores")
+      .select("id")
+      .eq("owner_id", auth.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (shopLookupError) {
+      console.error("Moshi seller shop lookup:", shopLookupError);
+      return fail("Impossible de vérifier la boutique.", 500);
+    }
+    if (!ownedShop) return fail("Boutique introuvable. Termine d'abord la création de ta boutique.", 404);
+
+    const { error: shopUpdateError } = await auth.adminClient
+      .from("stores")
+      .update({ address, country, status: "active", updated_at: new Date().toISOString() })
+      .eq("id", ownedShop.id)
+      .eq("owner_id", auth.user.id);
+    if (shopUpdateError) {
+      console.error("Moshi seller shop update:", shopUpdateError);
+      return fail("Impossible d'enregistrer l'adresse de la boutique.", 500);
+    }
+  }
+
   const promoStart = typeof body.promo_start === "string" && body.promo_start ? body.promo_start : null;
   const promoEnd = typeof body.promo_end === "string" && body.promo_end ? body.promo_end : null;
   if (promoStart && promoEnd && new Date(promoEnd).getTime() <= new Date(promoStart).getTime()) {
