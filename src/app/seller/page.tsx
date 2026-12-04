@@ -14,6 +14,8 @@ import {
   ImagePlus,
   MapPin,
   Store,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -340,6 +342,17 @@ export default function SellerDashboardPage() {
     setPhotos((current) => [...current, ...accepted]);
   };
 
+  const movePhoto = (photoId: string, direction: -1 | 1) => {
+    setPhotos((current) => {
+      const index = current.findIndex((photo) => photo.id === photoId);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= current.length) return current;
+      const next = [...current];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
   const removePhoto = (photoId: string) => {
     setPhotos((current) => {
       const photo = current.find(
@@ -380,7 +393,9 @@ export default function SellerDashboardPage() {
       const batch = photos.slice(offset, offset + 3);
       const results = await Promise.allSettled(
         batch.map(async (photo) => {
-          const result = await uploadMoshiMedia(photo.file, "products");
+          const result = await uploadMoshiMedia(photo.file, "products", (progress) => {
+            setPhotos((current) => current.map((item) => item.id === photo.id ? { ...item, progress } : item));
+          });
           return result;
         })
       );
@@ -818,6 +833,21 @@ export default function SellerDashboardPage() {
                         <span className="absolute bottom-1 left-1 rounded-full bg-black/60 px-2 py-1 text-[9px] text-white">
                           {t("Principale")}
                         </span>
+                      )}
+
+                      <div className="absolute bottom-1 right-1 flex gap-1">
+                        <button type="button" onClick={() => movePhoto(photo.id, -1)} disabled={index === 0 || saving || uploading} aria-label={t("Déplacer vers la gauche")} className="flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white disabled:opacity-30">
+                          <ChevronLeft size={14} />
+                        </button>
+                        <button type="button" onClick={() => movePhoto(photo.id, 1)} disabled={index === photos.length - 1 || saving || uploading} aria-label={t("Déplacer vers la droite")} className="flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white disabled:opacity-30">
+                          <ChevronRight size={14} />
+                        </button>
+                      </div>
+
+                      {uploading && (
+                        <div className="absolute inset-x-0 bottom-0 h-1 bg-white/50">
+                          <div className="h-full bg-purple-600" style={{ width: `${photo.progress || 0}%` }} />
+                        </div>
                       )}
 
                       <button
