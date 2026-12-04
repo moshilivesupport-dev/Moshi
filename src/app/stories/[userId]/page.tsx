@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowLeft,
   Eye,
@@ -11,6 +12,7 @@ import {
   X,
   Users,
   Clock3,
+  Heart,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -24,6 +26,7 @@ interface Story {
   duration: number | null;
   caption: string | null;
   views_count: number | null;
+  source_video_id?: string | null;
 }
 
 interface Profile {
@@ -54,6 +57,10 @@ export default function StoryViewerPage() {
   const [deleting, setDeleting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [viewsCount, setViewsCount] = useState(0);
+  const [likesCount, setLikesCount] = useState(0);
+  const [storyLiked, setStoryLiked] = useState(false);
+  const [likingStory, setLikingStory] = useState(false);
+  const [sourceAuthor, setSourceAuthor] = useState<Profile | null>(null);
 
   const [viewers, setViewers] = useState<StoryViewer[]>([]);
   const [viewersOpen, setViewersOpen] = useState(false);
@@ -138,7 +145,7 @@ export default function StoryViewerPage() {
       const { data, error } = await supabase
         .from("stories")
         .select(
-          "id, user_id, media_url, media_type, expires_at, created_at, duration, caption, views_count"
+          "id, user_id, media_url, media_type, expires_at, created_at, duration, caption, views_count, source_video_id"
         )
         .eq("user_id", userId)
         .gt("expires_at", new Date().toISOString())
@@ -191,6 +198,73 @@ export default function StoryViewerPage() {
 
     void registerView();
   }, [currentStory?.id, currentUserId, isOwner, supabase]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadStoryLikes() {
+      if (!currentStory) {
+        setLikesCount(0);
+        setStoryLiked(false);
+        return;
+      }
+      const [{ count, error: countError }, { data: ownLike, error: likeError }] = await Promise.all([
+        supabase.from("story_likes").select("*", { count: "exact", head: true }).eq("story_id", currentStory.id),
+        currentUserId
+          ? supabase.from("story_likes").select("story_id").eq("story_id", currentStory.id).eq("user_id", currentUserId).maybeSingle()
+          : Promise.resolve({ data: null, error: null }),
+      ]);
+      if (!active) return;
+      if (countError) console.error("Compteur de J’aime story :", countError);
+      if (likeError) console.error("État du J’aime story :", likeError);
+      setLikesCount(count || 0);
+      setStoryLiked(!!ownLike);
+    }
+    void loadStoryLikes();
+    return () => { active = false; };
+  }, [currentStory?.id, currentUserId, supabase]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSourceAuthor() {
+      setSourceAuthor(null);
+      if (!currentStory?.source_video_id) return;
+      const { data: source } = await supabase
+        .from("videos")
+        .select("id,user_id,status,is_public")
+        .eq("id", currentStory.source_video_id)
+        .maybeSingle();
+      if (!active || !source || source.status !== "published" || source.is_public !== true) return;
+      const { data: author } = await supabase
+        .from("profiles")
+        .select("id,username,avatar_url")
+        .eq("id", source.user_id)
+        .maybeSingle();
+      if (active) setSourceAuthor(author);
+    }
+    void loadSourceAuthor();
+    return () => { active = false; };
+  }, [currentStory?.id, currentStory?.source_video_id, supabase]);
+
+  const toggleStoryLike = async () => {
+    if (!currentStory || !currentUserId || isOwner || likingStory) return;
+    const wasLiked = storyLiked;
+    setLikingStory(true);
+    setStoryLiked(!wasLiked);
+    setLikesCount(value => Math.max(0, value + (wasLiked ? -1 : 1)));
+    try {
+      const result = wasLiked
+        ? await supabase.from("story_likes").delete().eq("story_id", currentStory.id).eq("user_id", currentUserId)
+        : await supabase.from("story_likes").insert({ story_id: currentStory.id, user_id: currentUserId });
+      if (result.error) throw result.error;
+    } catch (error) {
+      console.error("Impossible de modifier le J’aime de la story :", error);
+      setStoryLiked(wasLiked);
+      setLikesCount(value => Math.max(0, value + (wasLiked ? 1 : -1)));
+      alert("Impossible d’aimer cette story pour le moment.");
+    } finally {
+      setLikingStory(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -573,8 +647,16 @@ export default function StoryViewerPage() {
       </div>
 
       {!isOwner && currentUserId && <div className="absolute bottom-[calc(74px+env(safe-area-inset-bottom))] left-4 right-4 z-40 flex items-center gap-2">
+        <button type="button" onClick={() => void toggleStoryLike()} disabled={likingStory} aria-pressed={storyLiked} aria-label={storyLiked ? "Retirer le J’aime" : "Aimer cette story"} className="flex h-11 min-w-[58px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-3 text-white disabled:opacity-50">
+          <Heart size={21} className={storyLiked ? "fill-pink-500 text-pink-500" : "text-white"}/>
+          <span className="text-xs font-bold">{likesCount}</span>
+        </button>
         {replySent ? <p className="flex-1 rounded-full bg-black/55 px-4 py-3 text-center text-xs font-semibold text-emerald-200">Réponse envoyée ✓</p> : <><input value={replyText} onChange={event=>setReplyText(event.target.value)} maxLength={500} placeholder="Répondre à la story…" className="h-11 min-w-0 flex-1 rounded-full border border-white/20 bg-black/55 px-4 text-sm text-white outline-none placeholder:text-white/60"/><button type="button" onClick={()=>void sendStoryReply()} disabled={sendingReply||!replyText.trim()} className="h-11 rounded-full bg-gradient-to-r from-violet-500 via-pink-500 to-sky-400 px-4 text-xs font-bold text-white disabled:opacity-50">{sendingReply?"…":"Envoyer"}</button></>}
       </div>}
+      {currentStory.source_video_id && sourceAuthor && <Link href={"/video/" + currentStory.source_video_id} onClick={event=>event.stopPropagation()} className="absolute bottom-[calc(132px+env(safe-area-inset-bottom))] left-4 right-4 z-40 flex items-center gap-2 rounded-full border border-white/15 bg-black/60 px-3 py-2 text-xs font-semibold text-white backdrop-blur">
+        <span className="min-w-0 flex-1 truncate">Vidéo originale de @{sourceAuthor.username || "créateur"}</span>
+        <span className="shrink-0 text-pink-300">Voir la vidéo ↗</span>
+      </Link>}
 
       {/* BOUTON RETOUR (en bas) */}
       <div className="absolute bottom-5 left-0 right-0 z-30 flex justify-center px-4 pb-safe">
