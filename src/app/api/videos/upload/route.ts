@@ -634,6 +634,17 @@ export async function POST(request: NextRequest) {
       if (!isValidSession(session)) return jsonError("Session expirée ou introuvable.", 404);
 
       const metadata = session.metadata || {};
+      const savedDuration = Number(metadata.duration_seconds);
+      if (!Number.isFinite(savedDuration) || savedDuration <= 0 || savedDuration > MAX_DURATION) {
+        const bucket = await getBucket();
+        try {
+          await abortMultipart(bucket, session);
+          await markSession(session.id, user.id, "aborted");
+        } catch (cleanupError) {
+          console.error("Nettoyage de la session vidéo dépassant 45 secondes impossible :", cleanupError);
+        }
+        return jsonError("Cette session dépasse la limite actuelle de 45 secondes. Relance un envoi plus court.", 400);
+      }
       if (
         metadata.file_name !== String(body.fileName || "") ||
         Number(metadata.file_size) !== Number(body.fileSize) ||
