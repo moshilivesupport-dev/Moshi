@@ -67,17 +67,24 @@ export async function POST(request: Request) {
 
   let isTestStore = false;
   if (auth.role === "admin" && shopId) {
-    const { data: targetShop, error: targetShopError } = await auth.adminClient
+    const targetShopLookup = await auth.adminClient
       .from("stores")
       .select("id,is_test_store")
       .eq("id", shopId)
       .maybeSingle();
-    if (targetShopError) {
-      console.error("Moshi admin target shop lookup:", targetShopError);
-      return fail("Impossible de vérifier la boutique cible.", 500);
+    let targetShopId: string | null = targetShopLookup.data?.id ?? null;
+    if (targetShopLookup.error) {
+      if (/is_test_store/i.test(targetShopLookup.error.message)) {
+        const fallback = await auth.adminClient.from("stores").select("id").eq("id", shopId).maybeSingle();
+        if (fallback.error) return fail("Impossible de vérifier la boutique cible.", 500);
+        targetShopId = fallback.data?.id ?? null;
+      } else {
+        console.error("Moshi admin target shop lookup:", targetShopLookup.error);
+        return fail("Impossible de vérifier la boutique cible.", 500);
+      }
     }
-    if (!targetShop) return fail("Boutique introuvable.", 404);
-    isTestStore = targetShop.is_test_store === true;
+    if (!targetShopId) return fail("Boutique introuvable.", 404);
+    isTestStore = targetShopLookup.data?.is_test_store === true;
   }
 
   if (auth.role !== "admin") {
@@ -86,19 +93,26 @@ export async function POST(request: Request) {
     if (address.length < 3 || address.length > 500) return fail("Adresse de boutique invalide.", 400);
     if (country.length < 2 || country.length > 100) return fail("Pays de boutique invalide.", 400);
 
-    const { data: ownedShop, error: shopLookupError } = await auth.adminClient
+    const ownedShopLookup = await auth.adminClient
       .from("stores")
       .select("id,is_test_store")
       .eq("owner_id", auth.user.id)
       .order("created_at", { ascending: true })
       .limit(1)
       .maybeSingle();
-    if (shopLookupError) {
-      console.error("Moshi seller shop lookup:", shopLookupError);
-      return fail("Impossible de vérifier la boutique.", 500);
+    let ownedShopId: string | null = ownedShopLookup.data?.id ?? null;
+    if (ownedShopLookup.error) {
+      if (/is_test_store/i.test(ownedShopLookup.error.message)) {
+        const fallback = await auth.adminClient.from("stores").select("id").eq("owner_id", auth.user.id).order("created_at", { ascending: true }).limit(1).maybeSingle();
+        if (fallback.error) return fail("Impossible de vérifier la boutique.", 500);
+        ownedShopId = fallback.data?.id ?? null;
+      } else {
+        console.error("Moshi seller shop lookup:", ownedShopLookup.error);
+        return fail("Impossible de vérifier la boutique.", 500);
+      }
     }
-    if (!ownedShop) return fail("Boutique introuvable. Termine d'abord la création de ta boutique.", 404);
-    isTestStore = ownedShop.is_test_store === true;
+    if (!ownedShopId) return fail("Boutique introuvable. Termine d'abord la création de ta boutique.", 404);
+    isTestStore = ownedShopLookup.data?.is_test_store === true;
 
     // A TEST shop remains pending and cannot be made public by product creation.
     const shopPatch: Record<string, unknown> = {
@@ -111,7 +125,7 @@ export async function POST(request: Request) {
     const { error: shopUpdateError } = await auth.adminClient
       .from("stores")
       .update(shopPatch)
-      .eq("id", ownedShop.id)
+      .eq("id", ownedShopId)
       .eq("owner_id", auth.user.id);
     if (shopUpdateError) {
       console.error("Moshi seller shop update:", shopUpdateError);
