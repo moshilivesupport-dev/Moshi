@@ -1,0 +1,1 @@
+Temporary internal test route. Requires a logged-in Moshi session. Remove this file and page after the TEST seller/product security campaign is complete. All products created through this page target stores marked is_test_store and must remain drafts.
