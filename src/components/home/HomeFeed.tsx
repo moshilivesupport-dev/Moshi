@@ -622,7 +622,10 @@ export default function HomeFeed({
         if (hiddenResult.error) throw hiddenResult.error;
         if (historyResult.error) throw historyResult.error;
         (hiddenResult.data || []).forEach(row => excludedIds.add(row.video_id));
-        (historyResult.data || []).forEach(row => excludedIds.add(row.video_id));
+        (historyResult.data || []).forEach(row => {
+          const viewedVideo = feedVideoRows.find(video => video.id === row.video_id);
+          if (viewedVideo?.user_id !== currentUser.id) excludedIds.add(row.video_id);
+        });
       }
       let promotedIds = new Set<string>();
       let promotionMap = new Map<string,string>();
