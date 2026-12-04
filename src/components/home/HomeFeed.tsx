@@ -117,6 +117,7 @@ function FeedVideo({
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [playbackError, setPlaybackError] = useState(false);
   const [activeSubtitle, setActiveSubtitle] = useState("");
   const [progress, setProgress] = useState(0);
@@ -215,6 +216,7 @@ function FeedVideo({
           error instanceof Error &&
           error.name !== "AbortError"
         ) {
+          if (error.name === "NotAllowedError") setAudioBlocked(true);
           console.info(
             "Le navigateur attend une interaction pour autoriser le son."
           );
@@ -258,6 +260,7 @@ function FeedVideo({
     // Le premier toucher de chaque vidéo sert de geste de déverrouillage audio sur Safari.
     if (!audioGestureUnlockedRef.current) {
       audioGestureUnlockedRef.current = true;
+      setAudioBlocked(false);
       firstGestureRef.current = true;
       if (isMuted && !userMutedPreferenceRef.current) {
         video.muted = false;
@@ -271,19 +274,6 @@ function FeedVideo({
           console.info("Lecture vidéo après interaction :", error);
         });
       }
-    }
-  };
-
-  const toggleSound = () => {
-    audioGestureUnlockedRef.current = true;
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    userMutedPreferenceRef.current = true;
-    try { localStorage.setItem("moshi:feed:muted", String(nextMuted)); } catch { /* stockage privé */ }
-    const video = videoRef.current;
-    if (video) {
-      video.muted = nextMuted;
-      if (!nextMuted) void video.play().catch(error => console.info("Activation audio impossible :", error));
     }
   };
 
@@ -358,6 +348,7 @@ function FeedVideo({
 
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/25 via-black/10 to-transparent" />
+      {audioBlocked && !audioGestureUnlockedRef.current && isVisible && <div className="pointer-events-none absolute right-3 top-[calc(env(safe-area-inset-top)+68px)] z-30 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-semibold text-white shadow-md">Touche pour activer le son</div>}
 
 
       {quickMenuOpen && <div className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border border-[var(--moshi-border)] bg-white p-5 pb-[calc(24px+env(safe-area-inset-bottom))] text-[var(--moshi-text)] shadow-2xl" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
@@ -898,6 +889,12 @@ export default function HomeFeed({
       loadRequestRef.current += 1;
     };
   }, [loadFeed]);
+
+  useEffect(() => {
+    if (mode === "community" && !communitySelectedVideoId && communityGridRef.current) {
+      communityGridRef.current.scrollTop = communityGridPositionRef.current;
+    }
+  }, [mode, communitySelectedVideoId, items.length]);
 
   useEffect(() => {
     const element = feedScrollRef.current;
@@ -1457,7 +1454,7 @@ export default function HomeFeed({
             onReport={() => setActiveShareVideoId(item.id)}
             onSwipeProfile={() => router.push("/profile/" + item.user_id)}
           >
-            {mode === "community" && communitySelectedVideoId && <button type="button" onClick={event=>{event.stopPropagation();setCommunitySelectedVideoId(null);requestAnimationFrame(()=>{if(communityGridRef.current)communityGridRef.current.scrollTop=communityGridPositionRef.current;});}} className="absolute left-3 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white shadow-lg backdrop-blur-sm" aria-label="Retour à la communauté"><ArrowLeft size={22}/></button>}
+            {mode === "community" && communitySelectedVideoId && <button type="button" onClick={event=>{event.stopPropagation();setCommunitySelectedVideoId(null);}} className="absolute left-3 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white shadow-lg backdrop-blur-sm" aria-label="Retour à la communauté"><ArrowLeft size={22}/></button>}
             <div
               className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-[18px] z-20 flex flex-col items-center gap-[10px]"
               onPointerDown={event => event.stopPropagation()}
@@ -1489,7 +1486,7 @@ export default function HomeFeed({
                 <svg viewBox="0 0 32 32" className="h-8 w-8 fill-white" aria-hidden="true"><path d="M18.2 3.2a1.7 1.7 0 0 0-2.4 2.4l4.1 4.1h-7.1C7 9.7 2.4 14.3 2.4 20.1c0 4.1 2.3 7.6 5.7 9.4-1.5-2.2-2.2-4.6-2.2-7 0-4.8 3.9-8.7 8.7-8.7h5.3l-4.1 4.1a1.7 1.7 0 1 0 2.4 2.4l7.1-7.1a1.7 1.7 0 0 0 0-2.4z"/></svg>
                 <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.share_count || 0)}</span>
               </button>
-              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil du créateur"} className="mt-0.5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
+              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil du créateur"} className="mt-0.5 flex h-12 w-12 animate-[spin_8s_linear_infinite] items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
                 {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover"/> : <span className="text-lg font-bold">M</span>}
               </Link>
             </div>
