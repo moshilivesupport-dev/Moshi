@@ -373,10 +373,12 @@ export default function HomeFeed({
 
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [pendingLikes, setPendingLikes] = useState<Record<string, boolean>>({});
+  const pendingLikeIdsRef = useRef<Set<string>>(new Set());
 
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [followingCreators, setFollowingCreators] = useState<Record<string, boolean>>({});
   const [pendingSaves, setPendingSaves] = useState<Record<string, boolean>>({});
+  const pendingSaveIdsRef = useRef<Set<string>>(new Set());
 
   const [currentUser, setCurrentUser] = useState<{ id: string } | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
@@ -1101,7 +1103,8 @@ export default function HomeFeed({
   }, [supabase, currentUser]);
 
   const toggleLike = async (videoId: string) => {
-    if (!currentUser || pendingLikes[videoId]) return;
+    if (!currentUser || pendingLikeIdsRef.current.has(videoId)) return;
+    pendingLikeIdsRef.current.add(videoId);
 
     const wasLiked = !!liked[videoId];
 
@@ -1141,10 +1144,10 @@ export default function HomeFeed({
       } else {
         const { error } = await supabase
           .from("video_likes")
-          .insert({
-            video_id: videoId,
-            user_id: currentUser.id,
-          });
+          .upsert(
+            { video_id: videoId, user_id: currentUser.id },
+            { onConflict: "video_id,user_id", ignoreDuplicates: true }
+          );
 
         if (error) throw error;
       }
@@ -1177,6 +1180,7 @@ export default function HomeFeed({
         )
       );
     } finally {
+      pendingLikeIdsRef.current.delete(videoId);
       setPendingLikes((previous) => ({
         ...previous,
         [videoId]: false,
@@ -1185,7 +1189,8 @@ export default function HomeFeed({
   };
 
   const toggleSave = async (videoId: string) => {
-    if (!currentUser || pendingSaves[videoId]) return;
+    if (!currentUser || pendingSaveIdsRef.current.has(videoId)) return;
+    pendingSaveIdsRef.current.add(videoId);
 
     const wasSaved = !!saved[videoId];
 
@@ -1212,10 +1217,10 @@ export default function HomeFeed({
       } else {
         const { error } = await supabase
           .from("video_saves")
-          .insert({
-            video_id: videoId,
-            user_id: currentUser.id,
-          });
+          .upsert(
+            { video_id: videoId, user_id: currentUser.id },
+            { onConflict: "video_id,user_id", ignoreDuplicates: true }
+          );
 
         if (error) throw error;
       }
@@ -1228,6 +1233,7 @@ export default function HomeFeed({
       }));
       setItems(previous => previous.map(item => item.id === videoId && item.type === "video" ? { ...item, save_count: Math.max(0, (item.save_count || 0) + (wasSaved ? 1 : -1)) } : item));
     } finally {
+      pendingSaveIdsRef.current.delete(videoId);
       setPendingSaves((previous) => ({
         ...previous,
         [videoId]: false,
@@ -1399,7 +1405,7 @@ export default function HomeFeed({
               onPointerDown={event => event.stopPropagation()}
             >
               <div
-                className="flex w-full items-center gap-2 overflow-x-auto rounded-2xl border border-white/20 bg-black/35 px-3 py-2 shadow-lg backdrop-blur-xl"
+                className="flex h-[48px] w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/25 bg-black/45 px-2 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
                 style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
                 aria-label="Actions de la vidéo"
               >
@@ -1413,20 +1419,20 @@ export default function HomeFeed({
                     {followingCreators[item.user_id] ? "Suivi" : "Suivre"}
                   </button>
                 )}
-                <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-white disabled:opacity-60" aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
+                <button type="button" onClick={() => void toggleLike(item.id)} disabled={!currentUser || !!pendingLikes[item.id]} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white transition-colors disabled:opacity-60" aria-pressed={isLiked} aria-label={isLiked ? "Retirer le J'aime" : "Aimer cette vidéo"}>
                   <Heart size={21} className={isLiked ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/>
                   <span className="text-[11px] font-semibold">{formatNumber(item.like_count)}</span>
                 </button>
-                <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-white" aria-label="Voir les commentaires">
+                <button type="button" onClick={() => setActiveCommentsVideoId(item.id)} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white" aria-label="Voir les commentaires">
                   <MessageCircle size={21}/>
                   <span className="text-[11px] font-semibold">{formatNumber(item.comment_count)}</span>
                 </button>
-                <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-white" aria-label="Partager cette vidéo">
+                <button type="button" onClick={() => { if (item.promotion_id) void fetch("/api/promotions/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ promotionId: item.promotion_id, eventType: "click" }) }); setActiveShareVideoId(item.id); }} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 text-white" aria-label="Partager cette vidéo">
                   <Share2 size={20}/>
                   <span className="text-[11px] font-semibold">{formatNumber(item.share_count || 0)}</span>
                 </button>
-                <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex shrink-0 items-center gap-1.5 rounded-xl px-2 py-2 text-white disabled:opacity-60" aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
-                  <Bookmark size={20} className={saved[item.id] ? "fill-white text-white" : "text-white"}/>
+                <button type="button" onClick={() => void toggleSave(item.id)} disabled={!currentUser || !!pendingSaves[item.id]} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-white disabled:opacity-60" aria-pressed={!!saved[item.id]} aria-label={saved[item.id] ? "Retirer des favoris" : "Ajouter aux favoris"}>
+                  <Bookmark size={20} className={saved[item.id] ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/>
                   <span className="text-[11px] font-semibold">{formatNumber(item.save_count || 0)}</span>
                 </button>
                 <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} aria-label="Ouvrir le son" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow">
