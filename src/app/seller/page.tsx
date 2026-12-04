@@ -503,8 +503,8 @@ export default function SellerDashboardPage() {
   };
 
   const validateForm = () => {
-    if (!title.trim()) {
-      window.alert(t("Saisis le nom du produit."));
+    if (title.trim().length < 3 || title.trim().length > 120) {
+      window.alert(t("Le nom doit contenir entre 3 et 120 caractères."));
       return false;
     }
 
@@ -1170,7 +1170,7 @@ export default function SellerDashboardPage() {
                   saving ||
                   uploading ||
                   (isAdmin && !selectedShopId) ||
-                  !title.trim() ||
+                  title.trim().length < 3 ||
                   description.trim().length < 10 ||
                   !price ||
                   photos.length < 1 ||
