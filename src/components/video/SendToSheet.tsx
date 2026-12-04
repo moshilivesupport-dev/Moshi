@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2 } from "lucide-react";
+import { X, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
@@ -22,33 +22,74 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [query, setQuery] = useState("");
-  const [note, setNote] = useState("");
+  const [contactsLoading, setContactsLoading] = useState(true);
   const [sent, setSent] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const dragStartY = useMemo(() => ({ current: 0 }), []);
+  const headerTouchStartY = useRef<number | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/video/${videoId}` : `/videos/${videoId}`;
 
   useEffect(() => {
     let active = true;
     const load = async () => {
+      setContactsLoading(true);
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { if (active) setContactsLoading(false); return; }
       if (active) setUserId(user.id);
-      const { data: follows, error: followError } = await supabase.from("follows").select("following_id").eq("follower_id", user.id).limit(80);
-      if (followError) { console.error("Chargement des contacts :", followError); if (active) setError("Impossible de charger les contacts."); return; }
-      const ids = (follows || []).map(x => x.following_id).filter((id: string) => id !== user.id);
-      if (!ids.length) return;
-      const { data, error: profileError } = await supabase.from("profiles").select("id,username,full_name,avatar_url").in("id", ids);
-      if (profileError) { console.error("Chargement des profils :", profileError); return; }
-      if (active) setContacts((data || []) as Contact[]);
+
+      // Priorité aux interlocuteurs des conversations récentes.
+      const { data: recentMessages } = await supabase.from("messages")
+        .select("sender_id,receiver_id,created_at")
+        .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
+        .order("created_at", { ascending: false }).limit(100);
+      const recentIds: string[] = [];
+      for (const message of recentMessages || []) {
+        const peer = message.sender_id === user.id ? message.receiver_id : message.sender_id;
+        if (peer && peer !== user.id && !recentIds.includes(peer)) recentIds.push(peer);
+      }
+
+      // Complète avec les abonnements et les abonnés les plus récents.
+      const [followingResult, followersResult] = await Promise.all([
+        supabase.from("follows").select("following_id,created_at").eq("follower_id", user.id).order("created_at", {ascending:false}).limit(100),
+        supabase.from("follows").select("follower_id,created_at").eq("following_id", user.id).order("created_at", {ascending:false}).limit(100),
+      ]);
+      const networkIds = [
+        ...(followingResult.data || []).map(row => row.following_id),
+        ...(followersResult.data || []).map(row => row.follower_id),
+      ].filter((id): id is string => !!id && id !== user.id);
+      const ids = [...recentIds, ...networkIds.filter(id => !recentIds.includes(id))];
+      if (!ids.length) { if (active) { setContacts([]); setContactsLoading(false); } return; }
+      const { data: profiles, error: profileError } = await supabase.from("profiles")
+        .select("id,username,full_name,avatar_url").in("id", ids);
+      if (profileError) console.error("Chargement des profils :", profileError);
+      const byId = new Map(((profiles || []) as Contact[]).map(profile => [profile.id, profile]));
+      const ordered = ids.map(id => byId.get(id)).filter((item): item is Contact => !!item);
+      if (active) { setContacts(ordered); setContactsLoading(false); }
     };
     void load();
     return () => { active = false; };
   }, [supabase]);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+    const preventBackgroundTouch = (event: TouchEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-send-sheet-scroll="true"]')) return;
+      if (target?.closest?.('[data-send-sheet-header="true"]')) return;
+      event.preventDefault();
+    };
+    document.addEventListener("touchmove", preventBackgroundTouch, { passive: false });
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.body.style.overscrollBehavior = previousOverscroll;
+      document.removeEventListener("touchmove", preventBackgroundTouch);
+    };
+  }, []);
 
   const recordShare = async (_channel: string) => {
     const { error: countError } = await supabase.rpc("increment_video_share", { p_video_id: videoId });
@@ -57,18 +98,15 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   };
 
   const sendTo = async (contact: Contact) => {
-    const followUpNote = sent.includes(contact.id) ? window.prompt("Ajouter un message à cette vidéo ?", "") : null;
-    if (sent.includes(contact.id) && followUpNote === null) return;
-    if (!userId) { setError("Connecte-toi pour envoyer cette vidéo."); return; }
+    if (sent.includes(contact.id) || !userId) return;
     setBusy(contact.id); setError("");
     try {
       const { data: conversationId, error: conversationError } = await supabase.rpc("create_conversation", { participant_ids: [userId, contact.id] });
       if (conversationError) throw conversationError;
       if (!conversationId) throw new Error("La conversation n’a pas pu être créée.");
-
       const { error: messageError } = await supabase.from("messages").insert({
         conversation_id: conversationId, sender_id: userId, receiver_id: contact.id,
-        content: (followUpNote ?? note).trim() || "Je te partage cette vidéo Moshi",
+        content: "Je te partage cette vidéo Moshi",
         attachment_url: shareUrl, message_type: "video", read: false
       });
       if (messageError) throw messageError;
@@ -86,41 +124,39 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
     finally { setBusy(""); }
   };
 
-  const filtered = contacts.filter(c => (c.username || c.full_name || "").toLowerCase().includes(query.toLowerCase()));
   const copyLink = () => act("copy", async () => { await navigator.clipboard.writeText(shareUrl); await recordShare("copy_link"); setCopied(true); window.setTimeout(()=>setCopied(false),2200); });
   const external = (channel: string, url: string) => act(channel, async () => { const opened = window.open(url, "_blank", "noopener,noreferrer"); if (!opened && !url.startsWith("sms:")) throw new Error("Partage externe bloqué par le navigateur."); await recordShare(channel); });
 
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[47dvh] overflow-y-auto overscroll-y-contain rounded-t-[24px] border border-[#E9E4F2] bg-white px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]" onTouchStart={e=>{dragStartY.current=e.touches[0]?.clientY||0;}} onTouchEnd={e=>{const end=e.changedTouches[0]?.clientY||0;if(end-dragStartY.current>90)onClose();}}>
-        <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[#D8D2E4]" />
-        <header className="flex items-center justify-between">
-          <Search size={25} className="text-[#1E1B4B]" />
-          <h2 className="text-lg font-extrabold">Envoyer à</h2>
-          <button onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full text-[#1E1B4B]"><X size={20}/></button>
+      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[299] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[300] flex max-h-[calc(100dvh-env(safe-area-inset-bottom))] flex-col rounded-t-[24px] border border-[#E9E4F2] bg-white pt-2 pb-[calc(env(safe-area-inset-bottom)+16px)] text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]">
+        <header data-send-sheet-header="true" className="shrink-0 px-4" onTouchStart={e=>{headerTouchStartY.current=e.touches[0]?.clientY??null;}} onTouchEnd={e=>{const start=headerTouchStartY.current;const end=e.changedTouches[0]?.clientY;headerTouchStartY.current=null;if(start!==null&&end!==undefined&&end-start>65)onClose();}}>
+          <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D8D2E4]" />
+          <div className="relative flex h-9 items-center justify-center">
+            <h2 className="text-lg font-extrabold">Envoyer à</h2>
+            <button onClick={onClose} aria-label="Fermer" className="absolute right-0 flex h-9 w-9 items-center justify-center rounded-full text-[#1E1B4B]"><X size={20}/></button>
+          </div>
         </header>
-        <div className="mt-2 flex items-center gap-2 rounded-full border border-[#E9E4F2] bg-[#F7F5FB] px-3">
-          <Search size={16} className="text-[#514B78]"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-9 min-w-0 flex-1 bg-transparent text-sm text-[#1E1B4B] outline-none placeholder:text-[#8A83A6]"/>
+        <div className="mt-2 shrink-0 border-b border-[#E9E4F2] py-1.5">
+          {contactsLoading ? <p className="px-4 py-4 text-xs text-[#7657D6]">Chargement des contacts…</p> : contacts.length === 0 ? <p className="px-4 py-4 text-xs text-[#514B78]">Aucun contact pour le moment</p> : (
+            <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+              {contacts.map(contact => <button key={contact.id} type="button" disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-70">
+                <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] p-[1.5px]">
+                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
+                  {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-[#1E1B4B]"><Check size={23}/></span>}
+                </span>
+                <span className="line-clamp-2 w-full whitespace-normal text-[11px] leading-tight text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
+                <span className="text-[10px] font-semibold text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
+              </button>)}
+            </div>
+          )}
         </div>
-        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-1.5 h-8 w-full rounded-xl border border-[#E9E4F2] bg-[#F7F5FB] px-3 text-xs text-[#1E1B4B] outline-none placeholder:text-[#8A83A6]"/>
-        <div className="mt-2 flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
-          {filtered.map(contact => <button key={contact.id} disabled={!!busy} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
-            <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] p-[1.5px]">
-              <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
-              {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-[#1E1B4B]"><Check size={23}/></span>}
-            </span>
-            <span className="line-clamp-2 w-full whitespace-normal text-[11px] leading-tight text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
-            <span className="text-[10px] text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓ · Message" : busy === contact.id ? "Envoi…" : ""}</span>
-          </button>)}
-          {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
-        </div>
-        <div className="border-t border-[#E9E4F2] pt-2">
-          <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+        <div className="min-h-0 shrink-0 border-t border-[#E9E4F2] pt-1.5">
+          <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
             {[
-              {label:"Republier",icon:Repeat2,bg:"moshi-gradient text-white",fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {data,error}=await supabase.from("video_reposts").upsert({video_id:videoId,user_id:userId,comment:note.trim()||null},{onConflict:"video_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();if(error)throw error;if(data)await recordShare("repost");else setError("Tu as déjà republié cette vidéo.");})},
+              {label:"Republier",icon:Repeat2,bg:"moshi-gradient text-white",fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {data,error}=await supabase.from("video_reposts").upsert({video_id:videoId,user_id:userId,comment:null},{onConflict:"video_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();if(error)throw error;if(data)await recordShare("repost");else setError("Tu as déjà republié cette vidéo.");})},
               {label:"Copier le lien",icon:Link2,bg:"moshi-gradient text-white",fn:copyLink},
               {label:"WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
               {label:"Statut WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
@@ -129,13 +165,13 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"SMS",icon:MessageCircle,bg:"bg-[#64748B] text-white",fn:()=>external("sms",`sms:?&body=${encodeURIComponent(shareUrl)}`)},
               {label:"E-mail",icon:Send,bg:"bg-[#64748B] text-white",fn:()=>external("email",`mailto:?subject=${encodeURIComponent("Vidéo Moshi")}&body=${encodeURIComponent(shareUrl)}`)},
               {label:"Plus",icon:Share2,bg:"bg-[#E9E4F2] text-[#1E1B4B]",fn:()=>{if(navigator.share)void navigator.share({title:"Vidéo Moshi",url:shareUrl}).then(()=>recordShare("native")).catch(()=>{});else void copyLink();}},
-            ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center disabled:opacity-40">
+            ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-40">
               <span className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${item.bg}`}>{item.label === "Instagram Direct" ? <SocialLogo name="Instagram"/> : item.label.includes("WhatsApp") ? <SocialLogo name="WhatsApp"/> : item.label === "Snapchat" ? <SocialLogo name="Snapchat"/> : <item.icon size={25} strokeWidth={2.5}/>}</span>
-              <span className="w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
+              <span className="w-full line-clamp-2 w-full whitespace-normal text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
             </button>)}
           </div>
-          <div className="border-t border-[#E9E4F2] pt-2">
-            <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
+          <div className="mt-1 border-t border-[#E9E4F2] pt-1.5">
+            <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
               {[
                 {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
@@ -143,7 +179,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               ...(isOwner?[{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}]:[]),
               {label:"Lien de la publication",icon:Link2,fn:copyLink},
-              ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center disabled:opacity-35">
+              ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-35">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0ECF8] text-[#1E1B4B]"><item.icon size={25} strokeWidth={2.3}/></span>
                 <span className="line-clamp-2 w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
               </button>)}
