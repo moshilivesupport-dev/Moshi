@@ -62,9 +62,9 @@ export async function GET() {
         : subscription ? { ...subscription, active } : { status: "inactive", active: false },
       usage: {
         videoAudits: usageResult.data?.video_audits ?? 0,
-        videoLimit: isAdmin ? null : 30,
+        videoLimit: 30,
         accountAudits: usageResult.data?.account_audits ?? 0,
-        accountLimit: isAdmin ? null : 2,
+        accountLimit: 2,
         monthStart,
       },
       history: auditsResult.data ?? [],
