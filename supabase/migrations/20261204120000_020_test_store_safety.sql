@@ -22,7 +22,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, auth
-as $
+as $handle_new_user$
 declare
   requested_role text;
   assigned_role text;
@@ -82,7 +82,7 @@ begin
 
   return new;
 end;
-$;
+$handle_new_user$;
 
 alter table public.stores
   add column if not exists is_test_store boolean not null default false;
@@ -96,7 +96,7 @@ create or replace function public.protect_profile_privileged_fields()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $profile_guard$
 begin
   if current_user not in ('postgres', 'service_role') and not public.is_admin() then
     if new.role is distinct from old.role then
@@ -109,7 +109,7 @@ begin
   end if;
   return new;
 end;
-$;
+$profile_guard$;
 
 create or replace function public.guard_test_store()
 returns trigger
@@ -151,7 +151,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
-as $
+as $test_products$
 declare
   v_is_test_store boolean := false;
 begin
@@ -172,7 +172,7 @@ begin
 
   return new;
 end;
-$;
+$test_products$;
 
 revoke all on function public.guard_test_store_products() from public, anon, authenticated;
 
