@@ -318,6 +318,7 @@ export default function StoryViewerPage() {
     }
 
     const rows = viewRows || [];
+    setViewsCount(rows.length);
     const viewerIds = [...new Set(rows.map((row) => row.viewer_id))];
 
     const profilesMap: Record<string, Profile> = {};
