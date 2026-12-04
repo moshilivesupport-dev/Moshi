@@ -364,7 +364,7 @@ function FeedVideo({
 
       {duration > 0 && <div className="absolute inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-2">
         {scrubbing && <p className="mb-1 text-center text-[10px] font-bold text-white">{Math.floor(progress/60)}:{String(Math.floor(progress%60)).padStart(2,"0")} / {Math.floor(duration/60)}:{String(Math.floor(duration%60)).padStart(2,"0")}</p>}
-        <input aria-label="Progression vidéo" type="range" min="0" max={duration} step="0.1" value={Math.min(progress,duration)} onPointerDown={event=>{event.stopPropagation();setScrubbing(true);}} onPointerUp={()=>setScrubbing(false)} onPointerCancel={()=>setScrubbing(false)} onChange={event=>{const value=Number(event.target.value);setProgress(value);if(videoRef.current)videoRef.current.currentTime=value;}} className={scrubbing?"h-2 w-full cursor-pointer accent-[var(--moshi-accent-mid)]":"h-1 w-full cursor-pointer accent-white"}/>
+        <input aria-label="Progression vidéo" type="range" min="0" max={duration} step="0.1" value={Math.min(progress,duration)} onPointerDown={event=>{event.stopPropagation();setScrubbing(true);}} onPointerUp={()=>setScrubbing(false)} onPointerCancel={()=>setScrubbing(false)} onChange={event=>{const value=Number(event.target.value);setProgress(value);if(videoRef.current)videoRef.current.currentTime=value;}} className={scrubbing?"h-[6px] w-full cursor-pointer accent-[var(--moshi-accent-mid)]":"h-[3px] w-full cursor-pointer accent-white"}/>
       </div>}
 
       {isPaused && isVisible && (
@@ -1351,6 +1351,7 @@ export default function HomeFeed({
         {mode === "community" && (
           <Link href="/search" className="moshi-gradient mt-5 rounded-full px-6 py-3 text-sm font-bold text-white">Découvrir</Link>
         )}
+        {mode === "following" && currentUser && <Link href="/search" className="moshi-gradient mt-5 rounded-full px-6 py-3 text-sm font-bold text-white">Découvrir</Link>}
       </div>
     );
   }
@@ -1456,7 +1457,7 @@ export default function HomeFeed({
           >
             {mode === "community" && communitySelectedVideoId && <button type="button" onClick={event=>{event.stopPropagation();setCommunitySelectedVideoId(null);}} className="absolute left-3 top-[calc(env(safe-area-inset-top)+62px)] z-40 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white shadow-lg backdrop-blur-sm" aria-label="Retour à la communauté"><ArrowLeft size={22}/></button>}
             <div
-              className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-[18px] z-20 flex flex-col items-center gap-[10px]"
+              className="absolute bottom-[calc(100px+env(safe-area-inset-bottom))] right-[10px] z-20 flex flex-col items-center gap-[10px]"
               onPointerDown={event => event.stopPropagation()}
               aria-label="Actions de la vidéo"
             >
