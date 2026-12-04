@@ -24,6 +24,7 @@ export default function RecordVideoPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const remixVideoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -68,6 +69,33 @@ export default function RecordVideoPage() {
   const [quality, setQuality] = useState<"1080p" | "720p">("1080p");
   const [facingFlashSupported, setFacingFlashSupported] = useState(false);
   const [notice, setNotice] = useState("");
+  const [remixMode, setRemixMode] = useState<"duo" | "collage" | null>(null);
+  const [remixVideoId, setRemixVideoId] = useState<string | null>(null);
+  const [remixOriginalUrl, setRemixOriginalUrl] = useState("");
+  const [remixOriginalCaption, setRemixOriginalCaption] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedMode = params.get("mode");
+    const requestedVideoId = params.get("videoId");
+    if ((requestedMode !== "duo" && requestedMode !== "collage") || !requestedVideoId) return;
+    setRemixMode(requestedMode);
+    setRemixVideoId(requestedVideoId);
+    setRemixOriginalUrl("/api/videos/" + encodeURIComponent(requestedVideoId));
+    let cancelled = false;
+    void supabase.from("videos").select("id,caption").eq("id", requestedVideoId).eq("status", "published").maybeSingle().then(({data,error}) => {
+      if (cancelled) return;
+      if (error || !data) {
+        setNotice("Cette vidéo ne peut pas être utilisée pour un remix.");
+        setRemixMode(null);
+        setRemixVideoId(null);
+        setRemixOriginalUrl("");
+      } else {
+        setRemixOriginalCaption(data.caption || "");
+      }
+    });
+    return () => { cancelled = true; };
+  }, [supabase]);
 
   const stopCamera = useCallback(() => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -201,10 +229,28 @@ export default function RecordVideoPage() {
       canvas.width = width; canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx || !canvas.captureStream) throw new Error("L'enregistrement vidéo n'est pas disponible dans ce navigateur.");
+      const original = remixMode ? remixVideoRef.current : null;
+      if (remixMode && (!original || original.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) {
+        throw new Error("La vidéo d'origine n'est pas encore prête. Attends quelques secondes.");
+      }
       const draw = () => {
         if (!ctx || !source) return;
         ctx.filter = filter === "none" ? "none" : filter;
-        capturePortraitFrame(ctx, source, width, height);
+        if (remixMode === "duo" && original) {
+          capturePortraitFrame(ctx, original, width / 2, height);
+          ctx.save(); ctx.beginPath(); ctx.rect(width / 2, 0, width / 2, height); ctx.clip();
+          capturePortraitFrame(ctx, source, width / 2, height);
+          ctx.restore();
+          ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(width / 2 - 2, 0, 4, height);
+        } else if (remixMode === "collage" && original) {
+          capturePortraitFrame(ctx, original, width, height / 2);
+          ctx.save(); ctx.beginPath(); ctx.rect(0, height / 2, width, height / 2); ctx.clip();
+          capturePortraitFrame(ctx, source, width, height / 2);
+          ctx.restore();
+          ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(0, height / 2 - 2, width, 4);
+        } else {
+          capturePortraitFrame(ctx, source, width, height);
+        }
         ctx.filter = "none";
         if (overlayText.trim()) {
           ctx.font = "bold 54px sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "white";
@@ -215,8 +261,21 @@ export default function RecordVideoPage() {
         frameRef.current = requestAnimationFrame(draw);
       };
       draw();
-      const videoTrack = canvas.captureStream(30).getVideoTracks()[0];
-      const audioTracks = streamRef.current.getAudioTracks();
+      const canvasStream = canvas.captureStream(30);
+      const videoTrack = canvasStream.getVideoTracks()[0];
+      const audioTracks = [...streamRef.current.getAudioTracks()];
+      if (original) {
+        const originalCapture = original as HTMLVideoElement & { captureStream?: () => MediaStream; webkitCaptureStream?: () => MediaStream };
+        const captureOriginal = originalCapture.captureStream || originalCapture.webkitCaptureStream;
+        if (captureOriginal) {
+          try {
+            const originalAudio = captureOriginal.call(original).getAudioTracks();
+            audioTracks.push(...originalAudio);
+          } catch (captureError) {
+            console.info("Audio de la vidéo source non capturable sur ce navigateur; le micro reste actif.", captureError);
+          }
+        }
+      }
       const recordingStream = new MediaStream([videoTrack, ...audioTracks]);
       const recorder = new MediaRecorder(recordingStream, { mimeType, videoBitsPerSecond: quality === "1080p" ? 5_000_000 : 2_500_000 });
       recorder.ondataavailable = (event) => { if (event.data?.size) chunksRef.current.push(event.data); };
@@ -255,7 +314,12 @@ export default function RecordVideoPage() {
     const ext = previewBlob.type.includes("mp4") ? "mp4" : "webm";
     const file = new File([previewBlob], `moshi-video-${Date.now()}.${ext}`, { type: previewBlob.type });
     try {
-      await uploadVideoToR2({ supabase, file, durationSeconds: previewDuration, caption: selectedMusic ? `Vidéo enregistrée avec la musique : ${selectedMusic.title}` : "Vidéo enregistrée sur Moshi", onProgress: setUploadProgress });
+      const createdVideoId = await uploadVideoToR2({ supabase, file, durationSeconds: previewDuration, caption: selectedMusic ? `Vidéo enregistrée avec la musique : ${selectedMusic.title}` : remixMode === "duo" ? "Duo Moshi" : remixMode === "collage" ? "Collage Moshi" : "Vidéo enregistrée sur Moshi", onProgress: setUploadProgress });
+      if (remixVideoId && remixMode) {
+        const relation = remixMode === "duo" ? { duet_from_id: remixVideoId } : { stitch_from_id: remixVideoId, stitch_start_ms: 0 };
+        const { error: relationError } = await supabase.from("videos").update(relation).eq("id", createdVideoId).eq("user_id", userId);
+        if (relationError) console.warn("Lien vers la vidéo source non enregistré :", relationError);
+      }
       router.replace("/"); router.refresh();
     } catch (err) { setNotice(err instanceof Error ? err.message : "Publication impossible."); setIsUploading(false); }
   };
@@ -356,13 +420,16 @@ export default function RecordVideoPage() {
       <audio ref={audioRef} onEnded={()=>setIsPlayingPreview(false)}/>
       <input ref={galleryRef} type="file" accept="image/*,video/*" onChange={handleGallery} className="hidden"/>
       <section className="relative mx-2 mt-1 min-h-0 flex-1 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3]">
-        <video ref={videoRef} autoPlay muted playsInline className={`absolute inset-0 h-full w-full object-cover ${stream ? "opacity-100" : "opacity-0"}`} style={{transform:cameraFacing==="user"?"scaleX(-1)":"none",filter}} onLoadedMetadata={(event)=>{const v=event.currentTarget;if(v.videoWidth&&v.videoHeight)setVideoSize(`${v.videoWidth} × ${v.videoHeight}`);}}/>
+        <video ref={videoRef} autoPlay muted playsInline className={`${remixMode === "duo" ? "absolute left-0 top-0 h-full w-1/2 object-cover" : remixMode === "collage" ? "absolute left-0 top-0 h-1/2 w-full object-cover" : "absolute inset-0 h-full w-full object-cover"} ${stream ? "opacity-100" : "opacity-0"}`} style={{transform:cameraFacing==="user"?"scaleX(-1)":"none",filter}} onLoadedMetadata={(event)=>{const v=event.currentTarget;if(v.videoWidth&&v.videoHeight)setVideoSize(`${v.videoWidth} × ${v.videoHeight}`);}}/>
+        {remixMode && remixOriginalUrl && <video ref={remixVideoRef} src={remixOriginalUrl} autoPlay loop playsInline className={remixMode === "duo" ? "absolute right-0 top-0 h-full w-1/2 object-cover" : "absolute bottom-0 left-0 h-1/2 w-full object-cover"} onCanPlay={event=>{event.currentTarget.play().catch(()=>undefined);}}/>}
+        {remixMode && <div className={remixMode === "duo" ? "pointer-events-none absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/45 px-3 py-1 text-[10px] font-bold text-white" : "pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/45 px-3 py-1 text-[10px] font-bold text-white"}>{remixMode === "duo" ? "DUO" : "COLLAGE"}</div>}
         {!stream && !cameraError && <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3]"><Loader2 className="h-10 w-10 animate-spin text-white drop-shadow"/></div>}
         {cameraError && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#E9DFFF] via-[#BDA8F6] to-[#E9C6F3] px-7 text-center text-white"><p className="font-semibold drop-shadow">{cameraError}</p><button onClick={()=>setRetry(v=>v+1)} className="rounded-full bg-white px-6 py-3 font-bold text-violet-700">Réessayer</button><button onClick={()=>galleryRef.current?.click()} className="text-sm font-semibold underline">Importer depuis la galerie</button></div>}
         {overlayText && <div className="pointer-events-none absolute bottom-[34%] left-5 right-5 text-center text-2xl font-extrabold text-white drop-shadow-[0_2px_5px_rgba(0,0,0,.8)]">{overlayText}</div>}
         {showPrompter && <div className="absolute left-12 right-16 top-[30%] max-h-32 overflow-auto rounded-2xl bg-black/35 p-3 text-center text-sm text-white backdrop-blur">{prompterText || "Ton texte de prompteur apparaîtra ici."}</div>}
 
         <header className="absolute left-3 right-3 top-3 z-20 flex items-center justify-between">
+          {remixMode && <span className="absolute left-1/2 top-14 max-w-[70%] -translate-x-1/2 truncate rounded-full bg-black/45 px-3 py-1 text-[10px] font-semibold text-white">{remixOriginalCaption || "Vidéo d'origine"}</span>}
           <button onClick={leaveCamera} disabled={isRecording} aria-label="Fermer la caméra" className="flex h-11 w-11 items-center justify-center text-white drop-shadow-[0_1px_4px_rgba(0,0,0,.7)]"><X size={29}/></button>
           <button onClick={()=>setShowMusicMenu(true)} disabled={isRecording} className="flex items-center gap-2 rounded-full border border-white/60 bg-white/75 px-4 py-2.5 text-sm font-semibold text-gray-800 shadow-sm backdrop-blur-xl"><Music size={16}/>{selectedMusic?.title || "Ajouter un son"}</button>
           <span className="w-11"/>
