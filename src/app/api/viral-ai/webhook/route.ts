@@ -81,6 +81,35 @@ export async function POST(request: Request) {
         .eq("id", payment.id)
         .eq("status", "pending");
       if (failError) throw failError;
+
+      const { data: existingSubscription, error: subError } = await admin
+        .from("viral_ai_subscriptions")
+        .select("id,current_period_end")
+        .eq("user_id", payment.user_id)
+        .maybeSingle();
+      if (subError) throw subError;
+      const end = existingSubscription?.current_period_end
+        ? new Date(existingSubscription.current_period_end)
+        : null;
+      if (!end || end <= new Date()) {
+        if (existingSubscription) {
+          const { error: pastDueError } = await admin
+            .from("viral_ai_subscriptions")
+            .update({ status: "past_due", amount_xof: payment.amount_xof, updated_at: new Date().toISOString() })
+            .eq("id", existingSubscription.id);
+          if (pastDueError) throw pastDueError;
+        } else {
+          const { error: pastDueError } = await admin.from("viral_ai_subscriptions").insert({
+            user_id: payment.user_id,
+            status: "past_due",
+            price_usd: 6,
+            amount_xof: payment.amount_xof,
+            currency: "XOF",
+            provider: "cinetpay",
+          });
+          if (pastDueError) throw pastDueError;
+        }
+      }
       return reply("Paiement refusé.");
     }
 
