@@ -456,6 +456,7 @@ export default function SellerDashboardPage() {
   };
 
   const resetForm = () => {
+    stopProductCamera();
     releasePhotoPreviews(photos);
 
     setTitle("");
