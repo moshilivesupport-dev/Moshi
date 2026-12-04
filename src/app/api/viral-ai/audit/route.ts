@@ -46,6 +46,14 @@ function parseModelJson(value: unknown): AuditResult {
   return parsed;
 }
 
+async function hashSnapshot(value: Record<string, unknown>): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 function cleanStrings(value: unknown, max = 8): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string")
@@ -84,20 +92,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Abonnement Viral AI requis ou expiré.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
     }
 
-    const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
-      p_user_id: user.id,
-      p_audit_type: auditType,
-    });
-    if (quotaError) throw quotaError;
-    if (reserved !== true) {
-      return NextResponse.json({
-        error: auditType === "video"
-          ? "Tu as atteint tes 30 audits vidéo mensuels."
-          : "Tu as atteint tes 2 audits de compte mensuels.",
-        code: "QUOTA_EXCEEDED",
-      }, { status: 429 });
-    }
-    quotaReserved = true;
 
     let snapshot: Record<string, unknown>;
     let videoId: string | null = null;
@@ -173,9 +167,41 @@ export async function POST(request: Request) {
       };
     }
 
+    const inputHash = await hashSnapshot(snapshot);
+    const { data: cached, error: cacheError } = await admin
+      .from("viral_ai_audits")
+      .select("id,result")
+      .eq("user_id", user.id)
+      .eq("audit_type", auditType)
+      .eq("input_hash", inputHash)
+      .eq("status", "completed")
+      .gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (cacheError) throw cacheError;
+    if (cached?.result) {
+      return NextResponse.json({ success: true, cached: true, auditId: cached.id, result: cached.result });
+    }
+
+    const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
+      p_user_id: user.id,
+      p_audit_type: auditType,
+    });
+    if (quotaError) throw quotaError;
+    if (reserved !== true) {
+      return NextResponse.json({
+        error: auditType === "video"
+          ? "Tu as atteint tes 30 audits vidéo mensuels."
+          : "Tu as atteint tes 2 audits de compte mensuels.",
+        code: "QUOTA_EXCEEDED",
+      }, { status: 429 });
+    }
+    quotaReserved = true;
+
     const { data: audit, error: insertError } = await admin
       .from("viral_ai_audits")
-      .insert({ user_id: user.id, audit_type: auditType, video_id: videoId, status: "pending", input_snapshot: snapshot })
+      .insert({ user_id: user.id, audit_type: auditType, video_id: videoId, status: "pending", input_snapshot: snapshot, input_hash: inputHash })
       .select("id")
       .single();
     if (insertError) throw insertError;
