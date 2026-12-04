@@ -69,7 +69,6 @@ export default function ProductDetailPage() {
   const router = useRouter();
 
   const supabase = useMemo(() => createClient(), []);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [product, setProduct] = useState<Product | null>(null);
   const [sellerProfile, setSellerProfile] =
@@ -113,9 +112,7 @@ export default function ProductDetailPage() {
   const [editDescription, setEditDescription] = useState("");
   const [editPrice, setEditPrice] = useState("");
   const [editStock, setEditStock] = useState("");
-  const [editImage, setEditImage] = useState<string | null>(null);
 
-  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [quantity, setQuantity] = useState(1);
 
@@ -321,7 +318,6 @@ export default function ProductDetailPage() {
       setEditDescription(data.description || "");
       setEditPrice(String(data.price));
       setEditStock(String(data.stock ?? 0));
-      setEditImage(data.image_url);
 
       const [{ data: profile }, { data: photos }] =
         await Promise.all([
@@ -628,125 +624,76 @@ export default function ProductDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (
-      !confirm("Supprimer ce produit définitivement ?")
-    ) {
-      return;
-    }
-
-    const { error } = await supabase
-      .from("products")
-      .delete()
-      .eq("id", product?.id);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    router.push("/shop");
-  };
-
-  const handleImageUpload = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = e.target.files?.[0];
-
-    if (!file || !currentUser) return;
-
-    if (
-      !["image/jpeg", "image/png", "image/webp"].includes(
-        file.type
-      ) ||
-      file.size > 10 * 1024 * 1024
-    ) {
-      alert(
-        "Choisis une image JPG, PNG ou WebP de 10 Mo maximum."
-      );
-      return;
-    }
-
-    setUploading(true);
+    if (!confirm("Supprimer ce produit définitivement ?")) return;
+    if (!product) return;
 
     try {
-      const ext =
-        file.name.split(".").pop()?.toLowerCase() || "jpg";
-
-      const path = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
-
-      const { error } = await supabase.storage
-        .from("products")
-        .upload(path, file, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (error) throw error;
-
-      const { data } = supabase.storage
-        .from("products")
-        .getPublicUrl(path);
-
-      setEditImage(data.publicUrl);
-    } catch (err: any) {
-      alert("Erreur upload : " + err.message);
-    } finally {
-      setUploading(false);
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error("Session expirée. Reconnecte-toi.");
+      }
+      const response = await fetch(`/api/products/${product.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Suppression impossible.");
+      router.push("/shop");
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Suppression impossible.");
     }
   };
+
 
   const handleSave = async () => {
     if (
       !editTitle.trim() ||
       !editDescription.trim() ||
       Number(editPrice) <= 0 ||
-      Number(editStock) < 0
+      !Number.isInteger(Number(editPrice)) ||
+      Number(editStock) < 0 ||
+      !Number.isInteger(Number(editStock))
     ) {
-      alert(
-        "Vérifie le titre, la description, le prix et le stock."
-      );
+      alert("Vérifie le titre, la description, le prix et le stock.");
       return;
     }
-
     if (!currentUser || !product) return;
 
     setSaving(true);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error("Session expirée. Reconnecte-toi.");
+      }
+      const response = await fetch(`/api/products/${product.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify({
+          name: editTitle.trim(),
+          description: editDescription.trim(),
+          price_fcfa: Number(editPrice),
+          stock: Number(editStock),
+        }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || "Modification impossible.");
 
-    const { error } = await supabase
-      .from("products")
-      .update({
-        title: editTitle.trim(),
-        description: editDescription.trim(),
-        price: Number(editPrice),
-        stock: Number(editStock),
-        image_url: editImage,
-      })
-      .eq("id", product.id)
-      .eq("seller_id", currentUser.id);
-
-    if (error) {
-      alert("Erreur : " + error.message);
-    } else {
       setProduct({
         ...product,
         title: editTitle.trim(),
         description: editDescription.trim(),
         price: Number(editPrice),
         stock: Number(editStock),
-        image_url: editImage,
       });
-
-      if (editImage) {
-        setImages((prev) => [
-          editImage,
-          ...prev.filter((url) => url !== editImage),
-        ]);
-      }
-
       setIsEditing(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Modification impossible.");
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
   };
 
   if (loading) {
@@ -807,19 +754,7 @@ export default function ProductDetailPage() {
 
       {/* Photos */}
       <div className="relative aspect-square w-full bg-white">
-        {isEditing ? (
-          editImage ? (
-            <Image
-              src={editImage}
-              alt="Aperçu"
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          ) : (
-            <Package className="w-14 h-14 m-auto text-gray-300" />
-          )
-        ) : images.length ? (
+        {images.length ? (
           <Image
             src={images[activeImage] || images[0]}
             alt={product.title}
@@ -866,22 +801,7 @@ export default function ProductDetailPage() {
           </>
         )}
 
-        {isEditing && (
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="absolute bottom-3 right-3 bg-white px-3 py-2 rounded-full text-xs font-semibold shadow-sm"
-          >
-            {uploading ? "Envoi..." : "Changer la photo"}
-          </button>
-        )}
 
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          ref={fileInputRef}
-          onChange={handleImageUpload}
-          className="hidden"
-        />
       </div>
 
       {!isEditing && images.length > 1 && (
