@@ -26,38 +26,41 @@ async function getAccessToken(): Promise<string> {
 
 export async function uploadMoshiMedia(
   file: File,
-  category: MediaCategory
+  category: MediaCategory,
+  onProgress?: (progress: number) => void
 ): Promise<UploadedMedia> {
   const token = await getAccessToken();
-
   const formData = new FormData();
   formData.append("file", file);
   formData.append("category", category);
 
-  const response = await fetch("/api/media", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/media");
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) {
+        onProgress?.(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Connexion interrompue pendant l'envoi."));
+    xhr.onabort = () => reject(new Error("Envoi annulé."));
+    xhr.onload = () => {
+      let result: { error?: string; key?: string; url?: string } | null = null;
+      try { result = JSON.parse(xhr.responseText); } catch { /* réponse invalide */ }
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(result?.error || `Échec de l'envoi (HTTP ${xhr.status}).`));
+        return;
+      }
+      if (!result?.key || !result?.url) {
+        reject(new Error("Réponse de stockage invalide."));
+        return;
+      }
+      onProgress?.(100);
+      resolve({ key: result.key, url: result.url });
+    };
+    xhr.send(formData);
   });
-
-  const result = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new Error(
-      result?.error || "Impossible d'envoyer le fichier."
-    );
-  }
-
-  if (!result?.key || !result?.url) {
-    throw new Error("Réponse de stockage invalide.");
-  }
-
-  return {
-    key: result.key,
-    url: result.url,
-  };
 }
 
 export async function deleteMoshiMedia(key: string): Promise<void> {
