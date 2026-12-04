@@ -118,9 +118,9 @@ export async function DELETE(request: Request, context: Context) {
     const { error: auditError } = await result.auth.adminClient.from("audit_log").insert({
       actor_id: result.auth.user.id,
       action: "product_deleted",
-      product_id: id,
+      product_id: null,
       shop_id: result.product.store_id,
-      details: {},
+      details: { deleted_product_id: id },
     });
     if (auditError) {
       console.error("Moshi product delete audit:", auditError);
