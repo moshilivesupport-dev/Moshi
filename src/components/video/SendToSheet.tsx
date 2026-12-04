@@ -112,7 +112,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
               {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-[#1E1B4B]"><Check size={23}/></span>}
             </span>
-            <span className="w-full truncate text-[11px] text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
+            <span className="line-clamp-2 w-full whitespace-normal text-[11px] leading-tight text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
             <span className="text-[10px] text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓ · Message" : busy === contact.id ? "Envoi…" : ""}</span>
           </button>)}
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
@@ -143,9 +143,9 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               ...(isOwner?[{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}]:[]),
               {label:"Lien de la publication",icon:Link2,fn:copyLink},
-              ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[92px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-35">
-                <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-[#F0ECF8] text-[#1E1B4B]"><item.icon size={25} strokeWidth={2.3}/></span>
-                <span className="w-full text-[13px] font-medium leading-tight text-white">{item.label}</span>
+              ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center disabled:opacity-35">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0ECF8] text-[#1E1B4B]"><item.icon size={25} strokeWidth={2.3}/></span>
+                <span className="line-clamp-2 w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
               </button>)}
             </div>
           </div>
