@@ -23,6 +23,7 @@ import {
   BadgeCheck,
   Volume2,
   VolumeX,
+  Music2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
@@ -1439,7 +1440,7 @@ export default function HomeFeed({
               onPointerDown={event => event.stopPropagation()}
             >
               <div
-                className="flex h-[48px] w-full items-center gap-1.5 overflow-x-auto rounded-full border border-white/25 bg-black/45 px-2 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
+                className="flex h-[44px] w-full items-center gap-1 overflow-x-auto rounded-full border border-white/25 bg-black/45 px-2 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.28)] backdrop-blur-2xl"
                 style={{ scrollbarWidth: "none", WebkitOverflowScrolling: "touch" }}
                 aria-label="Actions de la vidéo"
               >
@@ -1469,8 +1470,8 @@ export default function HomeFeed({
                   <Bookmark size={20} className={saved[item.id] ? "fill-[var(--moshi-accent-start)] text-[var(--moshi-accent-start)]" : "text-white"}/>
                   <span className="text-[11px] font-semibold">{formatNumber(item.save_count || 0)}</span>
                 </button>
-                <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} aria-label="Ouvrir le son" className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow">
-                  {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={36} height={36} className="h-full w-full rounded-full object-cover animate-[spin_8s_linear_infinite] motion-reduce:animate-none" unoptimized/> : <span className="text-base">♫</span>}
+                <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil"} className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow">
+                  {item.sound_id ? <Music2 size={19} className="animate-[spin_8s_linear_infinite] motion-reduce:animate-none"/> : author?.avatar_url ? <Image src={author.avatar_url} alt="" width={36} height={36} className="h-full w-full rounded-full object-cover"/> : <span className="text-base">♫</span>}
                 </Link>
               </div>
             </div>
