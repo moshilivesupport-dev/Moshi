@@ -218,7 +218,6 @@ export default function RecordVideoPage() {
     if (!streamRef.current || !userId || isRecording || isUploading) return;
     const mimeType = supportedMime();
     if (!mimeType) { setNotice("L'enregistrement vidéo n'est pas pris en charge sur cet appareil."); return; }
-    if (timerSeconds > 0) await new Promise((resolve) => window.setTimeout(resolve, timerSeconds * 1000));
     chunksRef.current = [];
     try {
       const source = videoRef.current;
@@ -237,6 +236,7 @@ export default function RecordVideoPage() {
         original.muted = false;
         await original.play();
       }
+      if (timerSeconds > 0) await new Promise((resolve) => window.setTimeout(resolve, timerSeconds * 1000));
       const draw = () => {
         if (!ctx || !source) return;
         ctx.filter = filter === "none" ? "none" : filter;
