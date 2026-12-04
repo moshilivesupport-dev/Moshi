@@ -301,6 +301,7 @@ export default function CreatePageContent() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
+  const [profileRole, setProfileRole] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
@@ -390,6 +391,13 @@ export default function CreatePageContent() {
       }
 
       setUserId(user.id);
+      try {
+        const profileResponse = await fetch("/api/profile", { cache: "no-store" });
+        const profileData = await profileResponse.json().catch(() => null);
+        if (profileResponse.ok && profileData?.role) setProfileRole(profileData.role);
+      } catch (profileError) {
+        console.warn("Profil Moshi indisponible pour les modes de création :", profileError);
+      }
     }
 
     void checkUser();
@@ -594,10 +602,26 @@ export default function CreatePageContent() {
           Nouvelle vidéo
         </h1>
 
-        <div className="w-10" />
+        {(["seller", "vendeur", "admin"].includes(profileRole || "")) ? (
+          <Link href="/seller" className="rounded-full moshi-gradient px-3 py-2 text-[10px] font-extrabold text-white">
+            AJOUTER PRODUIT
+          </Link>
+        ) : (
+          <div className="w-10" />
+        )}
       </header>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-0 p-5 pb-8">
+        <nav aria-label="Modes de création" className="mb-4 flex rounded-2xl bg-white p-1 shadow-sm">
+          <span aria-current="page" className="flex-1 rounded-xl bg-gray-900 px-3 py-2.5 text-center text-xs font-bold text-white">
+            Vidéo
+          </span>
+          {(["seller", "vendeur", "admin"].includes(profileRole || "")) && (
+            <Link href="/seller" className="flex-1 rounded-xl px-3 py-2.5 text-center text-xs font-bold text-gray-600">
+              AJOUTER PRODUIT
+            </Link>
+          )}
+        </nav>
         {!file ? (
           <div className="flex aspect-[9/16] max-h-[55vh] w-full flex-col items-center justify-center gap-6 rounded-3xl border-2 border-dashed border-gray-300 bg-white p-6 shadow-sm">
             <div className="flex flex-col items-center gap-4 text-center">
