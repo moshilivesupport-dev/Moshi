@@ -57,17 +57,16 @@ export default function SearchPage() {
     }
   }, [supabase]);
 
-  useEffect(() => {
-    void loadHashtags();
-  }, [loadHashtags]);
-
   const normalizedQuery = query
     .trim()
     .replace(/^#/, "")
     .toLocaleLowerCase();
 
   useEffect(() => {
-    if (!normalizedQuery) return;
+    if (!normalizedQuery) {
+      void loadHashtags();
+      return;
+    }
     let active = true;
     setLoading(true);
     setError("");
@@ -93,7 +92,7 @@ export default function SearchPage() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [normalizedQuery, supabase]);
+  }, [normalizedQuery, supabase, loadHashtags]);
 
   const results = useMemo(() => {
     if (!normalizedQuery) return hashtags;
