@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
-import { getFlag } from "@/lib/utils";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
@@ -76,10 +75,10 @@ function renderCaption(caption: string): ReactNode[] {
   return parts.map((part, index) => {
     if (/^#[\p{L}\p{N}_]+$/u.test(part)) {
       const tag = part.slice(1);
-      return <Link key={tag + "-" + index} href={"/hashtag/" + encodeURIComponent(tag.toLocaleLowerCase())} onClick={event => event.stopPropagation()} className="font-bold text-[#D8A4FF] hover:text-white">{part}</Link>;
+      return <Link key={tag + "-" + index} href={"/hashtag/" + encodeURIComponent(tag.toLocaleLowerCase())} onClick={event => event.stopPropagation()} className="font-bold text-white hover:text-white">{part}</Link>;
     }
     if (/^@[\p{L}\p{N}_.-]+$/u.test(part)) {
-      return <Link key={part + "-" + index} href={"/search?q=" + encodeURIComponent(part.slice(1))} onClick={event => event.stopPropagation()} className="font-bold text-sky-200 hover:text-white">{part}</Link>;
+      return <Link key={part + "-" + index} href={"/search?q=" + encodeURIComponent(part.slice(1))} onClick={event => event.stopPropagation()} className="font-bold text-white hover:text-white">{part}</Link>;
     }
     return <span key={"text-" + index}>{part}</span>;
   });
@@ -328,7 +327,7 @@ function FeedVideo({
         }}
       />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/25 via-black/10 to-transparent" />
 
 
       {quickMenuOpen && <div className="fixed inset-x-0 bottom-0 z-50 rounded-t-[28px] border border-[var(--moshi-border)] bg-white p-5 pb-[calc(24px+env(safe-area-inset-bottom))] text-[var(--moshi-text)] shadow-2xl" onPointerDown={event=>event.stopPropagation()} onClick={event=>event.stopPropagation()}>
@@ -339,12 +338,12 @@ function FeedVideo({
         <button type="button" onClick={()=>{onSave();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Enregistrer</button>
         <button type="button" onClick={()=>{onReport();setQuickMenuOpen(false);}} className="w-full rounded-xl px-3 py-2 text-left text-sm font-semibold hover:bg-white/10">Signaler</button>
       </div>}
-      {playbackError && isVisible && <div className="absolute inset-x-6 top-1/2 z-30 -translate-y-1/2 rounded-2xl bg-black/65 p-4 text-center text-white"><p className="mb-3 text-sm font-semibold">Lecture momentanément indisponible</p><button type="button" onClick={event=>{event.stopPropagation();setPlaybackError(false);videoRef.current?.load();void videoRef.current?.play().catch(()=>setPlaybackError(true));}} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Réessayer</button></div>}
-      {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/45 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
+      {playbackError && isVisible && <div className="absolute inset-x-6 top-1/2 z-30 -translate-y-1/2 rounded-2xl bg-white/90 p-4 text-center text-gray-900 shadow-lg"><p className="mb-3 text-sm font-semibold">Lecture momentanément indisponible</p><button type="button" onClick={event=>{event.stopPropagation();setPlaybackError(false);videoRef.current?.load();void videoRef.current?.play().catch(()=>setPlaybackError(true));}} className="rounded-full bg-white px-4 py-2 text-xs font-bold text-black">Réessayer</button></div>}
+      {subtitlesVisible && activeSubtitle && isVisible && <div className="pointer-events-none absolute bottom-[34%] left-1/2 z-20 max-w-[78%] -translate-x-1/2 rounded-xl bg-black/20 px-3 py-2 text-center text-sm font-semibold text-white shadow-lg backdrop-blur-sm">{activeSubtitle}</div>}
 
       {duration > 0 && <div className="absolute inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 px-2">
         {scrubbing && <p className="mb-1 text-center text-[10px] font-bold text-white">{Math.floor(progress/60)}:{String(Math.floor(progress%60)).padStart(2,"0")} / {Math.floor(duration/60)}:{String(Math.floor(duration%60)).padStart(2,"0")}</p>}
-        <input aria-label="Progression vidéo" type="range" min="0" max={duration} step="0.1" value={Math.min(progress,duration)} onPointerDown={event=>{event.stopPropagation();setScrubbing(true);}} onPointerUp={()=>setScrubbing(false)} onPointerCancel={()=>setScrubbing(false)} onChange={event=>{const value=Number(event.target.value);setProgress(value);if(videoRef.current)videoRef.current.currentTime=value;}} className={scrubbing?"h-2 w-full cursor-pointer accent-pink-400":"h-1 w-full cursor-pointer accent-white"}/>
+        <input aria-label="Progression vidéo" type="range" min="0" max={duration} step="0.1" value={Math.min(progress,duration)} onPointerDown={event=>{event.stopPropagation();setScrubbing(true);}} onPointerUp={()=>setScrubbing(false)} onPointerCancel={()=>setScrubbing(false)} onChange={event=>{const value=Number(event.target.value);setProgress(value);if(videoRef.current)videoRef.current.currentTime=value;}} className={scrubbing?"h-2 w-full cursor-pointer accent-[var(--moshi-accent-mid)]":"h-1 w-full cursor-pointer accent-white"}/>
       </div>}
 
       {isPaused && isVisible && (
@@ -1343,7 +1342,7 @@ export default function HomeFeed({
           return (
             <section
               key={item.id}
-              className="moshi-video relative flex w-full items-center justify-center overflow-hidden bg-gradient-to-br from-purple-900 via-pink-900 to-black"
+              className="moshi-video relative flex w-full items-center justify-center overflow-hidden bg-[var(--moshi-surface-muted)]"
               style={{
                 height: "100%",
                 minHeight: "100%",
@@ -1356,7 +1355,7 @@ export default function HomeFeed({
                 href={`/live/${item.id}`}
                 className="absolute inset-0 flex flex-col items-center justify-center p-8 text-center"
               >
-                <div className="mb-4 flex h-20 w-20 animate-pulse items-center justify-center rounded-full bg-red-500 shadow-2xl">
+                <div className="mb-4 flex h-20 w-20 animate-pulse items-center justify-center rounded-full moshi-gradient shadow-2xl">
                   <Radio size={40} className="text-white" />
                 </div>
 
@@ -1504,7 +1503,7 @@ export default function HomeFeed({
                 className="text-base font-bold text-white drop-shadow-md hover:underline"
               >
                 @{authorName}{" "}
-                {author?.is_verified && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} {author?.country && getFlag(author.country)}
+                {author?.is_verified && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} 
               </Link>
 
               {item.caption && (
