@@ -21,14 +21,14 @@ import {
   Plus,
   Check,
   BadgeCheck,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
-
-let moshiAudioUnlocked = false;
 
 interface FeedItem {
   id: string;
@@ -110,6 +110,7 @@ function FeedVideo({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const firstGestureRef = useRef(false);
+  const userMutedPreferenceRef = useRef(false);
 
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -128,7 +129,14 @@ function FeedVideo({
     (settings.autoplay === "always" || (settings.autoplay === "wifi" && isWifi));
 
   useEffect(() => {
-    try { setIsMuted(localStorage.getItem("moshi:feed:muted") !== "false"); } catch { setIsMuted(true); }
+    try {
+      const savedPreference = localStorage.getItem("moshi:feed:muted");
+      userMutedPreferenceRef.current = savedPreference !== null;
+      setIsMuted(savedPreference === null ? true : savedPreference !== "false");
+    } catch {
+      userMutedPreferenceRef.current = false;
+      setIsMuted(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -245,17 +253,33 @@ function FeedVideo({
     const video = videoRef.current;
     if (!video) return;
 
-    if (!moshiAudioUnlocked) {
-      moshiAudioUnlocked = true;
-      firstGestureRef.current = true;
-
+    firstGestureRef.current = true;
+    // Safari iOS exige une action directe de l'utilisateur pour activer le son.
+    // Si aucune préférence de silence n'a été choisie, le premier toucher déverrouille l'audio.
+    if (isMuted && !userMutedPreferenceRef.current) {
+      video.muted = false;
+      setIsMuted(false);
+      try { localStorage.setItem("moshi:feed:muted", "false"); } catch { /* stockage privé */ }
+    } else {
       video.muted = isMuted;
+    }
 
-      if (isVisible) {
-        void video.play().catch((error) => {
-          console.info("Lecture sonore non autorisée :", error);
-        });
-      }
+    if (isVisible) {
+      void video.play().catch((error) => {
+        console.info("Lecture vidéo après interaction :", error);
+      });
+    }
+  };
+
+  const toggleSound = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    userMutedPreferenceRef.current = true;
+    try { localStorage.setItem("moshi:feed:muted", String(nextMuted)); } catch { /* stockage privé */ }
+    const video = videoRef.current;
+    if (video) {
+      video.muted = nextMuted;
+      if (!nextMuted) void video.play().catch(error => console.info("Activation audio impossible :", error));
     }
   };
 
@@ -326,6 +350,16 @@ function FeedVideo({
           setPlaybackError(true);
         }}
       />
+
+      <button
+        type="button"
+        aria-label={isMuted ? "Activer le son" : "Couper le son"}
+        onPointerDown={event => event.stopPropagation()}
+        onClick={event => { event.stopPropagation(); toggleSound(); }}
+        className="absolute right-3 top-[calc(env(safe-area-inset-top)+88px)] z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white shadow-lg backdrop-blur-xl"
+      >
+        {isMuted ? <VolumeX size={19}/> : <Volume2 size={19}/>}
+      </button>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/25 via-black/10 to-transparent" />
 
