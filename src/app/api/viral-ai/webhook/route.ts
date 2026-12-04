@@ -52,42 +52,16 @@ export async function POST(request: Request) {
     }
 
     if (provider.status === "SUCCESS") {
-      const { data: current, error: currentError } = await admin
-        .from("viral_ai_subscriptions")
-        .select("current_period_end")
-        .eq("user_id", payment.user_id)
-        .maybeSingle();
-      if (currentError) throw currentError;
-
-      const now = new Date();
-      const oldEnd = current?.current_period_end ? new Date(current.current_period_end) : null;
-      const periodStart = oldEnd && oldEnd > now ? oldEnd : now;
-      const periodEnd = new Date(periodStart.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-      const { error: subscriptionError } = await admin
-        .from("viral_ai_subscriptions")
-        .upsert({
-          user_id: payment.user_id,
-          status: "active",
-          price_usd: 6,
-          amount_xof: payment.amount_xof,
-          currency: "XOF",
-          provider: "cinetpay",
-          current_period_start: periodStart.toISOString(),
-          current_period_end: periodEnd.toISOString(),
-          cancel_at_period_end: false,
-          last_payment_reference: reference,
-          provider_transaction_id: transactionId,
-          updated_at: now.toISOString(),
-        }, { onConflict: "user_id" });
-      if (subscriptionError) throw subscriptionError;
-
-      const { error: paymentUpdateError } = await admin
-        .from("viral_ai_payments")
-        .update({ status: "accepted", raw_response: provider, verified_at: now.toISOString() })
-        .eq("id", payment.id)
-        .eq("status", "pending");
-      if (paymentUpdateError) throw paymentUpdateError;
+      const { data: activated, error: activationError } = await admin.rpc(
+        "confirm_viral_ai_payment",
+        {
+          p_payment_id: payment.id,
+          p_provider_transaction_id: transactionId,
+          p_raw_response: provider,
+        }
+      );
+      if (activationError) throw activationError;
+      if (activated !== true) return reply("Abonnement déjà activé.");
 
       await admin.from("notifications").insert({
         user_id: payment.user_id,
