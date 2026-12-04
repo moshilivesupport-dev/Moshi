@@ -29,6 +29,7 @@ type HistoryItem = {
 };
 
 type StatusPayload = {
+  isAdmin?: boolean;
   subscription: {
     status: string;
     active: boolean;
@@ -37,9 +38,9 @@ type StatusPayload = {
   };
   usage: {
     videoAudits: number;
-    videoLimit: number;
+    videoLimit: number | null;
     accountAudits: number;
-    accountLimit: number;
+    accountLimit: number | null;
   };
   history: HistoryItem[];
 };
@@ -245,7 +246,8 @@ export default function ViralAIPage() {
     }
   }
 
-  const active = !!status?.subscription?.active;
+  const isAdmin = status?.isAdmin === true;
+  const active = isAdmin || !!status?.subscription?.active;
   const selectedVideo = videos.find(video => video.id === selectedVideoId);
 
   return (
@@ -301,17 +303,20 @@ export default function ViralAIPage() {
           <>
             <section className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
-                <div><p className="text-sm font-extrabold text-gray-900">Abonnement actif</p><p className="mt-1 text-xs text-gray-500">Valable jusqu'au {status?.subscription.current_period_end ? new Date(status.subscription.current_period_end).toLocaleDateString("fr-FR") : "—"}</p></div>
-                <span className="rounded-full bg-green-50 px-3 py-1 text-[11px] font-bold text-green-700">Actif</span>
+                <div>
+                  <p className="text-sm font-extrabold text-gray-900">{isAdmin ? "Accès administrateur gratuit" : "Abonnement actif"}</p>
+                  <p className="mt-1 text-xs text-gray-500">{isAdmin ? "Viral AI est offert à l'administration Moshi, sans limite mensuelle." : `Valable jusqu'au ${status?.subscription.current_period_end ? new Date(status.subscription.current_period_end).toLocaleDateString("fr-FR") : "—"}`}</p>
+                </div>
+                <span className="rounded-full bg-green-50 px-3 py-1 text-[11px] font-bold text-green-700">{isAdmin ? "ADMIN · GRATUIT" : "Actif"}</span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-purple-50 p-3"><p className="text-[11px] text-purple-700">Audits vidéo</p><p className="mt-1 text-xl font-black text-gray-900">{status?.usage.videoAudits ?? 0}<span className="text-xs font-semibold text-gray-500"> / 30</span></p></div>
-                <div className="rounded-xl bg-blue-50 p-3"><p className="text-[11px] text-blue-700">Audits de compte</p><p className="mt-1 text-xl font-black text-gray-900">{status?.usage.accountAudits ?? 0}<span className="text-xs font-semibold text-gray-500"> / 2</span></p></div>
+                <div className="rounded-xl bg-purple-50 p-3"><p className="text-[11px] text-purple-700">Audits vidéo</p><p className="mt-1 text-xl font-black text-gray-900">{isAdmin ? "∞" : status?.usage.videoAudits ?? 0}<span className="text-xs font-semibold text-gray-500">{isAdmin ? " illimités" : " / 30"}</span></p></div>
+                <div className="rounded-xl bg-blue-50 p-3"><p className="text-[11px] text-blue-700">Audits de compte</p><p className="mt-1 text-xl font-black text-gray-900">{isAdmin ? "∞" : status?.usage.accountAudits ?? 0}<span className="text-xs font-semibold text-gray-500">{isAdmin ? " illimités" : " / 2"}</span></p></div>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <p className="text-[11px] text-gray-500">{status?.subscription.cancel_at_period_end ? "Renouvellement désactivé" : "Renouvellement mensuel manuel"}</p>
+              {!isAdmin && <div className="mt-3 flex items-center justify-between gap-3">
+                <p className="text-[11px] text-gray-500">{status?.subscription.cancel_at_period_end ? "Renouvellement désactivé" : "Renouvellement manuel"}</p>
                 {!status?.subscription.cancel_at_period_end && <button type="button" onClick={() => void cancelRenewal()} disabled={busy} className="text-[11px] font-bold text-red-600 underline">Ne pas renouveler</button>}
-              </div>
+              </div>}
             </section>
 
             <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
@@ -352,8 +357,8 @@ export default function ViralAIPage() {
                 </div>
               )}
 
-              <button type="button" onClick={() => void runAudit()} disabled={busy || (mode === "account" ? (status?.usage.accountAudits ?? 0) >= 2 : (status?.usage.videoAudits ?? 0) >= 30)} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-blue-500 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Lancer l'analyse
+              <button type="button" onClick={() => void runAudit()} disabled={busy || (!isAdmin && (mode === "account" ? (status?.usage.accountAudits ?? 0) >= 2 : (status?.usage.videoAudits ?? 0) >= 30))} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-blue-500 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}{isAdmin ? "Lancer l'analyse (gratuit)" : "Lancer l'analyse"}
               </button>
             </section>
 
