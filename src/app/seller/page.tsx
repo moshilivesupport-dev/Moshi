@@ -636,11 +636,17 @@ export default function SellerDashboardPage() {
       }
 
       productCreated = true;
-      await loadProducts(userId);
+      await loadProducts(userId, isAdmin);
       resetForm();
       setShowForm(false);
 
-      if (uploadResult.errors.length > 0) {
+      if (result?.test_store === true || result?.status === "draft") {
+        window.alert(
+          result?.test_store === true
+            ? "Produit TEST enregistré en brouillon. Il n'est pas visible publiquement."
+            : t("Brouillon enregistré avec") + ` ${uploadedImages.length} ` + t("photo(s).")
+        );
+      } else if (uploadResult.errors.length > 0) {
         window.alert(
           t("Brouillon enregistré avec") + ` ${uploadedImages.length} ` +
           t("photo(s). Certains envois ont échoué :") + "\n" +
