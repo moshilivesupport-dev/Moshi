@@ -65,6 +65,21 @@ export async function POST(request: Request) {
 
   if (auth.role === "admin" && !shopId) return fail("La boutique cible est obligatoire pour une action administrateur.", 400);
 
+  let isTestStore = false;
+  if (auth.role === "admin" && shopId) {
+    const { data: targetShop, error: targetShopError } = await auth.adminClient
+      .from("stores")
+      .select("id,is_test_store")
+      .eq("id", shopId)
+      .maybeSingle();
+    if (targetShopError) {
+      console.error("Moshi admin target shop lookup:", targetShopError);
+      return fail("Impossible de vérifier la boutique cible.", 500);
+    }
+    if (!targetShop) return fail("Boutique introuvable.", 404);
+    isTestStore = targetShop.is_test_store === true;
+  }
+
   if (auth.role !== "admin") {
     const address = typeof body.shop_address === "string" ? body.shop_address.trim() : "";
     const country = typeof body.shop_country === "string" ? body.shop_country.trim() : "";
@@ -83,6 +98,7 @@ export async function POST(request: Request) {
       return fail("Impossible de vérifier la boutique.", 500);
     }
     if (!ownedShop) return fail("Boutique introuvable. Termine d'abord la création de ta boutique.", 404);
+    isTestStore = ownedShop.is_test_store === true;
 
     // A TEST shop remains pending and cannot be made public by product creation.
     const shopPatch: Record<string, unknown> = {
@@ -135,5 +151,14 @@ export async function POST(request: Request) {
     return fail("Impossible d'enregistrer le produit.", 500);
   }
 
-  return NextResponse.json({ success: true, product_id: data }, { status: 201, headers: { "Cache-Control": "no-store" } });
+  const resultingStatus = isTestStore || !publish
+    ? "draft"
+    : stock === 0
+      ? "out_of_stock"
+      : "active";
+
+  return NextResponse.json(
+    { success: true, product_id: data, status: resultingStatus, test_store: isTestStore },
+    { status: 201, headers: { "Cache-Control": "no-store" } }
+  );
 }
