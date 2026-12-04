@@ -579,26 +579,19 @@ export default function HomeFeed({
         videosQuery = videosQuery.in("user_id", followedIds);
       }
 
-      const { data: videosData, error: videosError } = await videosQuery;
+      const { data: recentVideosData, error: recentVideosError } = await videosQuery;
+      if (recentVideosError) throw recentVideosError;
 
-      if (videosError) throw videosError;
-      let feedVideoRows = videosData || [];
-
-      // Keep the creator's own public uploads discoverable in their Pour toi feed,
-      // even if they previously opened them and they exist in view history.
-      if (mode === "forYou" && currentUser) {
-        const { data: ownVideos, error: ownVideosError } = await supabase
-          .from("videos")
-          .select("id, url, thumbnail_url, sound_id, caption, like_count, comment_count, share_count, user_id, created_at, allow_download, product_id, subtitle_segments")
-          .eq("user_id", currentUser.id)
-          .eq("status", "published")
-          .eq("is_public", true)
-          .is("product_id", null)
-          .order("created_at", { ascending: false })
-          .limit(30);
-        if (ownVideosError) throw ownVideosError;
-        const existingIds = new Set(feedVideoRows.map(video => video.id));
-        feedVideoRows = [...feedVideoRows, ...(ownVideos || []).filter(video => !existingIds.has(video.id))];
+      // Pour toi tire directement dans l'ensemble des vidéos publiques publiées,
+      // en excluant les contenus Boutique. Le tirage est renouvelé à chaque chargement.
+      let feedVideoRows = recentVideosData || [];
+      if (mode === "forYou") {
+        const { data: randomVideos, error: randomVideosError } = await supabase.rpc(
+          "get_random_public_videos",
+          { p_limit: 100 }
+        );
+        if (randomVideosError) throw randomVideosError;
+        feedVideoRows = (randomVideos || []) as typeof feedVideoRows;
       }
 
       if (mode === "following" && followedIds?.length) {
@@ -615,17 +608,14 @@ export default function HomeFeed({
 
       const excludedIds = new Set<string>();
       if (currentUser && mode === "forYou") {
-        const [hiddenResult, historyResult] = await Promise.all([
-          supabase.from("video_hidden").select("video_id").eq("user_id", currentUser.id),
-          supabase.from("video_view_history").select("video_id").eq("user_id", currentUser.id).order("viewed_at", { ascending: false }).limit(200),
-        ]);
-        if (hiddenResult.error) throw hiddenResult.error;
-        if (historyResult.error) throw historyResult.error;
-        (hiddenResult.data || []).forEach(row => excludedIds.add(row.video_id));
-        (historyResult.data || []).forEach(row => {
-          const viewedVideo = feedVideoRows.find(video => video.id === row.video_id);
-          if (viewedVideo?.user_id !== currentUser.id) excludedIds.add(row.video_id);
-        });
+        // L'historique de visionnage ne retire plus les vidéos du fil :
+        // les contenus publics peuvent réapparaître dans un nouvel ordre aléatoire.
+        const { data: hiddenRows, error: hiddenError } = await supabase
+          .from("video_hidden")
+          .select("video_id")
+          .eq("user_id", currentUser.id);
+        if (hiddenError) throw hiddenError;
+        (hiddenRows || []).forEach(row => excludedIds.add(row.video_id));
       }
       let promotedIds = new Set<string>();
       let promotionMap = new Map<string,string>();
@@ -846,16 +836,17 @@ export default function HomeFeed({
       if (requestId === loadRequestRef.current && mode === "forYou") {
         // Repli indépendant de l'algorithme recommandé : vidéos publiques récentes.
         try {
-          const { data: recent, error: recentError } = await supabase
-            .from("videos")
-            .select("id,url,thumbnail_url,sound_id,caption,like_count,comment_count,share_count,user_id,created_at,allow_download,product_id,subtitle_segments")
-            .eq("status", "published")
-            .eq("is_public", true)
-            .is("product_id", null)
-            .order("created_at", { ascending: false })
-            .limit(30);
-          if (recentError) throw recentError;
-          const safeRows = recent || [];
+          const { data: randomRows, error: randomError } = await supabase.rpc(
+            "get_random_public_videos",
+            { p_limit: 100 }
+          );
+          if (randomError) throw randomError;
+          const safeRows = (randomRows || []) as Array<{
+            id: string; url: string; thumbnail_url: string | null; sound_id: string | null;
+            caption: string | null; like_count: number | null; comment_count: number | null;
+            share_count: number | null; user_id: string; created_at: string;
+            allow_download: boolean | null; product_id: string | null; subtitle_segments: unknown;
+          }>;
           const ids = [...new Set(safeRows.map(row => row.user_id))];
           const { data: profiles, error: profilesError } = ids.length
             ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified").in("id", ids)
