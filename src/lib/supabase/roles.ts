@@ -53,6 +53,21 @@ export async function requireRole(
     return { ok: false as const, status: 403, error: "Action non autorisée." };
   }
 
+  if (profile.role === "admin") {
+    const { data: adminRecord, error: adminError } = await adminClient
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
+    if (adminError) {
+      console.error("Moshi admin role lookup:", adminError);
+      return { ok: false as const, status: 500, error: "Impossible de vérifier les autorisations." };
+    }
+    if (!adminRecord) {
+      return { ok: false as const, status: 403, error: "Action non autorisée." };
+    }
+  }
+
   if (
     (profile.role === "seller" || profile.role === "vendeur") &&
     profile.seller_status !== "approved"
