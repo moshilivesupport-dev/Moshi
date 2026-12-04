@@ -38,7 +38,7 @@ const POPULAR_HASHTAGS = [
 ];
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const MAX_DURATION = 45;
+const MAX_DURATION = 180;
 
 const ALLOWED_TYPES = [
   "video/mp4",
@@ -450,7 +450,7 @@ export default function CreatePageContent() {
 
       if (videoDuration > MAX_DURATION) {
         setError(
-          "La vidéo ne doit pas dépasser 45 secondes avant la migration 011."
+          "La vidéo ne doit pas dépasser 3 minutes (180 secondes)."
         );
         event.target.value = "";
         return;
