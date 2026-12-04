@@ -123,11 +123,11 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               { name: "Snapchat" as const, bg: "bg-[#FFFC00] text-black", url: "https://www.snapchat.com/", channel: "snapchat" },
               { name: "WhatsApp" as const, bg: "bg-[#25D366]", url: `https://wa.me/?text=${encodeURIComponent(shareUrl)}`, channel: "whatsapp" },
             ]).map(item => <button key={item.name} onClick={() => act(item.channel, async () => {
+              const opened = window.open(item.url, "_blank", "noopener,noreferrer");
+              if (!opened) throw new Error("Ouverture de l’application bloquée.");
               if (item.name === "Instagram" || item.name === "YouTube" || item.name === "Snapchat") {
                 await navigator.clipboard.writeText(shareUrl);
               }
-              const opened = window.open(item.url, "_blank", "noopener,noreferrer");
-              if (!opened) throw new Error("Ouverture de l’application bloquée.");
               await recordShare(item.channel);
             })} disabled={!!busy} className="flex h-10 min-w-[116px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50">
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ${item.bg}`}><SocialLogo name={item.name}/></span>
@@ -142,8 +142,8 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}),disabled:!allowDownload},
-              {label:"Duo",icon:Users,fn:()=>setError("La création Duo nécessite encore son écran d’enregistrement dédié.")},
-              {label:"Collage",icon:BookOpen,fn:()=>setError("La création Collage nécessite encore son éditeur vidéo dédié.")},
+              {label:"Duo",icon:Users,fn:()=>window.location.assign("/create/record?mode=duo&videoId="+encodeURIComponent(videoId))},
+              {label:"Collage",icon:BookOpen,fn:()=>window.location.assign("/create/record?mode=collage&videoId="+encodeURIComponent(videoId))},
               {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
               ...(isOwner ? [{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}] : []),
