@@ -26,6 +26,7 @@ type SellerProduct = {
   currency: string;
   stock: number;
   images: ProductImage[] | null;
+  store_name?: string | null;
 };
 
 function getProductImage(images: ProductImage[] | null): string | null {
@@ -108,8 +109,9 @@ function StartLiveForm() {
 
         const currentRole = profile.role || "acheteur";
         const approved =
-          profile.seller_status === "approved" &&
-          (currentRole === "vendeur" || currentRole === "seller");
+          currentRole === "admin" ||
+          (profile.seller_status === "approved" &&
+            (currentRole === "vendeur" || currentRole === "seller"));
 
         if (!active) return;
 
@@ -124,27 +126,39 @@ function StartLiveForm() {
         }
 
         if (approved) {
-          const { data: productRows, error: productsError } = await supabase
-            .from("products")
-            .select("id,title,price,currency,stock,images")
-            .eq("seller_id", user.id)
-            .eq("status", "active")
-            .gt("stock", 0)
-            .order("created_at", { ascending: false });
-
-          if (productsError) throw productsError;
+          let productRows: any[] = [];
+          if (currentRole === "admin") {
+            const { data: sessionData } = await supabase.auth.getSession();
+            const token = sessionData.session?.access_token;
+            if (!token) throw new Error("Session expirée. Reconnecte-toi.");
+            const response = await fetch("/api/products?include_products=1", {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: "no-store",
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.error || "Impossible de charger les produits des boutiques.");
+            productRows = result?.products || [];
+          } else {
+            const { data, error: productsError } = await supabase
+              .from("products")
+              .select("id,title,price,currency,stock,images")
+              .eq("seller_id", user.id)
+              .eq("status", "active")
+              .gt("stock", 0)
+              .order("created_at", { ascending: false });
+            if (productsError) throw productsError;
+            productRows = data || [];
+          }
 
           if (!active) return;
 
           setProducts(
-            (productRows || []).map((product: any) => ({
+            productRows.map((product: any) => ({
               ...product,
               price: Number(product.price || 0),
               stock: Number(product.stock || 0),
               currency: product.currency || "XOF",
-              images: Array.isArray(product.images)
-                ? product.images
-                : [],
+              images: Array.isArray(product.images) ? product.images : [],
             }))
           );
         }
@@ -328,7 +342,7 @@ function StartLiveForm() {
           />
         </div>
 
-        {sellerApproved && (
+        {mode === "vendeur" && sellerApproved && (
           <section>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-bold text-gray-500 ml-1">
@@ -397,7 +411,7 @@ function StartLiveForm() {
                         {formatMoney(product.price)}
                       </p>
                       <p className="text-[10px] text-gray-400 mt-1">
-                        Stock : {product.stock}
+                        Stock : {product.stock}{product.store_name ? ` · ${product.store_name}` : ""}
                       </p>
                     </button>
                   );
