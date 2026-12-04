@@ -20,7 +20,6 @@ export default function SoundPage() {
   const [sound, setSound] = useState<Sound | null>(null);
   const [videos, setVideos] = useState<Video[]>([]);
   const [usageCount, setUsageCount] = useState(0);
-  const [favoriteCount, setFavoriteCount] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,21 +28,18 @@ export default function SoundPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: soundData, error: soundError }, { data: items, error: videoError }, { count: uses, error: countError }, { count: favorites, error: favoriteCountError }, { data: auth }] = await Promise.all([
+    const [{ data: soundData, error: soundError }, { data: items, error: videoError }, { count: uses, error: countError }, { data: auth }] = await Promise.all([
       supabase.from("sounds").select("id,title,artist,audio_url,duration,usage_count").eq("id", params.id).maybeSingle(),
       supabase.from("videos").select("id,thumbnail_url,caption,view_count").eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null).order("created_at", { ascending: false }).limit(60),
-      supabase.from("videos").select("id", { count: "exact", head: true }).eq("sound_id", params.id).eq("status", "published").eq("is_public", true),
-      supabase.from("sound_favorites").select("sound_id", { count: "exact", head: true }).eq("sound_id", params.id),
+      supabase.from("videos").select("id", { count: "exact", head: true }).eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null),
       supabase.auth.getUser(),
     ]);
     if (soundError) console.error("Chargement son :", soundError);
     if (videoError) console.error("Vidéos associées au son :", videoError);
     if (countError) console.error("Compteur d'utilisations :", countError);
-    if (favoriteCountError) console.error("Compteur de favoris :", favoriteCountError);
     setSound(soundData as Sound | null);
     setVideos((items || []) as Video[]);
     setUsageCount(uses ?? Number(soundData?.usage_count || 0));
-    setFavoriteCount(favorites ?? 0);
     const user = auth.data?.user;
     setUserId(user?.id || null);
     if (user) {
@@ -63,7 +59,6 @@ export default function SoundPage() {
     setError("");
     const previous = isFavorite;
     setIsFavorite(!previous);
-    setFavoriteCount(value => Math.max(0, value + (previous ? -1 : 1)));
     try {
       const result = previous
         ? await supabase.from("sound_favorites").delete().eq("sound_id", params.id).eq("user_id", userId)
@@ -72,7 +67,6 @@ export default function SoundPage() {
     } catch (e) {
       console.error("Favori du son :", e);
       setIsFavorite(previous);
-      setFavoriteCount(value => Math.max(0, value + (previous ? 1 : -1)));
       setError("Impossible de modifier ce favori. Réessaie.");
     } finally { setBusy(false); }
   };
@@ -90,7 +84,6 @@ export default function SoundPage() {
           <p className="mt-1 text-sm text-gray-500">{sound.artist || "Créateur Moshi"}</p>
           <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-500">
             <span>{compactCount(usageCount)} utilisations</span>
-            <span>{compactCount(favoriteCount)} favoris</span>
           </div>
           {sound.audio_url && <audio controls preload="none" src={sound.audio_url} className="mx-auto mt-4 w-full max-w-sm"/>}
           <div className="mt-4 flex justify-center gap-2">
