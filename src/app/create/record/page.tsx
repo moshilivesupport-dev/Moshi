@@ -233,6 +233,10 @@ export default function RecordVideoPage() {
       if (remixMode && (!original || original.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) {
         throw new Error("La vidéo d'origine n'est pas encore prête. Attends quelques secondes.");
       }
+      if (original) {
+        original.muted = false;
+        await original.play();
+      }
       const draw = () => {
         if (!ctx || !source) return;
         ctx.filter = filter === "none" ? "none" : filter;
