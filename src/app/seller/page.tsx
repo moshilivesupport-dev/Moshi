@@ -48,6 +48,7 @@ interface ProductPhoto {
   id: string;
   file: File;
   preview: string;
+  progress?: number;
 }
 
 interface ProductShop {
@@ -67,6 +68,79 @@ const ALLOWED_IMAGE_TYPES = [
 
 const inputClass =
   "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-900 outline-none focus:border-purple-400";
+
+async function compressProductPhoto(source: File): Promise<File> {
+  let bitmap: ImageBitmap | null = null;
+  let width = 0;
+  let height = 0;
+  let draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
+
+  if (typeof createImageBitmap === "function") {
+    try {
+      bitmap = await createImageBitmap(source, { imageOrientation: "from-image" });
+      width = bitmap.width;
+      height = bitmap.height;
+      draw = (ctx, w, h) => ctx.drawImage(bitmap as ImageBitmap, 0, 0, w, h);
+    } catch {
+      bitmap = null;
+    }
+  }
+
+  if (!bitmap) {
+    const objectUrl = URL.createObjectURL(source);
+    try {
+      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const element = new window.Image();
+        element.onload = () => resolve(element);
+        element.onerror = () => reject(new Error("Image illisible."));
+        element.src = objectUrl;
+      });
+      width = image.naturalWidth;
+      height = image.naturalHeight;
+      draw = (ctx, w, h) => ctx.drawImage(image, 0, 0, w, h);
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  if (!width || !height || !draw) throw new Error("Dimensions de photo invalides.");
+  const scale = Math.min(1, 1600 / Math.max(width, height));
+  const outWidth = Math.max(1, Math.round(width * scale));
+  const outHeight = Math.max(1, Math.round(height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = outWidth;
+  canvas.height = outHeight;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Compression photo indisponible.");
+  draw(context, outWidth, outHeight);
+  bitmap?.close();
+
+  const encode = (type: string, quality: number) =>
+    new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => blob ? resolve(blob) : reject(new Error("Compression photo échouée.")),
+        type,
+        quality
+      );
+    });
+
+  let blob = await encode("image/webp", 0.8);
+  let extension = blob.type === "image/webp" ? "webp" : "jpg";
+  if (blob.size > MAX_FILE_SIZE || blob.type !== "image/webp") {
+    blob = await encode("image/jpeg", 0.8);
+    extension = "jpg";
+  }
+  if (blob.size > MAX_FILE_SIZE) {
+    blob = await encode("image/jpeg", 0.65);
+  }
+  if (blob.size > MAX_FILE_SIZE) {
+    throw new Error("La photo dépasse encore 5 Mo après compression.");
+  }
+  return new File([blob], source.name.replace(/\\.[^.]+$/, "") + "." + extension, {
+    type: blob.type || "image/jpeg",
+    lastModified: Date.now(),
+  });
+}
 
 export default function SellerDashboardPage() {
   const router = useRouter();
@@ -232,52 +306,38 @@ export default function SellerDashboardPage() {
     });
   };
 
-  const handlePhotosChange = (
+  const handlePhotosChange = async (
     event: React.ChangeEvent<HTMLInputElement>
   ) => {
     const files = Array.from(event.target.files || []);
-
     event.target.value = "";
-
     if (!files.length) return;
 
     const accepted: ProductPhoto[] = [];
-
-    for (const file of files) {
+    for (const source of files) {
       if (photos.length + accepted.length >= MAX_PHOTOS) {
-        window.alert(
-          t(`Maximum ${MAX_PHOTOS} photos par produit.`)
-        );
+        window.alert(t(`Maximum ${MAX_PHOTOS} photos par produit.`));
         break;
       }
-
-      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        window.alert(
-          `${file.name} : ${t("Utilise JPG, PNG ou WebP.")}`
-        );
+      if (!ALLOWED_IMAGE_TYPES.includes(source.type)) {
+        window.alert(`${source.name} : ${t("Utilise JPG, PNG ou WebP.")}`);
         continue;
       }
-
-      if (file.size > MAX_FILE_SIZE) {
+      try {
+        const file = await compressProductPhoto(source);
+        accepted.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          file,
+          preview: URL.createObjectURL(file),
+          progress: 0,
+        });
+      } catch (error) {
         window.alert(
-          `${file.name} ${t("dépasse la limite de 5 Mo.")}`
+          `${source.name} : ${error instanceof Error ? error.message : t("Compression impossible.")}`
         );
-        continue;
       }
-
-      accepted.push({
-        id:
-          `${Date.now()}-` +
-          Math.random().toString(36).slice(2),
-        file,
-        preview: URL.createObjectURL(file),
-      });
     }
-
-    setPhotos((current) => [
-      ...current,
-      ...accepted,
-    ]);
+    setPhotos((current) => [...current, ...accepted]);
   };
 
   const removePhoto = (photoId: string) => {
