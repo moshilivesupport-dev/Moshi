@@ -45,6 +45,7 @@ export async function POST(request: Request) {
   const categoryId = typeof body.category_id === "string" ? body.category_id : null;
 
   if (name.length < 3 || name.length > 120) return fail("Le nom doit contenir entre 3 et 120 caractères.", 400);
+  if (description.length < 10 || description.length > 2000) return fail("La description doit contenir entre 10 et 2000 caractères.", 400);
   if (!Number.isSafeInteger(price) || price <= 0) return fail("Le prix doit être un entier positif en FCFA.", 400);
   if (promoPrice !== null && (!Number.isSafeInteger(promoPrice) || promoPrice <= 0 || promoPrice >= price)) {
     return fail("Le prix promotionnel doit être positif et inférieur au prix normal.", 400);
