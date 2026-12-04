@@ -15,7 +15,6 @@ import {
   Heart,
   MoreVertical,
   Trash2,
-  BadgeCheck,
   Settings,
   MessageCircle,
   Loader2,
@@ -720,11 +719,26 @@ export default function ProfileView({
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <h1 className="text-2xl font-bold">{name}</h1>
               {isVerified && (
-                <BadgeCheck
-                  className="h-5 w-5 shrink-0 fill-blue-500 text-blue-500"
+                <svg
+                  viewBox="0 0 24 24"
+                  role="img"
                   aria-label="Compte certifié"
                   title="Compte certifié"
-                />
+                  className="h-[22px] w-[22px] shrink-0 drop-shadow-sm"
+                >
+                  <path
+                    d="M12 1.25 14.35 2.6l2.7-.15 1.15 2.45 2.45 1.15-.15 2.7L21.85 11l-1.35 2.35.15 2.7-2.45 1.15-1.15 2.45-2.7-.15L12 20.85l-2.35-1.35-2.7.15-1.15-2.45-2.45-1.15.15-2.7L2.15 11 3.5 8.65l-.15-2.7L5.8 4.8l1.15-2.45 2.7.15L12 1.25Z"
+                    fill="#2589F5"
+                  />
+                  <path
+                    d="m7.8 11.9 2.7 2.65 5.75-5.8"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               )}
 
               {isAdmin && (
