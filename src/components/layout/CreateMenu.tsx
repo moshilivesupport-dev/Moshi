@@ -3,16 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  X,
-  Video,
-  Upload,
-  Radio,
-  ShoppingBag,
-  Loader2,
-  CalendarClock,
-  Swords,
-} from "lucide-react";
+import { X, Upload, Radio, ShoppingBag, Loader2, CalendarClock, Swords } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 interface CreateMenuProps {
@@ -22,34 +13,22 @@ interface CreateMenuProps {
 
 type UserRole = "acheteur" | "vendeur" | "admin";
 
-export default function CreateMenu({
-  isOpen,
-  onClose,
-}: CreateMenuProps) {
+export default function CreateMenu({ isOpen, onClose }: CreateMenuProps) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-
   const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (!isOpen) return;
-
     let cancelled = false;
-
     const loadRole = async () => {
       setLoading(true);
       setError("");
-
       try {
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
         if (authError) throw authError;
-
         if (!user) {
           if (!cancelled) {
             setRole(null);
@@ -57,36 +36,15 @@ export default function CreateMenu({
           }
           return;
         }
-
-        const { data: profile, error: profileError } =
-          await supabase
-            .from("profiles")
-            .select("role")
-            .eq("id", user.id)
-            .maybeSingle();
-
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles").select("role").eq("id", user.id).maybeSingle();
         if (profileError) throw profileError;
-
         const metadataRole = user.app_metadata?.role;
         const rawRole = profile?.role || metadataRole || "acheteur";
-
         let normalizedRole: UserRole = "acheteur";
-
-        if (rawRole === "admin" || metadataRole === "admin") {
-          normalizedRole = "admin";
-        } else if (
-          rawRole === "vendeur" ||
-          rawRole === "seller" ||
-          rawRole === "vendor" ||
-          rawRole === "merchant" ||
-          rawRole === "pro"
-        ) {
-          normalizedRole = "vendeur";
-        }
-
-        if (!cancelled) {
-          setRole(normalizedRole);
-        }
+        if (rawRole === "admin" || metadataRole === "admin") normalizedRole = "admin";
+        else if (["vendeur", "seller", "vendor", "merchant", "pro"].includes(rawRole)) normalizedRole = "vendeur";
+        if (!cancelled) setRole(normalizedRole);
       } catch (err) {
         console.error("Erreur récupération rôle utilisateur :", err);
         if (!cancelled) {
@@ -94,253 +52,114 @@ export default function CreateMenu({
           setError("Impossible de charger les autorisations du compte.");
         }
       } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        if (!cancelled) setLoading(false);
       }
     };
-
     void loadRole();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [isOpen, supabase]);
 
   const handleAction = (path: string) => {
     onClose();
     router.push(path);
   };
-
   const handleLive = () => {
-    if (role === "vendeur") {
-      handleAction("/live/start");
-      return;
-    }
-
-    if (role === "acheteur" || role === "admin") {
-      handleAction("/live/start?mode=simple");
-    }
+    handleAction(role === "vendeur" ? "/live/start" : "/live/start?mode=simple");
   };
+
+  const tileClass = "group flex min-h-[116px] flex-col items-center justify-center gap-2 rounded-[22px] border border-white/75 bg-white/55 p-4 text-center shadow-[0_5px_18px_rgba(30,27,75,0.07)] backdrop-blur-xl transition active:scale-[0.97]";
+  const iconClass = "flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] text-white shadow-[0_5px_14px_rgba(108,99,240,0.22)]";
 
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
+          <motion.button
+            type="button"
+            aria-label="Fermer le menu Ajouter"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60]"
+            className="fixed inset-0 z-[260] bg-[#1E1B4B]/35 backdrop-blur-sm"
           />
-
-          <motion.div
+          <motion.section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="moshi-add-menu-title"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed bottom-0 left-0 right-0 z-[70] bg-white rounded-t-[32px] p-5 pb-safe max-h-[90vh] overflow-y-auto"
+            transition={{ type: "spring", damping: 26, stiffness: 230 }}
+            className="fixed bottom-0 left-0 right-0 z-[270] max-h-[88dvh] overflow-y-auto rounded-t-[30px] border border-white/80 bg-[rgba(237,230,247,0.96)] px-5 pb-[calc(18px+env(safe-area-inset-bottom))] pt-5 text-[#1E1B4B] shadow-[0_-12px_38px_rgba(30,27,75,0.18)] backdrop-blur-2xl"
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-[#1E1B4B]/20" />
+            <header className="mb-5 flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-extrabold text-moshi-text">
-                  Créer
-                </h2>
-
-                {role === "acheteur" && (
-                  <p className="mt-0.5 text-[11px] text-gray-500">
-                    Partage ton contenu avec la communauté
-                  </p>
-                )}
-
-                {role === "vendeur" && (
-                  <p className="mt-0.5 text-[11px] text-gray-500">
-                    Publie et développe ta boutique
-                  </p>
-                )}
+                <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.2em] text-violet-600">MOSHI</p>
+                <h2 id="moshi-add-menu-title" className="text-xl font-extrabold">Ajouter</h2>
+                <p className="mt-1 text-xs text-[#1E1B4B]/65">Partage, vends et retrouve ta communauté</p>
               </div>
-
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Fermer"
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600"
-              >
-                <X size={16} />
+              <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full border border-white/80 bg-white/65 text-[#1E1B4B] shadow-sm">
+                <X size={18} />
               </button>
-            </div>
+            </header>
 
             {loading ? (
-              <div className="flex justify-center py-6">
-                <Loader2 className="w-6 h-6 text-moshi-purple animate-spin" />
-              </div>
+              <div className="flex justify-center py-10"><Loader2 className="h-7 w-7 animate-spin text-violet-600" /></div>
             ) : error ? (
-              <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-center">
-                <p className="text-xs text-red-600">{error}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRole(null);
-                    setError("");
-                    setLoading(true);
-                    router.refresh();
-                  }}
-                  className="mt-2 text-xs font-bold text-moshi-purple"
-                >
-                  Actualiser
-                </button>
+              <div className="rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-center">
+                <p className="text-xs font-medium text-rose-700">{error}</p>
+                <button type="button" onClick={() => { setRole(null); setError(""); setLoading(true); router.refresh(); }} className="mt-3 rounded-full bg-white px-4 py-2 text-xs font-bold text-violet-700 shadow-sm">Actualiser</button>
               </div>
             ) : role ? (
-              <div className="flex flex-col gap-2">
-                
-                {/* LIGNE 1 : Vidéos */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAction("/create/record")} 
-                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
-                  >
-                    <div className="w-10 h-10 rounded-xl moshi-gradient flex items-center justify-center text-white shadow-sm">
-                      <Video size={18} />
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-moshi-text text-xs">
-                        Enregistrer
-                      </p>
-                      <p className="text-[10px] text-gray-500 mt-0.5">
-                        Caméra
-                      </p>
-                    </div>
-                  </button>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={() => handleAction("/create")} className={tileClass}>
+                  <span className={iconClass}><Upload size={20} /></span>
+                  <span>
+                    <span className="block text-xs font-extrabold">Publier une vidéo</span>
+                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Choisir dans la galerie</span>
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleAction("/create")}
-                    className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center text-white shadow-sm">
-                      <Upload size={18} />
-                    </div>
-                    <div className="text-center">
-                      <p className="font-bold text-moshi-text text-xs">
-                        Publier une vidéo
-                      </p>
-                      <p className="text-[10px] text-gray-500 mt-0.5">
-                        Choisir une vidéo
-                      </p>
-                    </div>
-                  </button>
-                </div>
+                <button type="button" onClick={() => handleAction("/seller")} className={tileClass}>
+                  <span className={iconClass}><ShoppingBag size={20} /></span>
+                  <span>
+                    <span className="block text-xs font-extrabold">Ajouter un produit</span>
+                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">{role === "vendeur" ? "Publier dans ma boutique" : "Ouvrir mon espace vendeur"}</span>
+                  </span>
+                </button>
 
-                {/* LIGNE 2 : Actions Vendeur / Admin */}
-                {role === "vendeur" && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {role === "vendeur" && (
-                      <button
-                        type="button"
-                        onClick={() => handleAction("/live/start")}
-                        className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
-                      >
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-sm">
-                          <Radio size={18} />
-                        </div>
-                        <div className="text-center">
-                          <p className="font-bold text-moshi-text text-xs">
-                            Live
-                          </p>
-                          <p className="text-[10px] text-gray-500 mt-0.5">
-                            Vendre en direct
-                          </p>
-                        </div>
-                      </button>
-                    )}
+                <button type="button" onClick={handleLive} className={tileClass + " col-span-2 min-h-[76px] flex-row justify-start px-4 text-left"}>
+                  <span className={iconClass}><Radio size={20} /></span>
+                  <span className="flex-1">
+                    <span className="block text-xs font-extrabold">{role === "vendeur" ? "Lancer un live vendeur" : "Lancer un live"}</span>
+                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Diffuser en direct avec ta communauté</span>
+                  </span>
+                </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleAction("/seller")}
-                      className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-gray-50 active:scale-95 transition"
-                    >
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-orange-400 flex items-center justify-center text-white shadow-sm">
-                        <ShoppingBag size={18} />
-                      </div>
-                      <div className="text-center">
-                        <p className="font-bold text-moshi-text text-xs">
-                          Ajouter un article
-                        </p>
-                        <p className="text-[10px] text-gray-500 mt-0.5">
-                          Publier dans ma boutique
-                        </p>
-                      </div>
-                    </button>
-                  </div>
-                )}
+                <button type="button" onClick={() => handleAction("/live/schedule")} className={tileClass}>
+                  <span className={iconClass}><CalendarClock size={20} /></span>
+                  <span>
+                    <span className="block text-xs font-extrabold">Planifier un live</span>
+                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Choisir une date</span>
+                  </span>
+                </button>
 
-                {role !== "vendeur" && role !== "admin" && (
-                  <button
-                    type="button"
-                    onClick={() => handleAction("/seller")}
-                    className="flex items-center gap-3 rounded-2xl border border-purple-100 bg-purple-50 p-3 text-left active:scale-[0.98] transition"
-                  >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white">
-                      <ShoppingBag size={18} />
-                    </div>
-                    <div className="flex-1">
-                      <p className="text-xs font-bold text-moshi-text">Ouvrir ma boutique</p>
-                      <p className="mt-0.5 text-[10px] text-gray-500">Créer mon espace vendeur</p>
-                    </div>
-                  </button>
-                )}
-
-                {/* LIGNE 3 : Live classique */}
-                {role !== "vendeur" && (
-                  <button
-                    type="button"
-                    onClick={handleLive}
-                    className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-gray-50 active:scale-95 transition border border-gray-100"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center text-white shadow-sm">
-                      <Radio size={16} />
-                    </div>
-                    <div className="text-left flex-1">
-                      <p className="font-bold text-moshi-text text-xs">
-                        {role === "admin" ? "Passer en live" : "Lancer un Live"}
-                      </p>
-                    </div>
-                  </button>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={() => handleAction("/live/schedule")} className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-purple-100 bg-purple-50 p-4 text-center active:scale-95 transition">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white"><CalendarClock size={18} /></div>
-                    <div><p className="text-xs font-bold text-moshi-text">Planifier un live</p><p className="mt-0.5 text-[10px] font-semibold text-gray-500">Choisir une date</p></div>
-                  </button>
-                  <button type="button" onClick={() => handleAction("/live/match/new")} className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-sky-100 bg-sky-50 p-4 text-center active:scale-95 transition">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-violet-500 text-white"><Swords size={18} /></div>
-                    <div><p className="text-xs font-bold text-moshi-text">Match</p><p className="mt-0.5 text-[10px] font-semibold text-gray-500">Défier un créateur</p></div>
-                  </button>
-                </div>
-
+                <button type="button" onClick={() => handleAction("/live/match/new")} className={tileClass}>
+                  <span className={iconClass}><Swords size={20} /></span>
+                  <span>
+                    <span className="block text-xs font-extrabold">Match</span>
+                    <span className="mt-1 block text-[10px] text-[#1E1B4B]/60">Défier un créateur</span>
+                  </span>
+                </button>
               </div>
             ) : null}
 
-            <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px]">
-              <button
-                type="button"
-                onClick={onClose}
-                className="text-gray-500 font-medium"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAction("/create")}
-                className="text-moshi-purple font-bold flex items-center gap-1"
-              >
-                Tout voir →
-              </button>
+            <div className="mt-5 flex justify-center border-t border-white/70 pt-4">
+              <button type="button" onClick={onClose} className="rounded-full px-5 py-2 text-xs font-semibold text-[#1E1B4B]/65">Fermer</button>
             </div>
-          </motion.div>
+          </motion.section>
         </>
       )}
     </AnimatePresence>
