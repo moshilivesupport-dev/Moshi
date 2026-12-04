@@ -115,7 +115,6 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
         </div>
         <div className="border-t border-[#1E1B4B]/10 pt-2.5">
           <p className="mb-2 text-[11px] font-extrabold tracking-wider text-[#514B78]">PARTAGER</p>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#514B78]/75">Réseaux sociaux</p>
           <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {([
               { name: "Instagram" as const, bg: "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600", url: "https://www.instagram.com/direct/inbox/", channel: "instagram" },
@@ -131,15 +130,11 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               if (!opened) throw new Error("Ouverture de l’application bloquée.");
               await recordShare(item.channel);
             })} disabled={!!busy} className="flex h-10 min-w-[116px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white ${item.bg}`}><SocialLogo name={item.name}/></span>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white ${item.bg}`}><SocialLogo name={item.name}/></span>
               <span className="text-xs font-semibold text-[#1E1B4B]">{item.name}</span>
             </button>)}
-          </div>
-          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#514B78]/75">Autres partages</p>
-          <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button onClick={copyLink} disabled={!!busy} className="flex h-10 min-w-[124px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/70 bg-white/80 text-[#514B78]"><Copy size={19}/></span><span className="text-xs font-semibold text-[#1E1B4B]">Copier le lien</span></button>
-            <button onClick={() => external("sms", `sms:?&body=${encodeURIComponent(shareUrl)}`)} disabled={!!busy} className="flex h-10 min-w-[100px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-800"><MessageCircle size={19}/></span><span className="text-xs font-semibold text-[#1E1B4B]">SMS</span></button>
-            <button onClick={() => act("native", async () => { if (!navigator.share) throw new Error("Partage système indisponible"); await navigator.share({ title: "Vidéo Moshi", url: shareUrl }); await recordShare("native"); })} disabled={!!busy} className="flex h-10 min-w-[100px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-800"><Share2 size={19}/></span><span className="text-xs font-semibold text-[#1E1B4B]">Plus</span></button>
+            <button onClick={copyLink} disabled={!!busy} className="flex h-10 min-w-[124px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/70 bg-white/80 text-[#514B78]"><Copy size={18}/></span><span className="text-xs font-semibold text-[#1E1B4B]">Copier le lien</span></button>
+            <button onClick={() => external("sms", `sms:?&body=${encodeURIComponent(shareUrl)}`)} disabled={!!busy} className="flex h-10 min-w-[92px] shrink-0 snap-start items-center gap-2 rounded-xl border border-white/80 bg-white/60 px-2.5 text-left shadow-sm disabled:opacity-50"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-800"><MessageCircle size={18}/></span><span className="text-xs font-semibold text-[#1E1B4B]">SMS</span></button>
           </div>
           <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-[#514B78]/75">Actions sur la vidéo</p>
           <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto overscroll-x-contain px-1 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
