@@ -18,6 +18,17 @@ export async function POST() {
     if (authError || !user) {
       return NextResponse.json({ error: "Connecte-toi pour activer Viral AI." }, { status: 401 });
     }
+    const admin = createAdminClient();
+    const { data: adminRecord, error: adminCheckError } = await admin
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminCheckError) throw adminCheckError;
+    if (adminRecord) {
+      return NextResponse.json({ error: "Viral AI est déjà offert aux administrateurs Moshi." }, { status: 409 });
+    }
+
     if (!user.email) {
       return NextResponse.json({ error: "Une adresse e-mail est nécessaire au paiement." }, { status: 400 });
     }
@@ -32,7 +43,6 @@ export async function POST() {
       return NextResponse.json({ error: "Le montant de l'abonnement est momentanément indisponible." }, { status: 503 });
     }
 
-    const admin = createAdminClient();
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("full_name,phone")
