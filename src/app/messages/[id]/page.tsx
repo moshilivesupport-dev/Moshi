@@ -28,6 +28,15 @@ type Message = {
   content: string | null;
   read: boolean;
   created_at: string;
+  attachment_url?: string | null;
+  message_type?: string | null;
+  video_id?: string | null;
+  videoPreview?: {
+    id: string;
+    caption: string | null;
+    thumbnail_url: string | null;
+    username: string | null;
+  } | null;
   delivery?: "sending" | "sent" | "failed";
 };
 
@@ -70,7 +79,7 @@ export default function ConversationPage() {
       const { data, error: messageError } = await supabase
         .from("messages")
         .select(
-          "id,conversation_id,sender_id,receiver_id,content,read,created_at"
+          "id,conversation_id,sender_id,receiver_id,content,read,created_at,attachment_url,message_type,video_id"
         )
         .eq("conversation_id", conversationId)
         .order("created_at", { ascending: true })
@@ -79,8 +88,47 @@ export default function ConversationPage() {
       if (messageError) throw messageError;
 
       const loaded = (data ?? []) as Message[];
+      const videoIds = [...new Set(loaded
+        .filter(message => message.message_type === "video")
+        .map(message => {
+          if (message.video_id) return message.video_id;
+          const match = message.attachment_url?.match(/\\/(?:video|videos)\\/([0-9a-f-]{36})(?:$|[/?#])/i);
+          return match?.[1] || null;
+        })
+        .filter((id): id is string => !!id))];
 
-      setMessages(loaded);
+      let enrichedMessages = loaded;
+      if (videoIds.length > 0) {
+        const { data: videoRows, error: videosError } = await supabase
+          .from("videos")
+          .select("id,caption,thumbnail_url,user_id")
+          .in("id", videoIds);
+        if (videosError) console.warn("Aperçu des vidéos partagées :", videosError);
+        const videoList = videoRows || [];
+        const authorIds = [...new Set(videoList.map(video => video.user_id).filter(Boolean))];
+        const { data: authors } = authorIds.length
+          ? await supabase.from("profiles").select("id,username").in("id", authorIds)
+          : { data: [] };
+        const authorMap = new Map((authors || []).map(author => [author.id, author.username]));
+        const videoMap = new Map(videoList.map(video => [video.id, video]));
+        enrichedMessages = loaded.map(message => {
+          const match = message.video_id
+            ? message.video_id
+            : message.attachment_url?.match(/\\/(?:video|videos)\\/([0-9a-f-]{36})(?:$|[/?#])/i)?.[1];
+          const video = match ? videoMap.get(match) : null;
+          return {
+            ...message,
+            videoPreview: video ? {
+              id: video.id,
+              caption: video.caption,
+              thumbnail_url: video.thumbnail_url,
+              username: authorMap.get(video.user_id) || null,
+            } : null,
+          };
+        });
+      }
+
+      setMessages(enrichedMessages);
 
       const unreadIds = loaded
         .filter(
@@ -581,9 +629,47 @@ export default function ConversationPage() {
                           : "border border-gray-100 bg-white text-moshi-text rounded-bl-sm"
                       }`}
                     >
-                      <p className="text-sm whitespace-pre-wrap break-words">
-                        {message.content}
-                      </p>
+                      {message.message_type === "video" && message.videoPreview ? (
+                        <Link
+                          href={"/video/" + message.videoPreview.id}
+                          className="mb-2 block w-[min(260px,65vw)] overflow-hidden rounded-xl border border-white/20 bg-black/10"
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/20">
+                            {message.videoPreview.thumbnail_url ? (
+                              <img
+                                src={message.videoPreview.thumbnail_url}
+                                alt="Aperçu de la vidéo partagée"
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center text-3xl">▶</div>
+                            )}
+                            <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white">▶</span>
+                          </div>
+                          <div className="p-2.5">
+                            <p className="text-[11px] font-bold opacity-75">
+                              Vidéo de @{message.videoPreview.username || "créateur Moshi"}
+                            </p>
+                            {message.videoPreview.caption && (
+                              <p className="mt-1 line-clamp-2 text-xs">{message.videoPreview.caption}</p>
+                            )}
+                            <p className="mt-2 text-[11px] font-extrabold">Voir la vidéo ↗</p>
+                          </div>
+                        </Link>
+                      ) : message.message_type === "video" && message.attachment_url ? (
+                        <Link href={message.attachment_url} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
+                          ▶ Ouvrir la vidéo partagée
+                        </Link>
+                      ) : null}
+                      {message.content && message.content !== "Je te partage cette vidéo Moshi" && (
+                        <p className="text-sm whitespace-pre-wrap break-words">
+                          {message.content}
+                        </p>
+                      )}
+                      {message.message_type === "video" && !message.videoPreview && (
+                        <p className="text-sm">Je te partage cette vidéo Moshi</p>
+                      )}
 
                       <div
                         className={`text-[10px] mt-1 text-right ${
