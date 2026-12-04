@@ -301,7 +301,7 @@ export default function CreatePageContent() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [profileRole, setProfileRole] = useState<string | null>(null);
+  const [canAddProducts, setCanAddProducts] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
@@ -394,7 +394,7 @@ export default function CreatePageContent() {
       try {
         const profileResponse = await fetch("/api/profile", { cache: "no-store" });
         const profileData = await profileResponse.json().catch(() => null);
-        if (profileResponse.ok && profileData?.role) setProfileRole(profileData.role);
+        if (profileResponse.ok) setCanAddProducts(profileData?.can_add_products === true);
       } catch (profileError) {
         console.warn("Profil Moshi indisponible pour les modes de création :", profileError);
       }
@@ -602,7 +602,7 @@ export default function CreatePageContent() {
           Nouvelle vidéo
         </h1>
 
-        {(["seller", "vendeur", "admin"].includes(profileRole || "")) ? (
+        {canAddProducts ? (
           <Link href="/seller" className="rounded-full moshi-gradient px-3 py-2 text-[10px] font-extrabold text-white">
             AJOUTER PRODUIT
           </Link>
@@ -616,7 +616,7 @@ export default function CreatePageContent() {
           <span aria-current="page" className="flex-1 rounded-xl bg-gray-900 px-3 py-2.5 text-center text-xs font-bold text-white">
             Vidéo
           </span>
-          {(["seller", "vendeur", "admin"].includes(profileRole || "")) && (
+          {canAddProducts && (
             <Link href="/seller" className="flex-1 rounded-xl px-3 py-2.5 text-center text-xs font-bold text-gray-600">
               AJOUTER PRODUIT
             </Link>
