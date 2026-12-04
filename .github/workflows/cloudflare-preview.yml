@@ -87,6 +87,7 @@ jobs:
             "/shop"
             "/seller"
             "/seller/orders"
+            "/security-test"
             "/wallet"
             "/admin"
           )
