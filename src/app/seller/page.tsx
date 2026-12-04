@@ -16,6 +16,8 @@ import {
   Store,
   ChevronLeft,
   ChevronRight,
+  Camera,
+  CameraOff,
 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
@@ -150,6 +152,7 @@ export default function SellerDashboardPage() {
   const supabase = createClient();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const {
     t,
@@ -179,6 +182,8 @@ export default function SellerDashboardPage() {
   const [sellerCountry, setSellerCountry] = useState("Togo");
 
   const [photos, setPhotos] = useState<ProductPhoto[]>([]);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraError, setCameraError] = useState("");
 
   const loadProducts = async (id: string, allStores = false) => {
     let query = supabase
@@ -300,6 +305,86 @@ export default function SellerDashboardPage() {
       mounted = false;
     };
   }, [router, supabase, t]);
+
+  const stopProductCamera = () => {
+    cameraStream?.getTracks().forEach((track) => track.stop());
+    setCameraStream(null);
+    if (videoRef.current) videoRef.current.srcObject = null;
+  };
+
+  const startProductCamera = async () => {
+    setCameraError("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(t("La caméra n'est pas prise en charge par ce navigateur."));
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1600 }, height: { ideal: 1600 } },
+      });
+      setCameraStream(stream);
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : "";
+      setCameraError(
+        name === "NotAllowedError" || name === "SecurityError"
+          ? t("Autorisation caméra refusée. Autorise la caméra dans les réglages du navigateur.")
+          : name === "NotFoundError"
+            ? t("Aucune caméra compatible n'a été détectée.")
+            : t("Impossible d'ouvrir la caméra. Ferme les autres applications qui l'utilisent.")
+      );
+    }
+  };
+
+  useEffect(() => {
+    if (!cameraStream || !videoRef.current) return;
+    videoRef.current.srcObject = cameraStream;
+    void videoRef.current.play().catch(() => setCameraError(t("Appuie sur la vidéo pour autoriser l'aperçu caméra.")));
+  }, [cameraStream, t]);
+
+  useEffect(() => {
+    return () => cameraStream?.getTracks().forEach((track) => track.stop());
+  }, [cameraStream]);
+
+  const captureProductPhoto = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError(t("La caméra n'est pas encore prête."));
+      return;
+    }
+    if (photos.length >= MAX_PHOTOS) {
+      setCameraError(t("Maximum huit photos par produit."));
+      return;
+    }
+    const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setCameraError(t("Capture photo indisponible."));
+      return;
+    }
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const toBlob = (type: string, quality: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+    let blob = await toBlob("image/webp", 0.8);
+    if (!blob || blob.type !== "image/webp") blob = await toBlob("image/jpeg", 0.8);
+    if (blob && blob.size > MAX_FILE_SIZE) blob = await toBlob("image/jpeg", 0.65);
+    if (!blob || blob.size > MAX_FILE_SIZE) {
+      setCameraError(t("La photo dépasse 5 Mo après compression."));
+      return;
+    }
+    const extension = blob.type === "image/webp" ? "webp" : "jpg";
+    const file = new File([blob], `moshi-product-${Date.now()}.${extension}`, { type: blob.type, lastModified: Date.now() });
+    const photo: ProductPhoto = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      file,
+      preview: URL.createObjectURL(file),
+      progress: 0,
+    };
+    setPhotos((current) => [...current, photo]);
+    setCameraError("");
+  };
 
   const releasePhotoPreviews = (
     items: ProductPhoto[]
@@ -800,6 +885,31 @@ export default function SellerDashboardPage() {
 
             <div className="space-y-4">
               <section>
+                <div className="mb-3 flex items-center gap-2">
+                  {!cameraStream ? (
+                    <button type="button" onClick={() => void startProductCamera()} disabled={saving || uploading || photos.length >= MAX_PHOTOS} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-3 py-3 text-xs font-bold text-purple-700 disabled:opacity-50">
+                      <Camera size={17} /> {t("Ouvrir la caméra")}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={stopProductCamera} disabled={saving || uploading} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-gray-100 px-3 py-3 text-xs font-bold text-gray-700">
+                      <CameraOff size={17} /> {t("Fermer la caméra")}
+                    </button>
+                  )}
+                </div>
+
+                {cameraStream && (
+                  <div className="mb-3 overflow-hidden rounded-2xl bg-black">
+                    <video ref={videoRef} autoPlay muted playsInline className="aspect-[3/4] max-h-[55vh] w-full object-cover" />
+                    <div className="flex items-center justify-center p-3">
+                      <button type="button" onClick={() => void captureProductPhoto()} disabled={photos.length >= MAX_PHOTOS || saving || uploading} aria-label={t("Prendre une photo")} className="flex h-14 w-14 items-center justify-center rounded-full border-4 border-white bg-white/20 text-white disabled:opacity-40">
+                        <span className="h-10 w-10 rounded-full bg-white" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {cameraError && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-2 text-xs text-red-700">{cameraError}</p>}
+
                 <div className="mb-2 flex items-center justify-between">
                   <label className="text-sm font-bold">
                     {t("Photos du produit")} *
