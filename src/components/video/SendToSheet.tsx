@@ -107,7 +107,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
       const { error: messageError } = await supabase.from("messages").insert({
         conversation_id: conversationId, sender_id: userId, receiver_id: contact.id,
         content: "Je te partage cette vidéo Moshi",
-        attachment_url: shareUrl, message_type: "video", read: false
+        attachment_url: shareUrl, video_id: videoId, message_type: "video", read: false
       });
       if (messageError) throw messageError;
       await recordShare("direct_message");
