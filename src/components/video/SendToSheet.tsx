@@ -130,7 +130,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"E-mail",icon:Send,bg:"bg-[#64748B] text-white",fn:()=>external("email",`mailto:?subject=${encodeURIComponent("Vidéo Moshi")}&body=${encodeURIComponent(shareUrl)}`)},
               {label:"Plus",icon:Share2,bg:"bg-[#E9E4F2] text-[#1E1B4B]",fn:()=>{if(navigator.share)void navigator.share({title:"Vidéo Moshi",url:shareUrl}).then(()=>recordShare("native")).catch(()=>{});else void copyLink();}},
             ]            ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center disabled:opacity-40">
-              <span className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${item.bg}`}><item.icon size={35} strokeWidth={2.5}/></span>
+              <span className={`flex h-12 w-12 items-center justify-center rounded-full shadow-sm ${item.bg}`}>{item.label === "Instagram Direct" ? <SocialLogo name="Instagram"/> : item.label.includes("WhatsApp") ? <SocialLogo name="WhatsApp"/> : item.label === "Snapchat" ? <SocialLogo name="Snapchat"/> : <item.icon size={25} strokeWidth={2.5}/>}</span>
               <span className="w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
             </button>)}
           </div>
