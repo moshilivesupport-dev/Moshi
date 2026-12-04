@@ -73,7 +73,7 @@ export async function POST(request: Request) {
 
     const { data: ownedShop, error: shopLookupError } = await auth.adminClient
       .from("stores")
-      .select("id")
+      .select("id,is_test_store")
       .eq("owner_id", auth.user.id)
       .order("created_at", { ascending: true })
       .limit(1)
@@ -84,9 +84,17 @@ export async function POST(request: Request) {
     }
     if (!ownedShop) return fail("Boutique introuvable. Termine d'abord la création de ta boutique.", 404);
 
+    // A TEST shop remains pending and cannot be made public by product creation.
+    const shopPatch: Record<string, unknown> = {
+      address,
+      country,
+      updated_at: new Date().toISOString(),
+    };
+    if (ownedShop.is_test_store !== true) shopPatch.status = "active";
+
     const { error: shopUpdateError } = await auth.adminClient
       .from("stores")
-      .update({ address, country, status: "active", updated_at: new Date().toISOString() })
+      .update(shopPatch)
       .eq("id", ownedShop.id)
       .eq("owner_id", auth.user.id);
     if (shopUpdateError) {
