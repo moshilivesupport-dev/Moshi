@@ -10,13 +10,11 @@ import { createClient as createUserClient } from "@/lib/supabase/server";
 export function createAdminClient(): SupabaseClient {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  const secretKey =
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = process.env.SUPABASE_SECRET_KEY;
 
   if (!supabaseUrl || !secretKey) {
     throw new Error(
-      "Configuration serveur Supabase manquante. Ajoute SUPABASE_SECRET_KEY dans les secrets Cloudflare."
+      "Configuration serveur Supabase manquante. Ajoute la clé secrète serveur Supabase dans les secrets Cloudflare."
     );
   }
 
