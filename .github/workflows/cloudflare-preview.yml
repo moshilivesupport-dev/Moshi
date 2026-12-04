@@ -145,6 +145,7 @@ jobs:
           check_api_status POST "/api/viral-ai/audit" 401 "{}"
           check_api_status POST "/api/viral-ai/checkout" 401 ""
           check_api_status POST "/api/viral-ai/cancel" 401 ""
+          check_api_status GET "/api/viral-ai/audits/${TEST_PRODUCT_ID}" 401 ""
 
           if [ "$FAILED" -ne 0 ]; then
             echo "Les tests API sans authentification ont échoué."
