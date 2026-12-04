@@ -720,13 +720,6 @@ export default function ProfileView({
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <h1 className="text-2xl font-bold">{name}</h1>
 
-              {isVerified && (
-                <BadgeCheck
-                  className="w-5 h-5 text-blue-500 fill-blue-500"
-                  aria-label="Compte certifié"
-                />
-              )}
-
               {isAdmin && (
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
                   ADMIN
@@ -740,7 +733,16 @@ export default function ProfileView({
               )}
             </div>
 
-            <p className="text-sm text-moshi-text/60">{handle}</p>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <p className="text-sm text-moshi-text/60">{handle}</p>
+              {isVerified && (
+                <BadgeCheck
+                  className="h-[18px] w-[18px] shrink-0 fill-blue-500 text-blue-500"
+                  aria-label="Compte certifié"
+                  title="Compte certifié"
+                />
+              )}
+            </div>
           </div>
 
           <div className="relative h-24 w-24 shrink-0 rounded-full bg-gradient-to-br from-[#FF8FB1] via-[#9D7BEA] to-[#60A5FA] p-[3px] shadow-sm">
