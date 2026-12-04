@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Search, Tv2 } from "lucide-react";
+import { Search, Radio } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
 import { createClient } from "@/lib/supabase/client";
 
@@ -51,28 +50,18 @@ export default function HomePage() {
       onTouchStart={event=>{const t=event.touches[0];touchStart.current={x:t.clientX,y:t.clientY};}}
       onTouchEnd={event=>{if(!touchStart.current)return;const t=event.changedTouches[0];const dx=t.clientX-touchStart.current.x;const dy=t.clientY-touchStart.current.y;if(Math.abs(dx)>75&&Math.abs(dx)>Math.abs(dy)*1.3)changeTab(dx<0?1:-1);touchStart.current=null;}}
     >
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-36 bg-gradient-to-b from-black/25 via-black/10 to-transparent"/>
-      <header className="fixed inset-x-0 top-0 z-50 flex items-center justify-between px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
-        <Link href="/" aria-label="Accueil Moshi" className="flex w-[72px] shrink-0 items-center">
-          <Image
-            src="/brand/moshi-logo.jpg"
-            alt="Moshi"
-            width={116}
-            height={40}
-            priority
-            className="h-7 w-full object-contain object-left drop-shadow"
-          />
+      {activeTab !== "community" && <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[120px] bg-gradient-to-b from-black/25 via-black/10 to-transparent"/>}
+      <header className={`fixed inset-x-0 top-0 z-50 flex h-[calc(54px+env(safe-area-inset-top))] items-end justify-between gap-2 px-3 pb-2 pt-[calc(env(safe-area-inset-top)+4px)] transition-colors ${activeTab === "community" ? "bg-[var(--moshi-surface)] text-[var(--moshi-text)] shadow-sm" : "bg-transparent text-white"}`}>
+        <Link href="/live" aria-label="Voir les lives" className={`flex h-9 shrink-0 items-center gap-1.5 ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}>
+          <Radio size={21} strokeWidth={2.4}/><span className="text-[11px] font-extrabold tracking-wide">LIVE</span>
         </Link>
-        <nav aria-label="Fil vidéo" className="flex min-w-0 items-center justify-center gap-2 sm:gap-6">
-          {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id?"font-extrabold text-white":"font-semibold text-white/60"}`}>
+        <nav aria-label="Fil vidéo" className="flex min-w-0 flex-1 items-center justify-center gap-2.5 sm:gap-6">
+          {tabs.map(tab=><button key={tab.id} type="button" onClick={()=>setActiveTab(tab.id)} className={`relative whitespace-nowrap pb-2 text-[13px] sm:text-sm transition ${activeTab===tab.id ? "font-extrabold opacity-100" : "font-semibold opacity-60"} ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}>
             {tab.label}{tab.id === "following" && hasNewFollowing && <span className="absolute -right-2 top-0 h-2 w-2 rounded-full moshi-gradient" />}
             {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
           </button>)}
         </nav>
-        <div className="flex shrink-0 items-center gap-1">
-          <Link href="/live" aria-label="Voir les lives" className="flex h-9 items-center gap-1 text-white drop-shadow"><Tv2 size={18}/><span className="text-[10px] font-extrabold tracking-wide">LIVE</span></Link>
-          <Link href="/search" aria-label="Rechercher" className="flex h-9 w-8 items-center justify-center text-white drop-shadow"><Search size={19}/></Link>
-        </div>
+        <Link href="/search" aria-label="Rechercher" className={`flex h-9 w-8 shrink-0 items-center justify-center ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}><Search size={22}/></Link>
       </header>
       <HomeFeed mode={activeTab}/>
     </main>
