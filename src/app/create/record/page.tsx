@@ -60,6 +60,9 @@ export default function RecordVideoPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [isUploading, setIsUploading] = useState(false);
+  const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewDuration, setPreviewDuration] = useState(0);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -343,25 +346,10 @@ export default function RecordVideoPage() {
           type: mimeType.split(";")[0],
         });
 
-        setIsUploading(true);
-        setUploadProgress(0);
-
-        try {
-          await publishRecording(blob, durationSeconds);
-
-          router.replace("/");
-          router.refresh();
-        } catch (err) {
-          console.error("Publication caméra :", err);
-
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Impossible de publier la vidéo."
-          );
-
-          setIsUploading(false);
-        }
+        if (!blob.size) { setError("L'enregistrement est vide. Réessaie."); return; }
+        setPreviewDuration(durationSeconds);
+        setPreviewBlob(blob);
+        setPreviewUrl(URL.createObjectURL(blob));
       };
 
       mediaRecorderRef.current = recorder;
@@ -412,6 +400,17 @@ export default function RecordVideoPage() {
           {uploadProgress} %
         </p>
       </div>
+    );
+  }
+
+  if (previewBlob && previewUrl) {
+    return (
+      <main className="fixed inset-0 z-[80] flex flex-col bg-[var(--moshi-bg)] p-3 pt-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+12px)] text-[var(--moshi-text)]">
+        <header className="mb-3 flex items-center justify-between"><button type="button" onClick={discardPreview} className="rounded-full bg-white p-2 shadow" aria-label="Reprendre"><X size={20}/></button><h1 className="font-extrabold">Aperçu de ta vidéo</h1><span className="w-9"/></header>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-[28px] bg-slate-200"><video src={previewUrl} autoPlay loop controls playsInline className="h-full w-full object-contain"/></div>
+        {error&&<p className="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+        <div className="mt-4 flex gap-3"><button type="button" onClick={discardPreview} className="flex-1 rounded-full border bg-white py-3 text-sm font-bold">Reprendre</button><button type="button" onClick={()=>void publishPreview()} disabled={isUploading} className="moshi-gradient flex flex-1 items-center justify-center gap-2 rounded-full py-3 text-sm font-bold text-white">{isUploading?<Loader2 className="animate-spin" size={18}/>:<Check size={18}/>} {isUploading?`Envoi ${uploadProgress}%`:"Suivant"}</button></div>
+      </main>
     );
   }
 
