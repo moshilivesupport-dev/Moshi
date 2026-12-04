@@ -4,7 +4,7 @@
 -- This restores the product RPC from migration 018 and removes the TEST-only guard.
 
 -- Restore the exact pre-020 signup trigger function from the private backup.
-do $
+do $restore_signup$
 declare
   v_definition text;
 begin
@@ -19,7 +19,7 @@ begin
 
   execute v_definition;
 end;
-$;
+$restore_signup$;
 
 drop table if exists app_private._migration_020_function_backup;
 
@@ -28,7 +28,7 @@ create or replace function public.protect_profile_privileged_fields()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $restore_profile_guard$
 begin
   if not public.is_admin() then
     if new.role is distinct from old.role then
@@ -41,7 +41,7 @@ begin
   end if;
   return new;
 end;
-$;
+$restore_profile_guard$;
 
 drop trigger if exists guard_test_store_products on public.products;
 drop function if exists public.guard_test_store_products();
