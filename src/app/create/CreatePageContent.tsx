@@ -38,7 +38,7 @@ const POPULAR_HASHTAGS = [
 ];
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024;
-const MAX_DURATION = 45;
+const MAX_DURATION = 600;
 
 const ALLOWED_TYPES = [
   "video/mp4",
