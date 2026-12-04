@@ -1175,13 +1175,7 @@ export default function SellerDashboardPage() {
                 disabled={
                   saving ||
                   uploading ||
-                  (isAdmin && !selectedShopId) ||
-                  title.trim().length < 3 ||
-                  description.trim().length < 10 ||
-                  !price ||
-                  photos.length < 1 ||
-                  !sellerAddress.trim() ||
-                  !sellerCountry.trim()
+                  (isAdmin && !selectedShopId)
                 }
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl moshi-gradient py-4 font-bold text-white shadow-lg disabled:opacity-50"
               >
