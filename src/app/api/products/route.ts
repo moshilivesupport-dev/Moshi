@@ -19,6 +19,36 @@ export async function GET(request: Request) {
     console.error("Moshi product shops:", error);
     return fail("Impossible de charger les boutiques.", 500);
   }
+
+  const includeProducts = new URL(request.url).searchParams.get("include_products") === "1";
+  if (includeProducts && auth.role === "admin") {
+    const activeShops = (data ?? []).filter((shop: any) => shop.status === "active");
+    const activeShopIds = activeShops.map((shop: any) => shop.id);
+    let products: any[] = [];
+    if (activeShopIds.length > 0) {
+      const { data: productRows, error: productsError } = await auth.adminClient
+        .from("products")
+        .select("id,title,price,currency,stock,images,store_id")
+        .eq("status", "active")
+        .gt("stock", 0)
+        .in("store_id", activeShopIds)
+        .order("created_at", { ascending: false });
+      if (productsError) {
+        console.error("Moshi admin live products:", productsError);
+        return fail("Impossible de charger les produits des boutiques.", 500);
+      }
+      products = productRows ?? [];
+    }
+    const storeNames = new Map(activeShops.map((shop: any) => [shop.id, shop.name]));
+    return NextResponse.json({
+      shops: data ?? [],
+      products: products.map((product: any) => ({
+        ...product,
+        store_name: storeNames.get(product.store_id) ?? null,
+      })),
+    }, { headers: { "Cache-Control": "private, no-store" } });
+  }
+
   return NextResponse.json({ shops: data ?? [] }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
