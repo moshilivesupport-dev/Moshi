@@ -89,19 +89,19 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-black/20" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[78dvh] overflow-y-auto rounded-t-[28px] bg-white px-4 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 text-gray-900 shadow-2xl">
+      <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[82dvh] overflow-y-auto rounded-t-[28px] border border-white/70 bg-[rgba(237,230,247,0.94)] px-4 pb-[calc(18px+env(safe-area-inset-bottom))] pt-3 text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.20)] backdrop-blur-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-200" />
         <header className="flex items-center justify-between">
           <Search size={21} className="text-gray-600" />
           <h2 className="text-base font-extrabold">Envoyer à</h2>
-          <button onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100"><X size={20}/></button>
+          <button onClick={onClose} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/65 text-[#1E1B4B]"><X size={20}/></button>
         </header>
-        <div className="mt-3 flex items-center gap-2 rounded-xl bg-gray-100 px-3">
+        <div className="mt-3 flex items-center gap-2 rounded-xl border border-white/70 bg-white/60 px-3">
           <Search size={16} className="text-gray-500"/>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Rechercher un contact" className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-gray-400"/>
         </div>
-        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-2 h-10 w-full rounded-xl bg-white/10 px-3 text-sm outline-none placeholder:text-gray-400"/>
+        <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-2 h-10 w-full rounded-xl border border-white/70 bg-white/55 px-3 text-sm text-[#1E1B4B] outline-none placeholder:text-[#514B78]/65"/>
         <div className="mt-4 flex gap-4 overflow-x-auto pb-3">
           {filtered.map(contact => <button key={contact.id} disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[68px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
             <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-full moshi-gradient p-[2px]">
@@ -113,9 +113,9 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           </button>)}
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
-        <div className="border-t border-gray-200 pt-4">
-          <p className="mb-3 text-xs font-extrabold tracking-wider text-gray-500">PARTAGER</p>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Réseaux sociaux</p>
+        <div className="border-t border-[#1E1B4B]/10 pt-4">
+          <p className="mb-3 text-xs font-extrabold tracking-wider text-[#514B78]">PARTAGER</p>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[#514B78]/75">Réseaux sociaux</p>
           <div className="grid grid-cols-5 gap-x-2 gap-y-3 pb-4">
             {([
               { name: "Instagram" as const, bg: "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600", url: "https://www.instagram.com/direct/inbox/", channel: "instagram" },
@@ -132,16 +132,16 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               await recordShare(item.channel);
             })} disabled={!!busy} className="flex min-w-0 flex-col items-center gap-2 disabled:opacity-50">
               <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm ${item.bg}`}><SocialLogo name={item.name}/></span>
-              <span className="text-[10px] font-semibold text-gray-700">{item.name}</span>
+              <span className="text-[10px] font-semibold text-[#1E1B4B]">{item.name}</span>
             </button>)}
           </div>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Autres partages</p>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[#514B78]/75">Autres partages</p>
           <div className="flex gap-3 overflow-x-auto pb-4">
-            <button onClick={copyLink} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><Copy size={22}/></span><span className="text-[10px]">Copier le lien</span></button>
-            <button onClick={() => external("sms", `sms:?&body=${encodeURIComponent(shareUrl)}`)} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><MessageCircle size={22}/></span><span className="text-[10px]">SMS</span></button>
-            <button onClick={() => act("native", async () => { if (!navigator.share) throw new Error("Partage système indisponible"); await navigator.share({ title: "Vidéo Moshi", url: shareUrl }); await recordShare("native"); })} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><Share2 size={22}/></span><span className="text-[10px]">Plus</span></button>
+            <button onClick={copyLink} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/70 bg-white/65 text-[#514B78]"><Copy size={22}/></span><span className="text-[10px] font-semibold text-[#1E1B4B]">Copier le lien</span></button>
+            <button onClick={() => external("sms", `sms:?&body=${encodeURIComponent(shareUrl)}`)} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><MessageCircle size={22}/></span><span className="text-[10px] font-semibold text-[#1E1B4B]">SMS</span></button>
+            <button onClick={() => act("native", async () => { if (!navigator.share) throw new Error("Partage système indisponible"); await navigator.share({ title: "Vidéo Moshi", url: shareUrl }); await recordShare("native"); })} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><Share2 size={22}/></span><span className="text-[10px] font-semibold text-[#1E1B4B]">Plus</span></button>
           </div>
-          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Actions sur la vidéo</p>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[#514B78]/75">Actions sur la vidéo</p>
           <div className="grid grid-cols-4 gap-x-2 gap-y-4 pb-2">
             {[
               {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
@@ -152,12 +152,12 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
               ...(isOwner ? [{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}] : []),
-            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex min-w-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><item.icon size={21}/></span><span className="text-[10px] leading-tight text-gray-700">{item.label}</span></button>)}
+            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex min-w-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><item.icon size={21}/></span><span className="text-[10px] leading-tight font-semibold text-[#1E1B4B]">{item.label}</span></button>)}
           </div>
           {!allowDownload && <p className="mt-2 text-[10px] text-gray-400">Le créateur n’autorise pas le téléchargement.</p>}
           <p className="mt-3 text-[10px] text-gray-400">Pour Instagram, YouTube et Snapchat, le lien est copié avant l’ouverture de l’application afin que tu puisses le coller dans ta publication ou ton message.</p>
         </div>
-        {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+        {error && <p role="alert" className="mt-3 rounded-xl border border-[#FF2D55]/20 bg-[#FF2D55]/10 px-3 py-2 text-xs text-[#A71945]">{error}</p>}
       </section>
     </>, document.body
   );
