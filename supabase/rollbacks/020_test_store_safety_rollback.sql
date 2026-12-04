@@ -37,7 +37,7 @@ begin
     select 1 from jsonb_array_elements(p_images) as img(value)
     where nullif(img.value->>'url','') is null
        or nullif(img.value->>'key','') is null
-       or (img.value->>'key') !~ ('^products/' || p_actor_id::text || '/[a-f0-9-]{36}\\.(jpg|png|webp)$')
+       or (img.value->>'key') !~ ('^products/' || p_actor_id::text || '/[a-f0-9-]{36}\.(jpg|png|webp)$')
   ) then raise exception 'INVALID_IMAGE_ENTRY'; end if;
   if jsonb_typeof(coalesce(p_variants, '[]'::jsonb)) <> 'array' then raise exception 'INVALID_VARIANTS'; end if;
 
