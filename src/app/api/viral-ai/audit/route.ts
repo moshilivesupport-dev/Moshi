@@ -85,6 +85,7 @@ export async function POST(request: Request) {
   let userId: string | null = null;
   let auditType: AuditType | null = null;
   let quotaReserved = false;
+  let isAdmin = false;
   let auditId: string | null = null;
   let admin: ReturnType<typeof createAdminClient> | null = null;
 
@@ -96,20 +97,29 @@ export async function POST(request: Request) {
     }
     userId = user.id;
     admin = createAdminClient();
+    const { data: adminRecord, error: adminCheckError } = await admin
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminCheckError) throw adminCheckError;
+    isAdmin = Boolean(adminRecord);
 
     const body = await request.json() as Record<string, unknown>;
     auditType = body.type === "account" ? "account" : body.type === "video" ? "video" : null;
     if (!auditType) return NextResponse.json({ error: "Type d'audit invalide." }, { status: 400 });
 
-    const { data: subscription, error: subscriptionError } = await admin
-      .from("viral_ai_subscriptions")
-      .select("status,current_period_end,cancel_at_period_end")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (subscriptionError) throw subscriptionError;
-    const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
-    if (subscription?.status !== "active" || !periodEnd || periodEnd <= new Date()) {
-      return NextResponse.json({ error: "Abonnement Viral AI requis ou expiré.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
+    if (!isAdmin) {
+      const { data: subscription, error: subscriptionError } = await admin
+        .from("viral_ai_subscriptions")
+        .select("status,current_period_end,cancel_at_period_end")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (subscriptionError) throw subscriptionError;
+      const periodEnd = subscription?.current_period_end ? new Date(subscription.current_period_end) : null;
+      if (subscription?.status !== "active" || !periodEnd || periodEnd <= new Date()) {
+        return NextResponse.json({ error: "Abonnement Viral AI requis ou expiré.", code: "SUBSCRIPTION_REQUIRED" }, { status: 402 });
+      }
     }
 
 
@@ -185,10 +195,10 @@ export async function POST(request: Request) {
         recentVideos: videos.map(video => ({
           caption: (video.caption ?? "").slice(0, 1200),
           durationSeconds: Number(video.duration_seconds ?? 0),
-          views: Number(video.view_count ?? 0),
-          likes: Number(video.like_count ?? 0),
-          comments: Number(video.comment_count ?? 0),
-          shares: Number(video.share_count ?? 0),
+          views: cleanMetric(video.view_count),
+          likes: cleanMetric(video.like_count),
+          comments: cleanMetric(video.comment_count),
+          shares: cleanMetric(video.share_count),
           publishedAt: video.created_at,
         })),
       };
@@ -211,20 +221,22 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, cached: true, auditId: cached.id, result: cached.result });
     }
 
-    const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
-      p_user_id: user.id,
-      p_audit_type: auditType,
-    });
-    if (quotaError) throw quotaError;
-    if (reserved !== true) {
-      return NextResponse.json({
-        error: auditType === "video"
-          ? "Tu as atteint tes 30 audits vidéo mensuels."
-          : "Tu as atteint tes 2 audits de compte mensuels.",
-        code: "QUOTA_EXCEEDED",
-      }, { status: 429 });
+    if (!isAdmin) {
+      const { data: reserved, error: quotaError } = await admin.rpc("reserve_viral_ai_quota", {
+        p_user_id: user.id,
+        p_audit_type: auditType,
+      });
+      if (quotaError) throw quotaError;
+      if (reserved !== true) {
+        return NextResponse.json({
+          error: auditType === "video"
+            ? "Tu as atteint tes 30 audits vidéo mensuels."
+            : "Tu as atteint tes 2 audits de compte mensuels.",
+          code: "QUOTA_EXCEEDED",
+        }, { status: 429 });
+      }
+      quotaReserved = true;
     }
-    quotaReserved = true;
 
     const { data: audit, error: insertError } = await admin
       .from("viral_ai_audits")
