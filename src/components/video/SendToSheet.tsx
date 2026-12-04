@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
-import { X, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2 } from "lucide-react";
+import { X, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2, Users, Grid2X2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
@@ -157,6 +157,8 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           <div data-send-sheet-scroll="true" className="flex gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [touch-action:pan-x] [scroll-snap-type:x_proximity] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
             {[
               {label:"Republier",icon:Repeat2,bg:"moshi-gradient text-white",fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {data,error}=await supabase.from("video_reposts").upsert({video_id:videoId,user_id:userId,comment:null},{onConflict:"video_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();if(error)throw error;if(data)await recordShare("repost");else setError("Tu as déjà republié cette vidéo.");})},
+              {label:"Duo",icon:Users,bg:"moshi-gradient text-white",fn:()=>{window.location.href="/create/record?mode=duo&videoId="+encodeURIComponent(videoId);}},
+              {label:"Collage",icon:Grid2X2,bg:"moshi-gradient text-white",fn:()=>{window.location.href="/create/record?mode=collage&videoId="+encodeURIComponent(videoId);}},
               {label:"Copier le lien",icon:Link2,bg:"moshi-gradient text-white",fn:copyLink},
               {label:"WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
               {label:"Statut WhatsApp",icon:Send,bg:"bg-[#25D366] text-white",fn:()=>external("whatsapp_status",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
