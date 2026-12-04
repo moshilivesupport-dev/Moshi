@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { requireRole } from "@/lib/supabase/roles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -221,6 +222,10 @@ export async function POST(request: NextRequest) {
     }
 
     const category = categoryValue;
+    if (category === "products") {
+      const roleCheck = await requireRole(request, ["seller", "vendeur", "admin"]);
+      if (!roleCheck.ok) return jsonError(roleCheck.error, roleCheck.status);
+    }
     const mimeType = normalizeMimeType(file.type);
     const extension = getExtension(file);
 
@@ -280,12 +285,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("Moshi media upload:", error);
 
-    return jsonError(
-      error instanceof Error
-        ? error.message
-        : "Erreur pendant l'envoi du média.",
-      500
-    );
+    const message = error instanceof Error ? error.message : "Erreur pendant l'envoi du média.";
+    const status = /Authentification requise|jeton d'authentification manquant|Session invalide/i.test(message) ? 401 : 500;
+    return jsonError(message, status);
   }
 }
 
@@ -389,6 +391,11 @@ export async function DELETE(request: NextRequest) {
       return jsonError("Adresse du média invalide.");
     }
 
+    if (key.startsWith("products/")) {
+      const roleCheck = await requireRole(request, ["seller", "vendeur", "admin"]);
+      if (!roleCheck.ok) return jsonError(roleCheck.error, roleCheck.status);
+    }
+
     const ownedCategories = [
       `avatars/${user.id}/`,
       `stories/${user.id}/`,
@@ -407,11 +414,8 @@ export async function DELETE(request: NextRequest) {
   } catch (error) {
     console.error("Moshi media delete:", error);
 
-    return jsonError(
-      error instanceof Error
-        ? error.message
-        : "Impossible de supprimer le média.",
-      500
-    );
+    const message = error instanceof Error ? error.message : "Impossible de supprimer le média.";
+    const status = /Authentification requise|jeton d'authentification manquant|Session invalide/i.test(message) ? 401 : 500;
+    return jsonError(message, status);
   }
 }
