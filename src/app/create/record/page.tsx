@@ -544,15 +544,15 @@ export default function RecordVideoPage() {
               onClick={stopRecording}
               className="flex h-20 w-20 animate-pulse items-center justify-center rounded-full border-4 border-white transition-transform active:scale-95"
             >
-              <div className="h-10 w-10 rounded-md bg-red-500" />
+              <div className="h-10 w-10 rounded-md moshi-gradient" />
             </button>
           )}
         </div>
 
         <p className="mt-2 text-center text-xs text-gray-600">
           {isRecording
-            ? "Enregistrement en cours — maximum {recordingLimit >= 60 ? `${Math.floor(recordingLimit / 60)} min` : `${recordingLimit} s`}"
-            : "Appuie sur le bouton rouge pour enregistrer"}
+            ? `Enregistrement en cours — maximum ${recordingLimit >= 60 ? `${Math.floor(recordingLimit / 60)} min` : `${recordingLimit} s`}`
+            : "Appuie sur le bouton Moshi pour enregistrer"}
         </p>
       </div>
 
