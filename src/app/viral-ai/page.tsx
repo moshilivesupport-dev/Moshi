@@ -183,6 +183,24 @@ export default function ViralAIPage() {
     }
   }
 
+  async function openHistory(id: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/viral-ai/audits/${encodeURIComponent(id)}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Analyse introuvable.");
+      setMode(data.audit.audit_type);
+      setResult(data.audit.result as AuditResult | null);
+      setNotice("Ancienne analyse chargée depuis ton historique.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de charger l'analyse.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const active = !!status?.subscription?.active;
   const selectedVideo = videos.find(video => video.id === selectedVideoId);
 
@@ -318,10 +336,10 @@ export default function ViralAIPage() {
           <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <h2 className="flex items-center gap-2 text-sm font-extrabold text-gray-900"><Clock3 className="h-4 w-4 text-purple-600" />Historique des analyses</h2>
             <div className="mt-3 divide-y divide-gray-100">
-              {status.history.map(item => <div key={item.id} className="flex items-center justify-between gap-3 py-3">
+              {status.history.map(item => <button type="button" key={item.id} onClick={() => void openHistory(item.id)} className="flex w-full items-center justify-between gap-3 py-3 text-left transition hover:bg-purple-50/40">
                 <div className="min-w-0"><p className="text-xs font-bold text-gray-800">{item.audit_type === "video" ? "Audit vidéo" : "Audit du compte"}</p><p className="mt-1 text-[10px] text-gray-500">{new Date(item.created_at).toLocaleString("fr-FR")}</p></div>
                 <span className="shrink-0 rounded-full bg-gray-100 px-3 py-1 text-xs font-extrabold text-gray-700">{item.status === "completed" && item.score !== null ? item.score + "/100" : item.status === "failed" ? "Échec" : "En cours"}</span>
-              </div>)}
+              </button>)}
             </div>
           </section>
         ) : null}
