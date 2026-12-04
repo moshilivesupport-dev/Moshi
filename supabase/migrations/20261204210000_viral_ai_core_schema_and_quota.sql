@@ -58,7 +58,7 @@ grant select, insert, update, delete on public.viral_ai_audits to service_role;
 grant select, insert, update, delete on public.viral_ai_usage to service_role;
 
 create or replace function public.reserve_viral_ai_quota(p_user_id uuid, p_audit_type text)
-returns boolean language plpgsql security definer set search_path = public, pg_temp as $$
+returns boolean language plpgsql security invoker set search_path = public, pg_temp as $$
 declare
   v_month date := date_trunc('month', now())::date;
   v_video_count integer;
@@ -83,7 +83,7 @@ begin
 end; $$;
 
 create or replace function public.release_viral_ai_quota(p_user_id uuid, p_audit_type text)
-returns void language plpgsql security definer set search_path = public, pg_temp as $$
+returns void language plpgsql security invoker set search_path = public, pg_temp as $$
 declare v_month date := date_trunc('month', now())::date;
 begin
   if current_user <> 'service_role' then raise exception 'Not allowed'; end if;
