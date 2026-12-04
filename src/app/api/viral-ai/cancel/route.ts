@@ -13,6 +13,16 @@ export async function POST() {
     }
 
     const admin = createAdminClient();
+    const { data: adminRecord, error: adminCheckError } = await admin
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (adminCheckError) throw adminCheckError;
+    if (adminRecord) {
+      return NextResponse.json({ error: "L'accès Viral AI administrateur est gratuit et ne nécessite aucun renouvellement." }, { status: 409 });
+    }
+
     const { data: subscription, error: lookupError } = await admin
       .from("viral_ai_subscriptions")
       .select("id,status,current_period_end")
