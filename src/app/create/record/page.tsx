@@ -13,7 +13,7 @@ const FILTERS = [
   { label: "Sépia", value: "sepia(1)" },
   { label: "Vif", value: "saturate(1.8) contrast(1.12)" },
 ];
-const DURATIONS = [{ label: "45 s", value: 45 }, { label: "30 s", value: 30 }, { label: "15 s", value: 15 }];
+const DURATIONS = [{ label: "3 min", value: 180 }, { label: "1 min", value: 60 }, { label: "30 s", value: 30 }, { label: "15 s", value: 15 }];
 
 function supportedMime() {
   if (typeof MediaRecorder === "undefined") return "";
@@ -39,7 +39,7 @@ export default function RecordVideoPage() {
   const [videoSize, setVideoSize] = useState("");
   const [torchOn, setTorchOn] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
-  const [recordingLimit, setRecordingLimit] = useState(15);
+  const [recordingLimit, setRecordingLimit] = useState(180);
   const [elapsed, setElapsed] = useState(0);
   const [filter, setFilter] = useState(FILTERS[0].value);
   const [effectName, setEffectName] = useState("");
