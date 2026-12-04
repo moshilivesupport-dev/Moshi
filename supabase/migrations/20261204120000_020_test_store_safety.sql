@@ -36,12 +36,12 @@ set search_path = public, pg_temp
 as $$
 begin
   -- Authenticated clients cannot create, remove, or change the test marker.
-  if auth.uid() is not null then
+  if session_user <> 'postgres' then
     if old.is_test_store is distinct from new.is_test_store then
       raise exception 'TEST_STORE_FLAG_PROTECTED';
     end if;
 
-    -- A test shop can never be made public by its owner or an admin client.
+    -- API clients, including server-side privileged requests, cannot publish a TEST shop.
     if old.is_test_store then
       new.is_test_store := true;
       new.status := 'pending';
@@ -61,6 +61,42 @@ drop trigger if exists guard_test_store on public.stores;
 create trigger guard_test_store
 before update on public.stores
 for each row execute function public.guard_test_store();
+
+-- Keep every product attached to a TEST shop private, including later edits.
+create or replace function public.guard_test_store_products()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $
+declare
+  v_is_test_store boolean := false;
+begin
+  select coalesce(is_test_store, false)
+    into v_is_test_store
+    from public.stores
+   where id = new.store_id;
+
+  if v_is_test_store then
+    new.status := 'draft';
+    if new.title !~* '^TEST([[:space:]:—-]|$)' then
+      new.title := 'TEST — ' || new.title;
+    end if;
+    if coalesce(new.description, '') !~* '^\\[TEST\\]' then
+      new.description := '[TEST] ' || coalesce(new.description, '');
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.guard_test_store_products() from public, anon, authenticated;
+
+drop trigger if exists guard_test_store_products on public.products;
+create trigger guard_test_store_products
+before insert or update on public.products
+for each row execute function public.guard_test_store_products();
 
 create or replace function public.create_product_secure(
   p_actor_id uuid, p_shop_id uuid, p_name text, p_description text,
