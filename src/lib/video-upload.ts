@@ -146,26 +146,80 @@ async function uploadDirect(
     }
   }
 }
+async function waitForThumbnailVideoEvent(
+  video: HTMLVideoElement,
+  events: string[],
+  timeoutMs: number,
+  stage: string
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      events.forEach((eventName) => video.removeEventListener(eventName, onReady));
+      video.removeEventListener("error", onError);
+    };
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback();
+    };
+    const onReady = () => finish(resolve);
+    const onError = () => {
+      const code = video.error?.code ?? "inconnu";
+      finish(() => reject(new Error(`Miniature vidéo indisponible (étape ${stage}, code média ${code}).`)));
+    };
+    const timeout = window.setTimeout(() => {
+      const diagnostic = {
+        stage,
+        readyState: video.readyState,
+        networkState: video.networkState,
+        videoWidth: video.videoWidth,
+        videoHeight: video.videoHeight,
+        mediaErrorCode: video.error?.code ?? null,
+      };
+      console.warn("MOSHI_THUMBNAIL_TIMEOUT", diagnostic);
+      finish(() => reject(new Error(
+        `Délai de création de miniature dépassé (étape ${stage}, readyState ${video.readyState}).`
+      )));
+    }, timeoutMs);
+    events.forEach((eventName) => video.addEventListener(eventName, onReady));
+    video.addEventListener("error", onError);
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) onReady();
+  });
+}
+
 async function createThumbnailDataUrl(file: File): Promise<string | null> {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.muted = true;
+  video.defaultMuted = true;
   video.playsInline = true;
-  video.preload = "metadata";
-  video.src = objectUrl;
+  video.setAttribute("playsinline", "");
+  video.preload = "auto";
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error("Miniature vidéo indisponible."));
-      window.setTimeout(() => reject(new Error("Délai de création de miniature dépassé.")), 10000);
-    });
+    // Safari iOS peut manquer loadeddata si les écouteurs sont installés après src.
+    const frameReady = waitForThumbnailVideoEvent(
+      video,
+      ["loadeddata", "canplay"],
+      30000,
+      "decode_frame"
+    );
+    video.src = objectUrl;
+    video.load();
+    void video.play().catch(() => undefined);
+    await frameReady;
+
+    if (!video.videoWidth || !video.videoHeight) return null;
     const target = Math.min(1, Math.max(0, video.duration - 0.1));
-    if (target > 0) {
-      await new Promise<void>((resolve, reject) => {
-        video.onseeked = () => resolve();
-        video.onerror = () => reject(new Error("Image vidéo indisponible."));
-        video.currentTime = target;
-      });
+    if (target > 0 && Math.abs(video.currentTime - target) > 0.05) {
+      const seeked = waitForThumbnailVideoEvent(video, ["seeked"], 15000, "seek_frame");
+      video.currentTime = target;
+      await seeked;
+    }
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+      await waitForThumbnailVideoEvent(video, ["loadeddata", "canplay"], 10000, "frame_ready_after_seek");
     }
     if (!video.videoWidth || !video.videoHeight) return null;
     const canvas = document.createElement("canvas");
@@ -175,6 +229,19 @@ async function createThumbnailDataUrl(file: File): Promise<string | null> {
     if (!context) return null;
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL("image/jpeg", 0.78);
+  } catch (error) {
+    console.error("MOSHI_THUMBNAIL_GENERATION_FAILED", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : String(error),
+      readyState: video.readyState,
+      networkState: video.networkState,
+      videoWidth: video.videoWidth,
+      videoHeight: video.videoHeight,
+      mediaErrorCode: video.error?.code ?? null,
+      fileType: file.type,
+      fileSize: file.size,
+    });
+    throw error;
   } finally {
     video.pause();
     video.removeAttribute("src");
