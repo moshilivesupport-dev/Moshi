@@ -40,7 +40,7 @@ export default function SoundPage() {
     setSound(soundData as Sound | null);
     setVideos((items || []) as Video[]);
     setUsageCount(uses ?? Number(soundData?.usage_count || 0));
-    const user = auth.data?.user;
+    const user = auth.user;
     setUserId(user?.id || null);
     if (user) {
       const { data, error: favoriteError } = await supabase.from("sound_favorites").select("sound_id").eq("sound_id", params.id).eq("user_id", user.id).maybeSingle();
