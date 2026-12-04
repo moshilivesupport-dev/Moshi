@@ -1,5 +1,6 @@
 -- Rollback for migration 020_test_store_safety.sql.
--- Run only AFTER deleting the TEST store, TEST products, and their R2 objects.
+-- Run only AFTER deleting the TEST store, TEST products, and their R2 objects,
+-- AND after reverting application code that reads stores.is_test_store.
 -- This restores the product RPC from migration 018 and removes the TEST-only guard.
 
 -- Restore the original profile guard before migration 020.
