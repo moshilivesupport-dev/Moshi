@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Users, Megaphone, Cast, Link2, Send } from "lucide-react";
+import { X, Search, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
@@ -27,6 +27,8 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   const [sent, setSent] = useState<string[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const dragStartY = useMemo(() => ({ current: 0 }), []);
   const [userId, setUserId] = useState<string | null>(null);
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/video/${videoId}` : `/videos/${videoId}`;
 
@@ -55,6 +57,8 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   };
 
   const sendTo = async (contact: Contact) => {
+    const followUpNote = sent.includes(contact.id) ? window.prompt("Ajouter un message à cette vidéo ?", "") : null;
+    if (sent.includes(contact.id) && followUpNote === null) return;
     if (!userId) { setError("Connecte-toi pour envoyer cette vidéo."); return; }
     setBusy(contact.id); setError("");
     try {
@@ -64,7 +68,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
 
       const { error: messageError } = await supabase.from("messages").insert({
         conversation_id: conversationId, sender_id: userId, receiver_id: contact.id,
-        content: note.trim() || "Je te partage cette vidéo Moshi",
+        content: (followUpNote ?? note).trim() || "Je te partage cette vidéo Moshi",
         attachment_url: shareUrl, message_type: "video", read: false
       });
       if (messageError) throw messageError;
@@ -83,19 +87,19 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   };
 
   const filtered = contacts.filter(c => (c.username || c.full_name || "").toLowerCase().includes(query.toLowerCase()));
-  const copyLink = () => act("copy", async () => { await navigator.clipboard.writeText(shareUrl); await recordShare("copy_link"); });
+  const copyLink = () => act("copy", async () => { await navigator.clipboard.writeText(shareUrl); await recordShare("copy_link"); setCopied(true); window.setTimeout(()=>setCopied(false),2200); });
   const external = (channel: string, url: string) => act(channel, async () => { const opened = window.open(url, "_blank", "noopener,noreferrer"); if (!opened && !url.startsWith("sms:")) throw new Error("Partage externe bloqué par le navigateur."); await recordShare(channel); });
 
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
       <button aria-label="Fermer Envoyer à" onClick={onClose} className="fixed inset-0 z-[100] bg-[#1E1B4B]/25 backdrop-blur-[3px]" />
-      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[47dvh] overflow-y-auto overscroll-y-contain rounded-t-[24px] border border-[#E9E4F2] bg-white px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]">
+      <section role="dialog" aria-modal="true" aria-label="Envoyer à" className="fixed inset-x-0 bottom-0 z-[101] max-h-[47dvh] overflow-y-auto overscroll-y-contain rounded-t-[24px] border border-[#E9E4F2] bg-white px-3 pb-[calc(8px+env(safe-area-inset-bottom))] pt-2 text-[#1E1B4B] shadow-[0_-12px_40px_rgba(30,27,75,0.16)]" onTouchStart={e=>{dragStartY.current=e.touches[0]?.clientY||0;}} onTouchEnd={e=>{const end=e.changedTouches[0]?.clientY||0;if(end-dragStartY.current>90)onClose();}}>
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-[#D8D2E4]" />
         <header className="flex items-center justify-between">
           <Search size={25} className="text-[#1E1B4B]" />
           <h2 className="text-lg font-extrabold">Envoyer à</h2>
-          <button onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full text-white"><X size={20}/></button>
+          <button onClick={onClose} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full text-[#1E1B4B]"><X size={20}/></button>
         </header>
         <div className="mt-2 flex items-center gap-2 rounded-full border border-[#E9E4F2] bg-[#F7F5FB] px-3">
           <Search size={16} className="text-[#514B78]"/>
@@ -103,13 +107,13 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
         </div>
         <input value={note} onChange={e => setNote(e.target.value.slice(0,180))} placeholder="Ajouter un message..." className="mt-1.5 h-8 w-full rounded-xl border border-[#E9E4F2] bg-[#F7F5FB] px-3 text-xs text-[#1E1B4B] outline-none placeholder:text-[#8A83A6]"/>
         <div className="mt-2 flex gap-3 overflow-x-auto overscroll-x-contain pb-2 [touch-action:pan-x] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" onPointerDown={e=>e.stopPropagation()} onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onWheel={e=>e.stopPropagation()}>
-          {filtered.map(contact => <button key={contact.id} disabled={!!busy || sent.includes(contact.id)} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
+          {filtered.map(contact => <button key={contact.id} disabled={!!busy} onClick={() => void sendTo(contact)} className="flex w-[64px] shrink-0 flex-col items-center gap-1 text-center disabled:opacity-60">
             <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#F45AA5] via-[#8B5CF6] to-[#4FA3F7] p-[1.5px]">
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#F1EDF9] text-base font-bold text-[#1E1B4B]">{contact.avatar_url ? <img src={contact.avatar_url} alt="" className="h-full w-full object-cover"/> : (contact.username || contact.full_name || "?").slice(0,1).toUpperCase()}</span>
               {sent.includes(contact.id) && <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/90 text-[#1E1B4B]"><Check size={23}/></span>}
             </span>
             <span className="w-full truncate text-[11px] text-[#1E1B4B]">{contact.username ? "@"+contact.username : contact.full_name}</span>
-            <span className="text-[10px] text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓" : busy === contact.id ? "Envoi…" : ""}</span>
+            <span className="text-[10px] text-[#7657D6]">{sent.includes(contact.id) ? "Envoyé ✓ · Message" : busy === contact.id ? "Envoi…" : ""}</span>
           </button>)}
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
@@ -147,7 +151,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           </div>
           {!allowDownload && <p className="mt-1 text-[10px] text-[#8A83A6]">Le créateur n’autorise pas le téléchargement.</p>}
         </div>
-        {error && <p role="alert" className="mt-3 rounded-xl border border-[#F3D7E2] bg-[#FFF2F6] px-3 py-2 text-xs text-[#9F315B]">{error}</p>}
+        {copied && <p role="status" className="mt-2 text-center text-xs font-bold text-[#7657D6]">Lien copié</p>}{error && <p role="alert" className="mt-3 rounded-xl border border-[#F3D7E2] bg-[#FFF2F6] px-3 py-2 text-xs text-[#9F315B]">{error}</p>}
       </section>
     </>, document.body
   );
