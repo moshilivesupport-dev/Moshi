@@ -114,7 +114,7 @@ export default function BottomNav() {
 
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-50 pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed inset-x-0 bottom-0 z-[250] pb-[env(safe-area-inset-bottom)]">
         <nav
           aria-label={t("Navigation principale")}
           className={cn(
@@ -125,7 +125,11 @@ export default function BottomNav() {
           {links.map((link) => {
             const Icon = link.icon;
             const isActive =
-              link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+              link.href === "/"
+                ? pathname === "/"
+                : link.href === "/profile/me"
+                  ? pathname === "/profile" || pathname.startsWith("/profile/")
+                  : pathname.startsWith(link.href);
 
             if (link.central) {
               return (
