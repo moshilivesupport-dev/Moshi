@@ -111,6 +111,7 @@ function FeedVideo({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartXRef = useRef<number | null>(null);
   const firstGestureRef = useRef(false);
+  const audioGestureUnlockedRef = useRef(false);
   const userMutedPreferenceRef = useRef(false);
 
   const [isVisible, setIsVisible] = useState(false);
@@ -254,25 +255,27 @@ function FeedVideo({
     const video = videoRef.current;
     if (!video) return;
 
-    // Safari iOS exige une action directe de l'utilisateur pour activer le son.
-    // Si aucune préférence de silence n'a été choisie, le premier toucher déverrouille l'audio.
-    if (isMuted && !userMutedPreferenceRef.current) {
+    // Le premier toucher de chaque vidéo sert de geste de déverrouillage audio sur Safari.
+    if (!audioGestureUnlockedRef.current) {
+      audioGestureUnlockedRef.current = true;
       firstGestureRef.current = true;
-      video.muted = false;
-      setIsMuted(false);
-      try { localStorage.setItem("moshi:feed:muted", "false"); } catch { /* stockage privé */ }
-    } else {
-      video.muted = isMuted;
-    }
-
-    if (isVisible) {
-      void video.play().catch((error) => {
-        console.info("Lecture vidéo après interaction :", error);
-      });
+      if (isMuted && !userMutedPreferenceRef.current) {
+        video.muted = false;
+        setIsMuted(false);
+        try { localStorage.setItem("moshi:feed:muted", "false"); } catch { /* stockage privé */ }
+      } else {
+        video.muted = isMuted;
+      }
+      if (isVisible) {
+        void video.play().catch((error) => {
+          console.info("Lecture vidéo après interaction :", error);
+        });
+      }
     }
   };
 
   const toggleSound = () => {
+    audioGestureUnlockedRef.current = true;
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
     userMutedPreferenceRef.current = true;
