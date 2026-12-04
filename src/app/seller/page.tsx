@@ -301,35 +301,32 @@ export default function SellerDashboardPage() {
     }
   };
 
-  const uploadPhotos = async (): Promise<UploadedMedia[]> => {
-    if (!userId) {
-      throw new Error(
-        t("Session utilisateur introuvable.")
-      );
-    }
+  const uploadPhotos = async (): Promise<{ uploaded: UploadedMedia[]; errors: string[] }> => {
+    const uploaded: UploadedMedia[] = [];
+    const errors: string[] = [];
 
-    const uploadedMedia: UploadedMedia[] = [];
-
-    try {
-      for (const photo of photos) {
-        const uploaded = await uploadMoshiMedia(
-          photo.file,
-          "products"
-        );
-
-        uploadedMedia.push(uploaded);
-      }
-
-      return uploadedMedia;
-    } catch (error) {
-      await Promise.allSettled(
-        uploadedMedia.map((media) =>
-          deleteMoshiMedia(media.key)
-        )
+    for (let offset = 0; offset < photos.length; offset += 3) {
+      const batch = photos.slice(offset, offset + 3);
+      const results = await Promise.allSettled(
+        batch.map(async (photo) => {
+          const result = await uploadMoshiMedia(photo.file, "products");
+          return result;
+        })
       );
 
-      throw error;
+      results.forEach((result, index) => {
+        const photo = batch[index];
+        if (result.status === "fulfilled") {
+          uploaded.push(result.value);
+        } else {
+          errors.push(
+            `${photo.file.name}: ${result.reason instanceof Error ? result.reason.message : "Échec de l'envoi"}`
+          );
+        }
+      });
     }
+
+    return { uploaded, errors };
   };
 
   const validateForm = () => {
@@ -380,11 +377,8 @@ export default function SellerDashboardPage() {
       return false;
     }
 
-    // RÈGLE DES 2 PHOTOS MINIMUM (déjà présente dans ton code !)
-    if (photos.length < 2) {
-      window.alert(
-        t("Ajoute au minimum deux photos du produit.")
-      );
+    if (photos.length < 1 || photos.length > MAX_PHOTOS) {
+      window.alert(t("Ajoute entre une et huit photos du produit."));
       return false;
     }
 
@@ -407,70 +401,85 @@ export default function SellerDashboardPage() {
 
   const handleSave = async () => {
     if (!userId) {
-      window.alert(
-        t("Session expirée. Reconnecte-toi.")
-      );
-
+      window.alert(t("Session expirée. Reconnecte-toi."));
       router.push("/auth/login");
       return;
     }
-
     if (saving || !validateForm()) return;
 
     setSaving(true);
     setUploading(true);
-
     let uploadedImages: UploadedMedia[] = [];
     let productCreated = false;
 
     try {
-      uploadedImages = await uploadPhotos();
+      const uploadResult = await uploadPhotos();
+      uploadedImages = uploadResult.uploaded;
 
-      if (uploadedImages.length < 2) {
-        throw new Error(
-          t("Au moins deux photos sont obligatoires.")
-        );
+      if (uploadedImages.length === 0) {
+        throw new Error(uploadResult.errors[0] || t("Aucune photo n'a pu être envoyée."));
       }
 
-      const { data: productId, error } =
-        await supabase.rpc("create_seller_product", {
-          p_title: title.trim(),
-          p_description: description.trim(),
-          p_price: Number(price),
-          p_stock: Number(stock),
-          p_category: category.trim() || null,
-          p_seller_address: sellerAddress.trim(),
-          p_seller_country: sellerCountry.trim(),
-          p_image_urls: uploadedImages,
-        });
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error(t("Session expirée. Reconnecte-toi."));
+      }
 
-      if (error) throw error;
+      let categoryId: string | null = null;
+      if (category.trim()) {
+        const { data: categoryRow } = await supabase
+          .from("categories")
+          .select("id")
+          .or(`name.ilike.${category.trim()},slug.ilike.${category.trim()}`)
+          .limit(1)
+          .maybeSingle();
+        categoryId = categoryRow?.id ?? null;
+      }
 
-      if (!productId) {
-        throw new Error(
-          t("La publication n'a pas retourné d'identifiant.")
-        );
+      const response = await fetch("/api/products", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
+        body: JSON.stringify({
+          name: title.trim(),
+          description: description.trim(),
+          price_fcfa: Number(price),
+          stock: Number(stock),
+          category_id: categoryId,
+          images: uploadedImages,
+          variants: [],
+          publish: uploadResult.errors.length === 0,
+        }),
+      });
+
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.product_id) {
+        throw new Error(result?.error || t("Impossible d'enregistrer le produit."));
       }
 
       productCreated = true;
-
       await loadProducts(userId);
-
       resetForm();
       setShowForm(false);
 
-      window.alert(t("Produit publié avec succès !"));
+      if (uploadResult.errors.length > 0) {
+        window.alert(
+          t("Brouillon enregistré avec") + ` ${uploadedImages.length} ` +
+          t("photo(s). Certains envois ont échoué :") + "\n" +
+          uploadResult.errors.join("\n")
+        );
+      } else {
+        window.alert(t("Produit publié avec succès !"));
+      }
     } catch (error) {
       console.error("Publication produit:", error);
-
       if (!productCreated && uploadedImages.length) {
         await Promise.allSettled(
-          uploadedImages.map((image) =>
-            deleteMoshiMedia(image.key)
-          )
+          uploadedImages.map((image) => deleteMoshiMedia(image.key))
         );
       }
-
       window.alert(
         error instanceof Error
           ? `${t("Publication impossible")} : ${error.message}`
@@ -484,51 +493,29 @@ export default function SellerDashboardPage() {
 
   const handleDelete = async (product: Product) => {
     if (!userId || saving) return;
-
-    if (
-      !window.confirm(
-        t("Supprimer définitivement ce produit ?")
-      )
-    ) {
-      return;
-    }
+    if (!window.confirm(t("Supprimer définitivement ce produit ?"))) return;
 
     setSaving(true);
-
     try {
-      const { error } = await supabase
-        .from("products")
-        .delete()
-        .eq("id", product.id)
-        .eq("seller_id", userId);
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) {
+        throw new Error(t("Session expirée. Reconnecte-toi."));
+      }
+      const response = await fetch(`/api/products/${product.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${sessionData.session.access_token}` },
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(result?.error || t("Impossible de supprimer ce produit."));
 
-      if (error) throw error;
-
-      setProducts((current) =>
-        current.filter(
-          (item) => item.id !== product.id
-        )
-      );
-
-      const images = normalizeProductImages(
-        product.images
-      );
-
+      setProducts((current) => current.filter((item) => item.id !== product.id));
+      const images = normalizeProductImages(product.images);
       await Promise.allSettled(
-        images
-          .filter((image) => image.key)
-          .map((image) =>
-            deleteMoshiMedia(image.key as string)
-          )
+        images.filter((image) => image.key).map((image) => deleteMoshiMedia(image.key as string))
       );
     } catch (error) {
       console.error("Suppression produit:", error);
-
-      window.alert(
-        error instanceof Error
-          ? error.message
-          : t("Impossible de supprimer ce produit.")
-      );
+      window.alert(error instanceof Error ? error.message : t("Impossible de supprimer ce produit."));
     } finally {
       setSaving(false);
     }
@@ -712,7 +699,7 @@ export default function SellerDashboardPage() {
 
                   <span
                     className={`text-xs font-semibold ${
-                      photos.length >= 2
+                      photos.length >= 1
                         ? "text-green-600"
                         : "text-orange-500"
                     }`}
@@ -722,7 +709,7 @@ export default function SellerDashboardPage() {
                 </div>
 
                 <p className="mb-3 text-xs text-gray-500">
-                  {t("Ajoute au minimum deux photos. JPG, PNG ou WebP, 5 Mo maximum par photo.")}
+                  {t("Ajoute entre 1 et 8 photos. JPG, PNG ou WebP, 5 Mo maximum par photo.")}
                 </p>
 
                 <div className="grid grid-cols-3 gap-2">
@@ -785,10 +772,9 @@ export default function SellerDashboardPage() {
                   className="hidden"
                 />
 
-                {photos.length < 2 && (
+                {photos.length < 1 && (
                   <p className="mt-2 text-xs text-orange-600">
-                    {t("Il manque")} {2 - photos.length}{" "}
-                    {t("photo(s) minimum.")}
+                    {t("Ajoute au moins une photo.")}
                   </p>
                 )}
               </section>
@@ -952,7 +938,7 @@ export default function SellerDashboardPage() {
                   !title.trim() ||
                   description.trim().length < 10 ||
                   !price ||
-                  photos.length < 2 ||
+                  photos.length < 1 ||
                   !sellerAddress.trim() ||
                   !sellerCountry.trim()
                 }
