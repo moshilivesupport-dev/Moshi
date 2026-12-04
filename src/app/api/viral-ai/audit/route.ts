@@ -241,11 +241,9 @@ export async function POST(request: Request) {
         { role: "system", content: "Tu es Viral AI, assistant d'analyse pour créateurs. Réponds uniquement en JSON valide, sans texte avant ni après." },
         { role: "user", content: prompt },
       ],
-      max_completion_tokens: 1100,
+      max_tokens: 1100,
       temperature: 0.35,
       chat_template_kwargs: { thinking: false },
-      store: false,
-      user: user.id,
     });
     const result = parseModelJson(modelOutput);
     result.hooks = cleanStrings(result.hooks, 3);
