@@ -2,20 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
   MessageCircle,
   Plus,
   ShoppingBag,
   User,
-  X,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
-import CreateMenu from "./CreateMenu";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
 
 const links = [
@@ -30,11 +28,10 @@ const hiddenRoutes = ["/admin", "/seller", "/auth", "/live", "/create", "/create
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t } = useMoshiPreferences();
   const supabase = useMemo(() => createClient(), []);
-  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
   const [unreadMessageCount, setUnreadMessageCount] = useState<number | null>(null);
-  const [unreadNotificationCount, setUnreadNotificationCount] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -62,14 +59,12 @@ export default function BottomNav() {
         });
         if (active) {
           setUnreadMessageCount(null);
-          setUnreadNotificationCount(null);
         }
         return;
       }
 
       if (active) {
         setUnreadMessageCount(messagesResult.count ?? 0);
-        setUnreadNotificationCount(notificationsResult.count ?? 0);
       }
     };
 
@@ -87,7 +82,6 @@ export default function BottomNav() {
       if (!user) {
         if (active) {
           setUnreadMessageCount(0);
-          setUnreadNotificationCount(0);
         }
         return;
       }
@@ -172,23 +166,19 @@ export default function BottomNav() {
                     if (typeof navigator !== "undefined" && "vibrate" in navigator) {
                       navigator.vibrate?.(8);
                     }
-                    setIsCreateMenuOpen((open) => !open);
+                    router.push("/create/record");
                   }}
-                  aria-label={isCreateMenuOpen ? t("Fermer le menu de création") : t(link.label)}
-                  aria-expanded={isCreateMenuOpen}
-                  className="relative flex h-full w-[54px] shrink-0 items-center justify-center"
+                  aria-label="Ouvrir la caméra Moshi"
+                  className="relative flex h-full w-[60px] shrink-0 items-center justify-center"
                 >
                   <motion.span
-                    whileTap={{ scale: 0.9, rotate: isCreateMenuOpen ? -8 : 0 }}
-                    className="relative flex h-[46px] w-[46px] items-center justify-center"
+                    whileTap={{ scale: 0.92 }}
+                    className="relative flex h-[56px] w-[56px] items-center justify-center"
                   >
-                    <span aria-hidden="true" className="absolute inset-0 rounded-[17px] moshi-gradient opacity-25 blur-[7px]" />
-                    <span className="relative flex h-[44px] w-[44px] items-center justify-center rounded-[16px] border border-white/35 moshi-gradient text-white shadow-[0_5px_16px_rgba(157,123,234,0.32)] ring-1 ring-black/10">
-                      {isCreateMenuOpen ? (
-                        <X className="h-[21px] w-[21px]" strokeWidth={2.7} />
-                      ) : (
-                        <Plus className="h-[25px] w-[25px]" strokeWidth={2.8} />
-                      )}
+                    <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 -translate-x-1 rounded-[12px] bg-[var(--moshi-accent-start)]" />
+                    <span aria-hidden="true" className="absolute left-[2px] top-1/2 h-[38px] w-[56px] -translate-y-1/2 translate-x-1 rounded-[12px] bg-[var(--moshi-accent-end)]" />
+                    <span className="relative flex h-[38px] w-[56px] items-center justify-center rounded-[12px] bg-[var(--moshi-accent-mid)] text-white">
+                      <Plus className="h-[23px] w-[23px]" strokeWidth={3.2} />
                     </span>
                   </motion.span>
                 </button>
@@ -233,10 +223,6 @@ export default function BottomNav() {
         </nav>
       </div>
 
-      <CreateMenu
-        isOpen={isCreateMenuOpen}
-        onClose={() => setIsCreateMenuOpen(false)}
-      />
     </>
   );
 }
