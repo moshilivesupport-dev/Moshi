@@ -67,7 +67,7 @@ export async function POST(request: Request) {
         user_id: payment.user_id,
         title: "Viral AI activé",
         body: "Ton accès Viral AI est actif pour 30 jours.",
-        type: "viral_ai_subscription",
+        type: "system",
         data: { reference },
         target_url: "/viral-ai",
       });
