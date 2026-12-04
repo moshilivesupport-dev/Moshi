@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-export const runtime = "edge";
 
 type AuditType = "video" | "account";
 type AiBinding = {
@@ -25,11 +24,18 @@ type AuditResult = {
 };
 
 function parseModelJson(value: unknown): AuditResult {
+  const item = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const choice = Array.isArray(item.choices) ? item.choices[0] as Record<string, unknown> | undefined : undefined;
+  const message = choice?.message && typeof choice.message === "object"
+    ? choice.message as Record<string, unknown>
+    : undefined;
   const raw = typeof value === "string"
     ? value
-    : value && typeof value === "object" && "response" in value
-      ? String((value as { response?: unknown }).response ?? "")
-      : "";
+    : typeof item.response === "string"
+      ? item.response
+      : typeof message?.content === "string"
+        ? message.content
+        : "";
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("Réponse IA invalide.");
@@ -183,10 +189,16 @@ export async function POST(request: Request) {
     const ai = (env as unknown as { AI?: AiBinding }).AI;
     if (!ai) throw new Error("Workers AI n'est pas disponible sur cet environnement.");
 
-    const modelOutput = await ai.run("@cf/meta/llama-3.2-3b-instruct", {
-      prompt,
-      max_tokens: 1100,
+    const modelOutput = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: "Tu es Viral AI, assistant d'analyse pour créateurs. Réponds uniquement en JSON valide, sans texte avant ni après." },
+        { role: "user", content: prompt },
+      ],
+      max_completion_tokens: 1100,
       temperature: 0.35,
+      response_format: { type: "json_object" },
+      store: false,
+      user: user.id,
     });
     const result = parseModelJson(modelOutput);
     result.hooks = cleanStrings(result.hooks, 3);
