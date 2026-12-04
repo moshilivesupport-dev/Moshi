@@ -390,18 +390,18 @@ export default function RecordVideoPage() {
 
   if (isUploading) {
     return (
-      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-black p-6 text-white">
-        <Loader2 className="mb-4 h-12 w-12 animate-spin text-purple-500" />
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[var(--moshi-bg)] p-6 text-[var(--moshi-text)]">
+        <Loader2 className="mb-4 h-12 w-12 animate-spin text-moshi-purple" />
 
         <h2 className="mb-2 text-xl font-bold">
           Publication en cours...
         </h2>
 
-        <p className="mb-4 text-center text-sm text-gray-400">
+        <p className="mb-4 text-center text-sm text-gray-500">
           Ta vidéo est en cours d'envoi. Ne ferme pas cette page.
         </p>
 
-        <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-gray-800">
+        <div className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-gray-100">
           <div
             className="h-full rounded-full bg-purple-500 transition-all"
             style={{ width: `${uploadProgress}%` }}
@@ -416,18 +416,18 @@ export default function RecordVideoPage() {
   }
 
   return (
-    <main className="relative flex min-h-[100dvh] flex-col bg-black text-white">
+    <main className="relative flex min-h-[100dvh] flex-col bg-[var(--moshi-bg)] text-[var(--moshi-text)]">
       <audio
         ref={audioRef}
         onEnded={() => setIsPlayingPreview(false)}
       />
 
-      <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/60 to-transparent p-4">
+      <header className="absolute left-0 right-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-white/75 to-transparent p-4">
         <button
           type="button"
           onClick={() => router.back()}
           disabled={isRecording}
-          className="rounded-full bg-black/40 p-2"
+          className="rounded-full bg-white/80 p-2 text-gray-900 shadow-sm"
         >
           <ArrowLeft size={24} />
         </button>
@@ -436,7 +436,7 @@ export default function RecordVideoPage() {
           type="button"
           onClick={() => setShowMusicMenu(true)}
           disabled={isRecording}
-          className="flex items-center gap-2 rounded-full border border-white/20 bg-black/40 px-4 py-2 text-sm font-semibold backdrop-blur-md"
+          className="flex items-center gap-2 rounded-full border border-white/50 bg-white/75 text-gray-900 px-4 py-2 text-sm font-semibold backdrop-blur-md"
         >
           <Music size={16} />
           {selectedMusic ? "Musique choisie" : "Ajouter une musique"}
@@ -456,7 +456,7 @@ export default function RecordVideoPage() {
         />
 
         {error && (
-          <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-red-950/90 p-3 text-center text-sm text-red-200">
+          <div className="absolute bottom-4 left-4 right-4 rounded-xl bg-white/95 p-3 text-center text-sm text-rose-700 shadow">
             {error}
           </div>
         )}
@@ -468,7 +468,7 @@ export default function RecordVideoPage() {
         )}
       </div>
 
-      <div className="z-20 bg-gradient-to-t from-black/80 to-transparent p-6">
+      <div className="z-20 bg-white p-6">
         <div className="hide-scrollbar flex justify-center gap-3 overflow-x-auto pb-4">
           {[
             { label: "Normal", value: "none" },
@@ -487,7 +487,7 @@ export default function RecordVideoPage() {
               className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold ${
                 filter === item.value
                   ? "bg-white text-black"
-                  : "bg-gray-800 text-white"
+                  : "bg-gray-100 text-gray-700"
               }`}
             >
               {item.label}
@@ -503,7 +503,7 @@ export default function RecordVideoPage() {
               disabled={!stream || !userId}
               className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white transition-transform active:scale-95 disabled:opacity-40"
             >
-              <div className="h-16 w-16 rounded-full bg-red-500" />
+              <div className="h-16 w-16 rounded-full moshi-gradient" />
             </button>
           ) : (
             <button
@@ -516,7 +516,7 @@ export default function RecordVideoPage() {
           )}
         </div>
 
-        <p className="mt-2 text-center text-xs text-gray-300">
+        <p className="mt-2 text-center text-xs text-gray-600">
           {isRecording
             ? "Enregistrement en cours — maximum 45 secondes"
             : "Appuie sur le bouton rouge pour enregistrer"}
@@ -524,8 +524,8 @@ export default function RecordVideoPage() {
       </div>
 
       {showMusicMenu && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/90">
-          <div className="flex h-2/3 flex-col rounded-t-3xl bg-[#1A1A1A] p-6">
+        <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/20">
+          <div className="flex h-2/3 flex-col rounded-t-3xl bg-white text-[var(--moshi-text)] p-6">
             <div className="mb-6 flex items-center justify-between">
               <h2 className="text-lg font-bold">
                 Choisir une musique
@@ -556,11 +556,11 @@ export default function RecordVideoPage() {
                     className={`flex items-center justify-between rounded-xl border p-3 ${
                       selectedMusic?.id === music.id
                         ? "border-purple-500 bg-purple-500/10"
-                        : "border-gray-800 bg-gray-900"
+                        : "border-gray-200 bg-gray-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-800 text-purple-400">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-800 text-moshi-purple">
                         <Music size={20} />
                       </div>
 
@@ -594,7 +594,7 @@ export default function RecordVideoPage() {
                       <button
                         type="button"
                         onClick={() => confirmMusic(music)}
-                        className="rounded-full bg-purple-600 px-4 py-1.5 text-xs font-bold"
+                        className="rounded-full moshi-gradient px-4 py-1.5 text-xs font-bold"
                       >
                         Utiliser
                       </button>
