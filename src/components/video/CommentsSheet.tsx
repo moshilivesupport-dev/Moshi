@@ -853,7 +853,7 @@ export default function CommentsSheet({
             )}
             <button type="button" onClick={() => void moderateComment(comment.id,"report")} className="flex items-center gap-1 text-xs text-gray-400"><Flag size={13}/> Signaler</button>
             {creatorId === currentUser && <button type="button" onClick={() => void moderateComment(comment.id,"pin",!comment.is_pinned)} className="flex items-center gap-1 text-xs text-purple-600"><Pin size={13}/>{comment.is_pinned?"Désépingler":"Épingler"}</button>}
-            {(creatorId === currentUser || comment.user_id === currentUser) && <button type="button" onClick={() => void moderateComment(comment.id,"delete")} className="flex items-center gap-1 text-xs text-red-500"><Trash2 size={13}/> Supprimer</button>}
+            {(creatorId === currentUser || comment.user_id === currentUser) && <button type="button" onClick={() => void moderateComment(comment.id,"delete")} className="flex items-center gap-1 text-xs text-moshi-purple"><Trash2 size={13}/> Supprimer</button>}
           </div>
 
           {!isReply && replies.length > 0 && (
@@ -892,7 +892,7 @@ export default function CommentsSheet({
         type="button"
         aria-label="Fermer les commentaires"
         onClick={onClose}
-        className="fixed inset-0 z-[9998] bg-black/60"
+        className="fixed inset-0 z-[9998] bg-black/20"
       />
 
       <section
@@ -956,7 +956,7 @@ export default function CommentsSheet({
 
         <footer className="shrink-0 border-t border-gray-100 bg-white px-3 pb-2 pt-3">
           {errorMessage && (
-            <div className="mb-2 break-words rounded-xl bg-red-50 px-3 py-2 text-xs text-red-600">
+            <div className="mb-2 break-words rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {errorMessage}
             </div>
           )}
@@ -1029,7 +1029,7 @@ export default function CommentsSheet({
             <>
               {recording && (
                 <div className="mb-2 flex items-center justify-center gap-2 text-xs font-semibold text-red-500">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                  <span className="h-2 w-2 animate-pulse rounded-full moshi-gradient" />
                   Enregistrement en cours — appuie sur arrêter
                 </div>
               )}
