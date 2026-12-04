@@ -60,9 +60,6 @@ export default function HomePage() {
           </button>)}
         </nav>
         <div className="flex shrink-0 items-center gap-1.5">
-          <Link href="/live" aria-label="Voir les lives en cours" className="flex h-9 min-w-9 items-center justify-center text-white drop-shadow">
-            <Tv2 size={17}/>
-          </Link>
           <Link href="/search" aria-label="Rechercher" className="flex h-9 w-9 items-center justify-center text-white drop-shadow"><Search size={19}/></Link>
         </div>
       </header>
