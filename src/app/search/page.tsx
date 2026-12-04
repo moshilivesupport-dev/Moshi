@@ -66,9 +66,37 @@ export default function SearchPage() {
     .replace(/^#/, "")
     .toLocaleLowerCase();
 
+  useEffect(() => {
+    if (!normalizedQuery) return;
+    let active = true;
+    setLoading(true);
+    setError("");
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error: searchError } = await supabase.rpc("search_hashtags", {
+          p_query: normalizedQuery,
+          p_limit: 50,
+        });
+        if (searchError) throw searchError;
+        if (active) setHashtags((data || []) as TrendingHashtag[]);
+      } catch (err) {
+        console.error("Recherche hashtag :", err);
+        if (active) {
+          setHashtags([]);
+          setError("Impossible de rechercher ce hashtag pour le moment.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 180);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [normalizedQuery, supabase]);
+
   const results = useMemo(() => {
     if (!normalizedQuery) return hashtags;
-
     return hashtags.filter((item) =>
       item.tag.toLocaleLowerCase().includes(normalizedQuery)
     );
