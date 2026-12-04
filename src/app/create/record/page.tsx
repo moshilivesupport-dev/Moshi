@@ -13,7 +13,7 @@ const FILTERS = [
   { label: "Sépia", value: "sepia(1)" },
   { label: "Vif", value: "saturate(1.8) contrast(1.12)" },
 ];
-const DURATIONS = [{ label: "10 min", value: 600 }, { label: "60 s", value: 60 }, { label: "15 s", value: 15 }];
+const DURATIONS = [{ label: "45 s", value: 45 }, { label: "30 s", value: 30 }, { label: "15 s", value: 15 }];
 
 function supportedMime() {
   if (typeof MediaRecorder === "undefined") return "";
