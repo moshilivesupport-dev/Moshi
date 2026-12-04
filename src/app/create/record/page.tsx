@@ -83,16 +83,27 @@ export default function RecordVideoPage() {
     setRemixVideoId(requestedVideoId);
     setRemixOriginalUrl("/api/videos/" + encodeURIComponent(requestedVideoId));
     let cancelled = false;
-    void supabase.from("videos").select("id,caption").eq("id", requestedVideoId).eq("status", "published").maybeSingle().then(({data,error}) => {
+    void Promise.all([
+      supabase.from("videos").select("id,caption,user_id,allow_share").eq("id", requestedVideoId).eq("status", "published").maybeSingle(),
+      supabase.auth.getUser(),
+    ]).then(([videoResult, authResult]) => {
       if (cancelled) return;
-      if (error || !data) {
+      const source = videoResult.data;
+      if (videoResult.error || !source) {
         setNotice("Cette vidéo ne peut pas être utilisée pour un remix.");
         setRemixMode(null);
         setRemixVideoId(null);
         setRemixOriginalUrl("");
-      } else {
-        setRemixOriginalCaption(data.caption || "");
+        return;
       }
+      if (source.user_id !== authResult.data.user?.id && source.allow_share === false) {
+        setNotice("Le créateur n'autorise pas la réutilisation de cette vidéo.");
+        setRemixMode(null);
+        setRemixVideoId(null);
+        setRemixOriginalUrl("");
+        return;
+      }
+      setRemixOriginalCaption(source.caption || "");
     });
     return () => { cancelled = true; };
   }, [supabase]);
