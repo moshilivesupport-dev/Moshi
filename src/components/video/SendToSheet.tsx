@@ -8,6 +8,14 @@ import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
 
 type Contact = { id: string; username: string | null; full_name: string | null; avatar_url: string | null };
 
+function SocialLogo({ name }: { name: "Instagram" | "Facebook" | "YouTube" | "Snapchat" | "WhatsApp" }) {
+  if (name === "Instagram") return <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1" fill="currentColor" stroke="none"/></svg>;
+  if (name === "Facebook") return <svg viewBox="0 0 24 24" className="h-7 w-7" viewBox="0 0 24 24"><path fill="currentColor" d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.3V13h2.8v8z"/></svg>;
+  if (name === "YouTube") return <svg viewBox="0 0 24 24" className="h-7 w-7"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6z"/></svg>;
+  if (name === "Snapchat") return <svg viewBox="0 0 24 24" className="h-7 w-7"><path fill="currentColor" d="M12 2.2c-2.8 0-4.6 2.1-4.6 5.2 0 .8.1 1.7.2 2.5-.4.2-.9.1-1.5-.2-.4-.2-.8-.1-1 .3-.2.4 0 .8.4 1 .8.5 1.6.6 2.2.5-.8 1.7-2.1 2.8-4 3.5-.5.2-.7.6-.5 1 .2.4.7.5 1.1.6.7.1 1.2.3 1.4.8.2.4.2.8 1 .9.7.1 1.4-.1 2.1.4.8.6 1.7 1.1 3.2 1.1s2.4-.5 3.2-1.1c.7-.5 1.4-.3 2.1-.4.8-.1.8-.5 1-.9.2-.5.7-.7 1.4-.8.4-.1.9-.2 1.1-.6.2-.4 0-.8-.5-1-1.9-.7-3.2-1.8-4-3.5.6.1 1.4 0 2.2-.5.4-.2.6-.6.4-1-.2-.4-.6-.5-1-.3-.6.3-1.1.4-1.5.2.1-.8.2-1.7.2-2.5 0-3.1-1.8-5.2-4.6-5.2Z"/></svg>;
+  return <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.5 11.7a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.4-4.9a8.4 8.4 0 1 1 16.1-3.9Z"/><path d="M8.3 7.8c.3-.5.6-.5.9-.5h.5c.2 0 .4.1.5.4l.8 1.9c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4 0 .7.5.8 1.2 1.5 2 2 .3.2.5.2.7 0l.8-.9c.2-.2.4-.2.7-.1l1.8.9c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.6-.5.4-1.2.6-2 .4-1-.2-2.3-.8-3.8-2.1-1.2-1.1-2-2.4-2.2-3.4-.2-.8 0-1.4.4-1.9Z"/></svg>;
+}
+
 export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowDownload, isOwner, onClose, onShared, onHide }: {
   videoId: string; videoUrl: string; creatorUsername: string; allowDownload: boolean; isOwner: boolean;
   onClose: () => void; onShared: () => void; onHide: () => void;
@@ -106,30 +114,48 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
           {!filtered.length && <p className="py-4 text-xs text-gray-500">{contacts.length ? "Aucun contact trouvé." : "Suis des comptes pour partager avec eux ici."}</p>}
         </div>
         <div className="border-t border-gray-200 pt-4">
-          <p className="mb-3 text-xs font-bold text-gray-500">PARTAGER</p>
-          <div className="flex gap-3 overflow-x-auto pb-3">
+          <p className="mb-3 text-xs font-extrabold tracking-wider text-gray-500">PARTAGER</p>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Réseaux sociaux</p>
+          <div className="grid grid-cols-5 gap-x-2 gap-y-3 pb-4">
+            {([
+              { name: "Instagram" as const, bg: "bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600", url: "https://www.instagram.com/direct/inbox/", channel: "instagram" },
+              { name: "Facebook" as const, bg: "bg-[#1877F2]", url: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, channel: "facebook" },
+              { name: "YouTube" as const, bg: "bg-[#FF0033]", url: "https://www.youtube.com/", channel: "youtube" },
+              { name: "Snapchat" as const, bg: "bg-[#FFFC00] text-black", url: "https://www.snapchat.com/", channel: "snapchat" },
+              { name: "WhatsApp" as const, bg: "bg-[#25D366]", url: `https://wa.me/?text=${encodeURIComponent(shareUrl)}`, channel: "whatsapp" },
+            ]).map(item => <button key={item.name} onClick={() => act(item.channel, async () => {
+              if (item.name === "Instagram" || item.name === "YouTube" || item.name === "Snapchat") {
+                await navigator.clipboard.writeText(shareUrl);
+              }
+              const opened = window.open(item.url, "_blank", "noopener,noreferrer");
+              if (!opened) throw new Error("Ouverture de l’application bloquée.");
+              await recordShare(item.channel);
+            })} disabled={!!busy} className="flex min-w-0 flex-col items-center gap-2 disabled:opacity-50">
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-sm ${item.bg}`}><SocialLogo name={item.name}/></span>
+              <span className="text-[10px] font-semibold text-gray-700">{item.name}</span>
+            </button>)}
+          </div>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Autres partages</p>
+          <div className="flex gap-3 overflow-x-auto pb-4">
+            <button onClick={copyLink} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><Copy size={22}/></span><span className="text-[10px]">Copier le lien</span></button>
+            <button onClick={() => external("sms", `sms:?&body=${encodeURIComponent(shareUrl)}`)} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><MessageCircle size={22}/></span><span className="text-[10px]">SMS</span></button>
+            <button onClick={() => act("native", async () => { if (!navigator.share) throw new Error("Partage système indisponible"); await navigator.share({ title: "Vidéo Moshi", url: shareUrl }); await recordShare("native"); })} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><Share2 size={22}/></span><span className="text-[10px]">Plus</span></button>
+          </div>
+          <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-gray-400">Actions sur la vidéo</p>
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 pb-2">
             {[
               {label:"Republier",icon:Repeat2,fn:()=>act("repost",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_reposts").insert({video_id:videoId,user_id:userId,comment:note.trim()||null});if(error)throw error;await recordShare("repost");})},
-              {label:"Copier le lien",icon:Copy,fn:copyLink},
-              {label:"Message externe",icon:MessageCircle,fn:()=>external("whatsapp",`https://wa.me/?text=${encodeURIComponent(shareUrl)}`)},
-              {label:"Message social",icon:Send,fn:()=>external("instagram",`https://www.instagram.com/direct/inbox/`)},
-              {label:"SMS",icon:MessageCircle,fn:()=>external("sms",`sms:?body=${encodeURIComponent(shareUrl)}`)},
-              {label:"Plus",icon:Share2,fn:()=>act("native",async()=>{if(!navigator.share)throw new Error("Partage système indisponible");await navigator.share({title:"Vidéo Moshi",url:shareUrl});await recordShare("native");})}
-            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy} className="flex w-[72px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-50"><span className="flex h-14 w-14 items-center justify-center rounded-full moshi-gradient"><item.icon size={23}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
-          </div>
-        </div>
-        <div className="border-t border-white/10 pt-4">
-          <p className="mb-3 text-xs font-bold text-white/55">AUTRES ACTIONS</p>
-          <div className="flex gap-3 overflow-x-auto pb-2">
-            {[
+              {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
+              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}),disabled:!allowDownload},
+              {label:"Duo",icon:Users,fn:()=>setError("La création Duo nécessite encore son écran d’enregistrement dédié.")},
+              {label:"Collage",icon:BookOpen,fn:()=>setError("La création Collage nécessite encore son éditeur vidéo dédié.")},
               {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
-              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}) ,disabled:!allowDownload},
-              {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               ...(isOwner ? [{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}] : []),
-            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex w-[78px] shrink-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-14 w-14 items-center justify-center rounded-full moshi-gradient text-white"><item.icon size={22}/></span><span className="text-[10px] leading-tight">{item.label}</span></button>)}
+            ].map(item=><button key={item.label} onClick={item.fn} disabled={!!busy || ("disabled" in item && !!item.disabled)} className="flex min-w-0 flex-col items-center gap-2 text-center disabled:opacity-30"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-800"><item.icon size={21}/></span><span className="text-[10px] leading-tight text-gray-700">{item.label}</span></button>)}
           </div>
           {!allowDownload && <p className="mt-2 text-[10px] text-gray-400">Le créateur n’autorise pas le téléchargement.</p>}
+          <p className="mt-3 text-[10px] text-gray-400">Pour Instagram, YouTube et Snapchat, le lien est copié avant l’ouverture de l’application afin que tu puisses le coller dans ta publication ou ton message.</p>
         </div>
         {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
       </section>
