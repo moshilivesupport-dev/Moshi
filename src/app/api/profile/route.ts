@@ -27,8 +27,24 @@ export async function GET() {
       return NextResponse.json({ error: "Profil introuvable." }, { status: 404 });
     }
 
+    let canAddProducts =
+      (["seller", "vendeur"].includes(profile.role) && profile.seller_status === "approved");
+
+    if (profile.role === "admin") {
+      const { data: adminRecord, error: adminError } = await adminClient
+        .from("admin_users")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (adminError) {
+        console.error("Moshi profile admin verification:", adminError);
+        return NextResponse.json({ error: "Impossible de vérifier le profil." }, { status: 500 });
+      }
+      canAddProducts = Boolean(adminRecord);
+    }
+
     return NextResponse.json(
-      { id: user.id, role: profile.role, seller_status: profile.seller_status },
+      { id: user.id, role: profile.role, seller_status: profile.seller_status, can_add_products: canAddProducts },
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (error) {
