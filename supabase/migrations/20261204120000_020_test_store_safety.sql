@@ -7,6 +7,27 @@ alter table public.stores
 comment on column public.stores.is_test_store is
   'True only for isolated test shops. Their products are always draft and the shop stays pending.';
 
+-- Permit only trusted database roles (SQL Editor / server-side privileged client)
+-- to assign test roles. Authenticated clients still cannot self-promote.
+create or replace function public.protect_profile_privileged_fields()
+returns trigger
+language plpgsql
+set search_path = public
+as $
+begin
+  if current_user not in ('postgres', 'service_role') and not public.is_admin() then
+    if new.role is distinct from old.role then
+      raise exception 'Le rôle du compte ne peut pas être modifié directement';
+    end if;
+    if new.seller_status is distinct from old.seller_status
+       and not (old.seller_status = 'none' and new.seller_status = 'pending') then
+      raise exception 'Le statut vendeur ne peut pas être modifié directement';
+    end if;
+  end if;
+  return new;
+end;
+$;
+
 create or replace function public.guard_test_store()
 returns trigger
 language plpgsql
