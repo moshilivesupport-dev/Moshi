@@ -131,7 +131,7 @@ export async function POST(request: Request) {
           hashtags: cleanStrings(
             Array.isArray(body.hashtags) && body.hashtags.length
               ? body.hashtags
-              : (video.caption ?? "").match(/#[\\p{L}\\p{N}_]+/gu) ?? [],
+              : (video.caption ?? "").match(/#[\p{L}\p{N}_]+/gu) ?? [],
             20
           ),
           durationSeconds: Number(video.duration_seconds ?? 0),
