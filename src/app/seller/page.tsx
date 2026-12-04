@@ -517,7 +517,7 @@ export default function SellerDashboardPage() {
         const { data: categoryRow } = await supabase
           .from("categories")
           .select("id")
-          .or(`name.ilike.${category.trim()},slug.ilike.${category.trim()}`)
+          .ilike("name", category.trim())
           .limit(1)
           .maybeSingle();
         categoryId = categoryRow?.id ?? null;
@@ -538,6 +538,8 @@ export default function SellerDashboardPage() {
           images: uploadedImages,
           variants: [],
           shop_id: isAdmin ? selectedShopId : null,
+          shop_address: sellerAddress.trim(),
+          shop_country: sellerCountry.trim(),
           publish: uploadResult.errors.length === 0,
         }),
       });
