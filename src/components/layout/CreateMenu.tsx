@@ -321,17 +321,6 @@ export default function CreateMenu({
                   </button>
                 </div>
 
-                {/* LIGNE 4 : Administration */}
-                {role === "admin" && (
-                  <button
-                    type="button"
-                    onClick={() => handleAction("/admin")}
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-purple-100 bg-purple-50 p-3 text-xs font-bold text-purple-700 active:scale-95 transition mt-1"
-                  >
-                    <ShieldCheck size={16} />
-                    Administration Moshi
-                  </button>
-                )}
               </div>
             ) : null}
 
