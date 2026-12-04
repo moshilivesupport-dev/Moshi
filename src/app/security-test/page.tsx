@@ -310,7 +310,7 @@ export default function MoshiSecurityTestPage() {
 
         <section className="mb-4 rounded-2xl border border-violet-100 bg-white p-4 shadow-sm">
           <p className="text-xs font-bold text-gray-500">SESSION ACTUELLE</p>
-          <p className="mt-1 break-all text-sm font-semibold">{userId}</p>
+          <p className="mt-1 text-sm font-semibold">Compte connecté</p>
           <div className="mt-2 flex gap-2 text-xs">
             <span className="rounded-full bg-violet-50 px-3 py-1 font-bold text-violet-700">Rôle : {role}</span>
             <span className="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-600">Vendeur : {sellerStatus}</span>
