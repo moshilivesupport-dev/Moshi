@@ -1,6 +1,89 @@
 -- Migration 020: isolate TEST shops and guarantee their products stay private drafts.
 -- This migration is separate from video migration 011 and is NOT applied automatically.
 
+-- Preserve the existing signup trigger function for a true rollback.
+create table if not exists app_private._migration_020_function_backup (
+  function_name text primary key,
+  function_definition text not null
+);
+revoke all on table app_private._migration_020_function_backup from public, anon, authenticated, service_role;
+
+insert into app_private._migration_020_function_backup(function_name, function_definition)
+values (
+  'public.handle_new_user()',
+  pg_get_functiondef('public.handle_new_user()'::regprocedure)
+)
+on conflict (function_name) do nothing;
+
+-- A signup may request the seller role, but user metadata can never approve it.
+-- New seller accounts start pending; an administrator must approve them.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, auth
+as $
+declare
+  requested_role text;
+  assigned_role text;
+  is_existing_admin boolean := false;
+begin
+  requested_role := lower(coalesce(
+    new.raw_user_meta_data->>'role',
+    new.raw_user_meta_data->>'user_role',
+    'acheteur'
+  ));
+
+  if requested_role in ('vendeur', 'seller', 'vendor', 'merchant', 'pro') then
+    assigned_role := 'vendeur';
+  else
+    assigned_role := 'acheteur';
+  end if;
+
+  select exists (
+    select 1 from public.admin_users
+    where lower(email) = lower(new.email)
+  ) into is_existing_admin;
+
+  if is_existing_admin then
+    assigned_role := 'admin';
+  end if;
+
+  insert into public.profiles (
+    id, username, full_name, role, seller_status
+  )
+  values (
+    new.id,
+    nullif(new.raw_user_meta_data->>'username', ''),
+    nullif(coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name'), ''),
+    assigned_role,
+    case when assigned_role = 'vendeur' then 'pending' else 'none' end
+  )
+  on conflict (id) do nothing;
+
+  insert into public.wallets(user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+
+  if is_existing_admin then
+    update auth.users
+       set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+     where id = new.id;
+
+    update public.admin_users
+       set user_id = new.id
+     where lower(email) = lower(new.email);
+    if not found then
+      insert into public.admin_users(user_id, email)
+      values (new.id, lower(new.email))
+      on conflict (user_id) do nothing;
+    end if;
+  end if;
+
+  return new;
+end;
+$;
+
 alter table public.stores
   add column if not exists is_test_store boolean not null default false;
 
