@@ -12,7 +12,7 @@ const MAX_FILE_SIZE = 500 * 1024 * 1024;
 const DIRECT_UPLOAD_MAX_SIZE = 50 * 1024 * 1024;
 const PART_SIZE = 8 * 1024 * 1024;
 const MAX_PARTS = 100;
-const MAX_DURATION = 600;
+const MAX_DURATION = 45;
 const R2_ACCOUNT_ID = "fbf72e425130d0627348015cd944946d";
 const R2_BUCKET_NAME = "moshi";
 const R2_REGION = "auto";
@@ -522,7 +522,7 @@ export async function POST(request: NextRequest) {
         duration > MAX_DURATION
       ) {
         return jsonError(
-          "Durée vidéo invalide (maximum 10 minutes)."
+          "Durée vidéo invalide (maximum 45 secondes avant la migration 011)."
         );
       }
 
@@ -780,6 +780,23 @@ export async function POST(request: NextRequest) {
           success: true,
           videoId: existingId,
         });
+      }
+
+      const savedDuration = Number(session.metadata?.duration_seconds);
+      if (
+        !Number.isFinite(savedDuration) ||
+        savedDuration <= 0 ||
+        savedDuration > MAX_DURATION ||
+        Math.abs(savedDuration - duration) > 1
+      ) {
+        const cleanupBucket = await getBucket();
+        try {
+          await abortMultipart(cleanupBucket, session);
+          await markSession(session.id, user.id, "aborted");
+        } catch (cleanupError) {
+          console.error("Nettoyage session vidéo invalide impossible :", cleanupError);
+        }
+        return jsonError("Durée vidéo invalide. Limite actuelle : 45 secondes avant la migration 011.", 400);
       }
 
       stage = "r2_bucket_confirmation";
