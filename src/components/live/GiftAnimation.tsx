@@ -69,7 +69,7 @@ declare global {
   }
 }
 
-function MoshiLottieBurst({ active }: { active: boolean }) {
+function MoshiLottieBurst({ active, sourceUrl }: { active: boolean; sourceUrl?: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!active || !containerRef.current) return;
@@ -95,9 +95,19 @@ function MoshiLottieBurst({ active }: { active: boolean }) {
         ip: 0, op: 60, st: 0, bm: 0
       }))
     };
-    const start = () => {
+    const play = (data: unknown) => {
       if (cancelled || !window.lottie || !containerRef.current) return;
-      player = window.lottie.loadAnimation({ container: containerRef.current, renderer: "svg", loop: false, autoplay: true, animationData });
+      player = window.lottie.loadAnimation({ container: containerRef.current, renderer: "svg", loop: false, autoplay: true, animationData: data });
+    };
+    const start = () => {
+      if (sourceUrl) {
+        void fetch(sourceUrl, { cache: "force-cache" })
+          .then((response) => { if (!response.ok) throw new Error("Animation Lottie indisponible"); return response.json(); })
+          .then((data) => play(data))
+          .catch(() => play(animationData));
+      } else {
+        play(animationData);
+      }
     };
     if (window.lottie) start();
     else {
@@ -113,7 +123,7 @@ function MoshiLottieBurst({ active }: { active: boolean }) {
       script.addEventListener("error", () => undefined, { once: true });
     }
     return () => { cancelled = true; player?.destroy(); if (containerRef.current) containerRef.current.replaceChildren(); };
-  }, [active]);
+  }, [active, sourceUrl]);
   return <div ref={containerRef} aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto h-[min(90vw,440px)] w-[min(90vw,440px)]" />;
 }
 
@@ -196,7 +206,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               : "pointer-events-none fixed left-2 z-[91] flex max-w-[min(86vw,340px)] items-center"}
           style={type === "banner" ? { bottom: `calc(26dvh + 74px + ${stackIndex * 48}px)` } : undefined}
         >
-          {isElite && <MoshiLottieBurst active={!reducedMotion} />}
+          {isElite && <MoshiLottieBurst active={!reducedMotion} sourceUrl={gift.animationUrl} />}
           {isElite ? (
             <motion.div initial={reducedMotion ? false : { scale: 0.72, y: 28, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: "spring", stiffness: 130, damping: 17 }} className="pointer-events-auto relative z-10 flex w-[min(88vw,390px)] flex-col items-center overflow-hidden rounded-[30px] border border-white/20 bg-gradient-to-br from-[#27123d]/95 via-[#17142e]/95 to-[#10233f]/95 px-6 py-6 text-center text-white shadow-[0_0_70px_rgba(168,85,247,.42)] backdrop-blur-2xl">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(236,72,153,.28),transparent_60%),radial-gradient(circle_at_100%_100%,rgba(59,130,246,.24),transparent_55%)]" />
