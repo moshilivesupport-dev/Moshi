@@ -375,7 +375,7 @@ export default function LiveRoomPage() {
 
         const { data: hostProfile } = await supabase
           .from("profiles")
-          .select("id, username, full_name, avatar_url, country, is_verified")
+          .select("id, username, full_name, avatar_url, country, is_verified, role")
           .eq("id", liveData.host_id)
           .maybeSingle();
 
@@ -1158,7 +1158,7 @@ export default function LiveRoomPage() {
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1">
                 <p className="max-w-[145px] truncate text-xs font-bold text-white">{hostName}</p>
-                {live.profiles?.is_verified && <span className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-blue-500 text-[8px] font-bold">✓</span>}
+                {(live.profiles?.is_verified || live.profiles?.role === "admin") && <span aria-label="Compte certifié" className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-blue-500 text-[8px] font-bold">✓</span>}
                 {isHost && <LiveRoleBadge role="host" compact />}
               </div>
               <p className="mt-0.5 text-[10px] leading-none text-white/75">♥ {likeCount.toLocaleString("fr-FR")} J’aime</p>
