@@ -1,7 +1,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 
-export type MediaCategory = "avatars" | "stories" | "products";
+export type MediaCategory = "avatars" | "stories" | "products" | "seller-applications";
 
 export interface UploadedMedia {
   key: string;
