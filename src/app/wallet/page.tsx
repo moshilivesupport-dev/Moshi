@@ -1,6 +1,7 @@
 
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -637,12 +638,16 @@ export default function WalletPage() {
           Mon portefeuille
         </h1>
 
+        <Link href="/wallet/coins" className="ml-auto mr-1 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 px-3 py-2 text-[11px] font-extrabold text-white shadow-sm">
+          <Coins size={15} /> Recharger
+        </Link>
+
         <button
           type="button"
           onClick={() => void loadWallet(true)}
           disabled={refreshing}
           aria-label="Actualiser le portefeuille"
-          className="ml-auto rounded-full p-2 text-gray-500 transition hover:bg-gray-100 disabled:opacity-50"
+          className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 disabled:opacity-50"
         >
           <RefreshCw
             size={19}
