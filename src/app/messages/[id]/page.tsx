@@ -19,6 +19,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import SellerBadge from "@/components/ui/SellerBadge";
 
 type Message = {
   id: string;
@@ -45,6 +46,7 @@ type Profile = {
   username: string | null;
   full_name: string | null;
   avatar_url: string | null;
+  seller_status?: string | null;
 };
 
 type AccessState =
@@ -190,7 +192,7 @@ export default function ConversationPage() {
       const { data: profile, error: profileError } =
         await supabase
           .from("profiles")
-          .select("id,username,full_name,avatar_url")
+          .select("id,username,full_name,avatar_url,seller_status")
           .eq("id", otherMember.user_id)
           .single();
 
@@ -531,9 +533,10 @@ export default function ConversationPage() {
         </div>
 
         <div className="min-w-0 flex-1">
-          <h1 className="font-bold truncate">
-            {displayName}
-          </h1>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className="font-bold truncate">{displayName}</h1>
+            {otherUser?.seller_status === "approved" && <SellerBadge size="sm" />}
+          </div>
 
           <p className="text-xs text-gray-500 truncate">
             {accessState === "unavailable"
