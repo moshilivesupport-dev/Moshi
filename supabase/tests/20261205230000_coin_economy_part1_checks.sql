@@ -5,6 +5,7 @@ begin;
 do $$
 declare
   v_user_id uuid;
+  v_gift_id uuid;
   v_message text;
   v_test_reference text;
 begin
@@ -35,7 +36,8 @@ begin
   end if;
 
   if (select count(*) from public.gift_tiers) <> 3
-     or exists (select 1 from public.gifts where coin_tier is null or animation_tier is null) then
+     or exists (select 1 from public.gifts where coin_tier is null or animation_tier is null)
+     or exists (select 1 from (select price_min, lag(price_max) over (order by sort_order) as previous_max from public.gift_tiers) x where previous_max is not null and price_min <> previous_max + 1) then
     raise exception 'ÉCHEC: paliers cadeaux absents ou cadeaux non classés.';
   end if;
   if exists (
@@ -50,6 +52,18 @@ begin
   if exists (select 1 from public.live_gifts where price_at_send is null or price_at_send <> unit_price) then
     raise exception 'ÉCHEC: prix historique de cadeau absent ou différent du prix enregistré à l’envoi.';
   end if;
+
+  select id into v_gift_id from public.gifts order by sort_order limit 1;
+  begin
+    update public.gifts set price = 500001 where id = v_gift_id;
+    raise exception 'TEST_FAIL_OUT_OF_TIER_ACCEPTED';
+  exception when others then
+    get stacked diagnostics v_message = message_text;
+    if v_message = 'TEST_FAIL_OUT_OF_TIER_ACCEPTED' then raise; end if;
+    if position('hors des paliers' in lower(v_message)) = 0 then
+      raise exception 'ÉCHEC: prix hors palier refusé pour une raison inattendue : %', v_message;
+    end if;
+  end;
 
   select u.id into v_user_id
   from auth.users u
