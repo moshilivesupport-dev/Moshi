@@ -20,7 +20,11 @@ interface Gift {
   name: string;
   icon: string | null;
   price: number;
-  category: "standard" | "premium" | "exclusif";
+  category: string;
+  animationTier?: string | null;
+  animationDurationMs?: number | null;
+  soundKey?: string | null;
+  animationStyle?: string | null;
 }
 
 interface GiftRecipient {
@@ -43,9 +47,17 @@ interface GiftPanelProps {
 }
 
 const CATEGORIES = [
-  { id: "standard", label: "Standard" },
-  { id: "premium", label: "Premium" },
-  { id: "exclusif", label: "Exclusif" },
+  { id: "animaux", label: "Animaux & poissons", icon: "🐾" },
+  { id: "royal", label: "Royal & prestige", icon: "👑" },
+  { id: "vehicules", label: "Voitures de luxe", icon: "🏎️" },
+  { id: "nourriture", label: "Nourriture", icon: "🍰" },
+  { id: "maisons", label: "Maisons & châteaux", icon: "🏰" },
+  { id: "amour", label: "Amour & relations", icon: "❤️" },
+  { id: "fin_annee", label: "Fin d’année", icon: "🎄" },
+  { id: "ceremonies", label: "Cérémonies & événements", icon: "🎉" },
+  { id: "nature", label: "Nature & paysages", icon: "🌺" },
+  { id: "fantaisie", label: "Fantaisie", icon: "✨" },
+  { id: "musique", label: "Musique & spectacle", icon: "🎵" },
 ] as const;
 
 export default function GiftPanel({
@@ -63,7 +75,7 @@ export default function GiftPanel({
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [category, setCategory] =
-    useState<Gift["category"]>("standard");
+    useState<Gift["category"]>("animaux");
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [recipients, setRecipients] = useState<GiftRecipient[]>([]);
@@ -75,7 +87,7 @@ export default function GiftPanel({
 
     const { data, error } = await supabase
       .from("gifts")
-      .select("id,name,icon,price,category")
+      .select("id,name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
       .order("price", { ascending: true });
 
     if (error) {
@@ -93,15 +105,13 @@ export default function GiftPanel({
         name: item.name,
         icon: item.icon || null,
         price: Number(item.price),
-        category: (
-          ["standard", "premium", "exclusif"].includes(item.category)
-            ? item.category
-            : Number(item.price) >= 500
-              ? "exclusif"
-              : Number(item.price) >= 200
-                ? "premium"
-                : "standard"
-        ) as Gift["category"],
+        category: CATEGORIES.some((entry) => entry.id === item.category)
+          ? String(item.category)
+          : "animaux",
+        animationTier: item.animation_tier || null,
+        animationDurationMs: Number(item.animation_duration_ms || 0) || null,
+        soundKey: item.sound_key || null,
+        animationStyle: item.animation_style || null,
       }));
 
     setGifts(normalized);
@@ -353,7 +363,7 @@ export default function GiftPanel({
                       : "bg-white/10 text-white/60"
                   )}
                 >
-                  {item.label}
+                  {item.icon} {item.label}
                 </button>
               ))}
             </div>
