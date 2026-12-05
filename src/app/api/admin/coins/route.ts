@@ -70,9 +70,9 @@ function validatePack(
   if (!partial || body.price_fcfa !== undefined) {
     const price = Number(body.price_fcfa);
 
-    if (!Number.isSafeInteger(price) || price <= 0) {
+    if (!Number.isSafeInteger(price) || price < 750) {
       return {
-        error: "Le prix doit être un montant entier positif en FCFA.",
+        error: "Le prix minimum d'un pack est de 750 FCFA.",
       };
     }
 
