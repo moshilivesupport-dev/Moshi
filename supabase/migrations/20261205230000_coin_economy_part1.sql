@@ -244,7 +244,7 @@ before insert or update of price on public.gifts
 for each row execute function public.moshi_assign_gift_tier();
 
 -- Apply the exact approved price mapping from the Part 1 proposal.
--- Every gift keeps its identity and relative order; only its current price is updated.
+-- Every active gift keeps its identity and relative order; only its current price is updated.
 update public.gifts
 set price = case price
   when 10000 then 6000
