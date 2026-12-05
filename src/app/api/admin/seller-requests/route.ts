@@ -57,6 +57,33 @@ export async function POST(request: Request) {
     if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
 
     const body = await request.json().catch(() => null);
+    const action = typeof body?.action === "string" ? body.action.trim() : "";
+    if (action === "suspend" || action === "reactivate") {
+      const userId = typeof body?.userId === "string" ? body.userId.trim() : "";
+      const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+      if (!UUID_PATTERN.test(userId)) return NextResponse.json({ error: "Identifiant vendeur invalide." }, { status: 400 });
+      if (action === "suspend" && (reason.length < 5 || reason.length > 1000)) {
+        return NextResponse.json({ error: "Le motif de suspension doit contenir entre 5 et 1000 caractères." }, { status: 400 });
+      }
+      const { data, error } = await auth.adminClient.rpc("admin_set_seller_suspension", {
+        p_user_id: userId,
+        p_action: action,
+        p_admin_id: auth.user.id,
+        p_reason: reason || null,
+      });
+      if (error) {
+        console.error("Admin seller moderation:", error);
+        const message = error.message || "";
+        const status = /introuvable/i.test(message) ? 404 : /n’est pas actif|n’est pas suspendu/i.test(message) ? 409 : /accès administrateur/i.test(message) ? 403 : 500;
+        return NextResponse.json({ error: status === 404 ? "Vendeur introuvable." : status === 409 ? message : status === 403 ? "Accès administrateur refusé." : "Impossible de modifier le statut de ce vendeur." }, { status });
+      }
+      return NextResponse.json({
+        success: true,
+        result: data,
+        message: action === "suspend" ? "Vendeur suspendu et produits actifs bloqués." : "Vendeur réactivé. Les produits précédemment actifs ont été restaurés.",
+      }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
+    }
+
     const requestId = typeof body?.requestId === "string" ? body.requestId.trim() : "";
     const decision = typeof body?.decision === "string" ? body.decision.trim() : "";
     const adminNote = typeof body?.adminNote === "string" ? body.adminNote.trim() : "";
