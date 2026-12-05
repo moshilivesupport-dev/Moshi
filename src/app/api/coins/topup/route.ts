@@ -59,6 +59,7 @@ export async function POST(request: Request) {
       admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
     ]);
     if (!pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
+    await admin.from("profiles").update({ phone }).eq("id", user.id);
 
     const amountXof = Number(pack.price_fcfa);
     const coins = Number(pack.coins);
