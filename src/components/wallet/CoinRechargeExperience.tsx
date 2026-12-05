@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Check, ChevronDown, Clock3, Loader2, ShieldCheck, Smartphone, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, ShieldCheck, Smartphone, X } from "lucide-react";
 
 type Pack = { id: string; name: string; coins: number; bonus: number; price_fcfa: number; is_popular: boolean; sort_order: number };
 type Offer = { is_active: boolean; bonus_percent: number; gift_count: number; gift_release_hours: number; gift_validity_days: number; duration_days: number };
@@ -144,13 +144,13 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
         {!fullPage && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#C9C4D7]" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end-touchY.current > 65) closeSheet(); touchY.current=null; }} />}
         <div className="shrink-0 flex items-center justify-between px-4 py-2">
           <span className="text-[15px] font-black">Recharger</span>
-          <button onClick={closeSheet} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#24213E] shadow-sm"><X size={18}/></button>
+          {!offerVisible && <button onClick={closeSheet} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#24213E] shadow-sm"><X size={18}/></button> }
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
           {offerVisible ? (
             <div className={`relative overflow-hidden rounded-[24px] ${COIN_GRADIENT} px-4 pb-4 pt-5 text-white shadow-lg`}>
               <div className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-white/15 blur-2xl"/><div className="pointer-events-none absolute bottom-0 right-16 h-20 w-20 rounded-full bg-amber-200/30 blur-xl"/>
-              <div className="relative z-10 flex items-start justify-between gap-2"><div><h1 className="text-[20px] font-black leading-tight">Offre de première recharge</h1><p className="mt-1 text-xs font-semibold text-white/85">Bonus Moshi à durée limitée</p></div><div className="flex gap-1 opacity-90"><CoinMark size={25}/><CoinMark size={19}/></div></div>
+              <div className="relative z-10 flex items-start justify-between gap-2 pr-9"><div><h1 className="text-[20px] font-black leading-tight">Offre de première recharge</h1><p className="mt-1 text-xs font-semibold text-white/85">Bonus Moshi à durée limitée</p></div><div className="flex gap-1 opacity-90"><CoinMark size={25}/><CoinMark size={19}/></div></div><button onClick={closeSheet} aria-label="Fermer la recharge" className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white ring-1 ring-white/35"><X size={17}/></button>
               {remaining && <span className="relative mt-3 inline-flex rounded-full bg-white/20 px-3 py-1.5 text-[10px] font-extrabold text-white ring-1 ring-white/25">{remaining}</span>}
             </div>
           ) : <div className={`rounded-[20px] ${COIN_GRADIENT} px-4 py-3 text-white`}><h1 className="text-lg font-black">Obtenir des coins</h1></div>}
@@ -181,7 +181,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           </section>
 
           {reference && <section className="mt-3 rounded-2xl bg-white p-4 shadow-sm">
-            {paymentStatus === "paid" ? <div className="text-center"><div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Check size={30}/></div><h3 className="font-black text-emerald-700">Recharge confirmée</h3><p className="mt-1 text-sm text-[#68647C]">+{money(creditedCoins || totalCoins)} coins ajoutés. Ton solde est à jour.</p><button onClick={closeSheet} className={`mt-3 w-full rounded-full ${COIN_GRADIENT} py-3 text-sm font-black text-white`}>Retourner au live</button></div> :
+            {paymentStatus === "paid" ? <div className="text-center"><div className="relative mx-auto mb-2 flex h-16 w-20 items-center justify-center"><span className="absolute left-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400"/><span className="absolute right-2 top-0 h-2.5 w-2.5 rounded-full bg-sky-400"/><span className="absolute bottom-1 left-3 h-2 w-2 rounded-full bg-violet-400"/><span className="animate-bounce"><CoinMark size={34}/></span><span className="absolute right-0 bottom-2 animate-bounce [animation-delay:180ms]"><CoinMark size={20}/></span></div><h3 className="font-black text-emerald-700">Recharge confirmée</h3><p className="mt-1 text-sm text-[#68647C]">+{money(creditedCoins || totalCoins)} coins ajoutés. Ton solde est à jour.</p><button onClick={closeSheet} className={`mt-3 w-full rounded-full ${COIN_GRADIENT} py-3 text-sm font-black text-white`}>Retourner au live</button></div> :
             paymentStatus === "failed" || paymentStatus === "expired" || paymentStatus === "cancelled" ? <div><h3 className="font-black">Paiement non confirmé</h3><p className="mt-1 text-xs text-[#77748B]">Aucun coin n’a été crédité. Tu peux réessayer.</p><button onClick={() => {setReference(null);setPaymentStatus("");setPaymentOpen(true);}} className={`mt-3 w-full rounded-full ${COIN_GRADIENT} py-3 text-sm font-black text-white`}>Réessayer</button></div> :
             <div className="flex items-center gap-3"><Loader2 className="animate-spin text-violet-600"/><div><h3 className="font-black">En attente de confirmation</h3><p className="text-xs text-[#77748B]">Valide la demande de paiement sur ton téléphone. La confirmation peut prendre quelques instants.</p><button onClick={() => void cancelPayment()} className="mt-2 text-xs font-bold text-violet-700 underline">Annuler la demande</button></div></div>}
           </section>}
@@ -203,7 +203,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           </div>
           <label className="mb-2 block text-xs font-bold text-[#4B4760]">Numéro de téléphone</label>
           <div className="flex items-center gap-2 rounded-xl border border-[#E8E3F0] px-3 py-3"><Smartphone size={17} className="text-violet-600"/><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" type="tel" placeholder="+228 90 00 00 00" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></div>
-          {error && <p className="mt-3 rounded-lg bg-rose-50 p-2 text-xs text-rose-700">{error}</p>}
+          {error && <p className="mt-3 rounded-lg bg-violet-50 p-2 text-xs text-violet-700">{error}</p>}
           <button disabled={submitting || !phone.trim() || !selected} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {selected ? money(selected.price_fcfa) : ""} FCFA</button>
         </div>
       </div>}
