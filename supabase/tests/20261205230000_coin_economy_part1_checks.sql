@@ -1,0 +1,111 @@
+-- Read-only/transaction-rolled-back verification for 20261205230000_coin_economy_part1.sql.
+-- Run only AFTER the migration has been applied in the SQL Editor.
+begin;
+
+do $$
+declare
+  v_user_id uuid;
+  v_message text;
+  v_test_reference text;
+begin
+  if public.moshi_coin_price_fcfa(1000) <> 750 then
+    raise exception 'ÉCHEC: 1 000 coins doit coûter 750 FCFA.';
+  end if;
+  if public.moshi_coin_price_fcfa(500000) <> 375000 then
+    raise exception 'ÉCHEC: 500 000 coins doit coûter 375 000 FCFA.';
+  end if;
+  if public.moshi_coin_price_fcfa(1001) <> 751 then
+    raise exception 'ÉCHEC: 1 001 coins doit coûter 751 FCFA.';
+  end if;
+
+  if (select count(*) from public.coin_packs where is_active) <> 9 then
+    raise exception 'ÉCHEC: il doit y avoir exactement 9 paquets actifs.';
+  end if;
+  if exists (
+    select 1 from public.coin_packs
+    where is_active and price_fcfa <> public.moshi_coin_price_fcfa(coins)
+  ) then
+    raise exception 'ÉCHEC: un prix de paquet ne correspond pas à la formule.';
+  end if;
+  if exists (
+    select 1 from public.coin_packs
+    where is_active and coins in (100,200,300,500,600,2500,25000)
+  ) then
+    raise exception 'ÉCHEC: un ancien petit paquet interdit est encore actif.';
+  end if;
+
+  if (select count(*) from public.gift_tiers) <> 3
+     or exists (select 1 from public.gifts where coin_tier is null or animation_tier is null) then
+    raise exception 'ÉCHEC: paliers cadeaux absents ou cadeaux non classés.';
+  end if;
+  if exists (
+    select 1 from public.gifts g
+    where not exists (
+      select 1 from public.gift_tiers t
+      where g.price between t.price_min and t.price_max
+    )
+  ) then
+    raise exception 'ÉCHEC: un cadeau est hors des fourchettes.';
+  end if;
+  if exists (select 1 from public.live_gifts where price_at_send is null or price_at_send <> unit_price) then
+    raise exception 'ÉCHEC: prix historique de cadeau absent ou différent du prix enregistré à l’envoi.';
+  end if;
+
+  select u.id into v_user_id
+  from auth.users u
+  where not exists (select 1 from public.coin_topups t where t.user_id = u.id)
+  limit 1;
+  if v_user_id is null then
+    raise exception 'Test des refus non exécuté : aucun utilisateur sans recharge existante disponible.';
+  end if;
+
+  -- 999 coins must be refused, even if the FCFA amount is 750.
+  begin
+    v_test_reference := 'PART1-TEST-999-' || gen_random_uuid()::text;
+    insert into public.coin_topups
+      (user_id, pack_id, custom_coins, coins, amount_xof, status, merchant_transaction_id, operator, country_code)
+    values
+      (v_user_id, null, 999, 999, 750, 'pending', v_test_reference, 'TMONEY_TG', 'TG');
+    raise exception 'TEST_FAIL_999_COINS_ACCEPTED';
+  exception when others then
+    get stacked diagnostics v_message = message_text;
+    if v_message = 'TEST_FAIL_999_COINS_ACCEPTED' then raise; end if;
+    if position('minimum' in lower(v_message)) = 0 then
+      raise exception 'ÉCHEC: refus 999 coins inattendu : %', v_message;
+    end if;
+  end;
+
+  -- 749 FCFA must be refused, even with 1 000 coins.
+  begin
+    v_test_reference := 'PART1-TEST-749-' || gen_random_uuid()::text;
+    insert into public.coin_topups
+      (user_id, pack_id, custom_coins, coins, amount_xof, status, merchant_transaction_id, operator, country_code)
+    values
+      (v_user_id, null, 1000, 1000, 749, 'pending', v_test_reference, 'TMONEY_TG', 'TG');
+    raise exception 'TEST_FAIL_749_FCFA_ACCEPTED';
+  exception when others then
+    get stacked diagnostics v_message = message_text;
+    if v_message = 'TEST_FAIL_749_FCFA_ACCEPTED' then raise; end if;
+    if position('minimum' in lower(v_message)) = 0 then
+      raise exception 'ÉCHEC: refus 749 FCFA inattendu : %', v_message;
+    end if;
+  end;
+
+  -- 1 001 coins / 751 FCFA must pass validation; the test insert is rolled back.
+  begin
+    v_test_reference := 'PART1-TEST-1001-' || gen_random_uuid()::text;
+    insert into public.coin_topups
+      (user_id, pack_id, custom_coins, coins, amount_xof, status, merchant_transaction_id, operator, country_code)
+    values
+      (v_user_id, null, 1001, 1001, 751, 'pending', v_test_reference, 'TMONEY_TG', 'TG');
+    raise exception 'TEST_ROLLBACK_VALID_1001';
+  exception when others then
+    get stacked diagnostics v_message = message_text;
+    if v_message <> 'TEST_ROLLBACK_VALID_1001' then
+      raise exception 'ÉCHEC: 1 001 coins / 751 FCFA a été refusé : %', v_message;
+    end if;
+  end;
+end;
+$$;
+
+rollback;
