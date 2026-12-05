@@ -102,6 +102,12 @@ interface GiftAnimationItem {
   name: string;
   senderName: string;
   quantity: number;
+  price: number;
+  category: string;
+  animationTier: string | null;
+  animationDurationMs: number;
+  soundKey: string | null;
+  animationStyle: string | null;
 }
 
 export default function LiveRoomPage() {
@@ -694,7 +700,7 @@ export default function LiveRoomPage() {
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
@@ -705,8 +711,21 @@ export default function LiveRoomPage() {
           name: gift.name,
           senderName,
           quantity: Number(giftRow.quantity || 1),
+          price: Number(gift.price || 0),
+          category: gift.category || "fantaisie",
+          animationTier: gift.animation_tier || null,
+          animationDurationMs: Number(gift.animation_duration_ms || 5200),
+          soundKey: gift.sound_key || null,
+          animationStyle: gift.animation_style || null,
         };
-        setGiftQueue((previous) => previous.some((item) => item.id === animation.id) ? previous : [...previous, animation]);
+        setGiftQueue((previous) => {
+          if (previous.some((item) => item.id === animation.id)) return previous;
+          const next = [...previous, animation];
+          if (next.length <= 10) return next;
+          const current = next[0];
+          const priority = next.slice(1).sort((a, b) => b.price - a.price).slice(0, 9);
+          return [current, ...priority];
+        });
         const giftMessage: ChatMessage = {
           id: `gift-${giftRow.id}`,
           name: senderName,
