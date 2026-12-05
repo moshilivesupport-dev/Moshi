@@ -58,6 +58,7 @@ interface FeedItem {
     full_name: string | null;
     country?: string | null;
     is_verified?: boolean;
+    role?: string | null;
   } | null;
 }
 
@@ -687,7 +688,7 @@ export default function HomeFeed({
       if (uniqueIds.length > 0) {
         const { data: profiles, error } = await supabase
           .from("profiles")
-          .select("id, username, avatar_url, full_name, country, is_verified")
+          .select("id, username, avatar_url, full_name, country, is_verified, role")
           .in("id", uniqueIds);
 
         if (error) throw error;
@@ -849,7 +850,7 @@ export default function HomeFeed({
           }>;
           const ids = [...new Set(safeRows.map(row => row.user_id))];
           const { data: profiles, error: profilesError } = ids.length
-            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified").in("id", ids)
+            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified,role").in("id", ids)
             : { data: [], error: null };
           if (profilesError) throw profilesError;
           const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -1511,7 +1512,7 @@ export default function HomeFeed({
                 className="text-[17px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] hover:underline"
               >
                 @{authorName}{" "}
-                {author?.is_verified && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} 
+                {(author?.is_verified || author?.role === "admin") && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} 
               </Link>
 
               {item.caption && (
