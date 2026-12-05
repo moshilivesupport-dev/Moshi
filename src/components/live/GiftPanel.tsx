@@ -82,8 +82,7 @@ export default function GiftPanel({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [category, setCategory] =
-    useState<Gift["category"]>("animaux");
+  const [tier, setTier] = useState<(typeof COIN_TIERS)[number]["id"]>("populaire");
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [recipients, setRecipients] = useState<GiftRecipient[]>([]);
@@ -220,8 +219,9 @@ export default function GiftPanel({
     };
   }, [isOpen, liveId, supabase]);
 
+  const activeTier = COIN_TIERS.find((item) => item.id === tier) || COIN_TIERS[0];
   const filteredGifts = gifts.filter(
-    (gift) => gift.category === category
+    (gift) => gift.price >= activeTier.min && gift.price <= activeTier.max
   );
 
   const safeBalance = Math.max(0, Number(balance) || 0);
