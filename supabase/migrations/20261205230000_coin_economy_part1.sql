@@ -5,7 +5,7 @@ begin;
 
 -- Fail safely unless the canonical catalog is exactly 242 active gifts and the seven
 -- legacy gifts are still disabled. Never reactivate or price these legacy rows.
-do $
+do $$
 begin
   if (select count(*) from public.gifts where is_active = true) <> 242 then
     raise exception 'Migration interrompue : le catalogue doit contenir exactement 242 cadeaux actifs.';
