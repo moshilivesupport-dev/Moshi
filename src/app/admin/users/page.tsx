@@ -379,7 +379,7 @@ export default function AdminUsersPage() {
                               "Utilisateur Moshi"}
                           </h2>
 
-                          {user.is_verified && (
+                          {(user.is_verified || isAdmin) && (
                             <span
                               title="Compte certifié"
                               aria-label="Compte certifié"
