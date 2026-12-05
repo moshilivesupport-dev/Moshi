@@ -30,6 +30,7 @@ import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import SellerBadge from "@/components/ui/SellerBadge";
 
 interface FeedItem {
   id: string;
@@ -59,6 +60,7 @@ interface FeedItem {
     country?: string | null;
     is_verified?: boolean;
     role?: string | null;
+    seller_status?: string | null;
   } | null;
 }
 
@@ -688,7 +690,7 @@ export default function HomeFeed({
       if (uniqueIds.length > 0) {
         const { data: profiles, error } = await supabase
           .from("profiles")
-          .select("id, username, avatar_url, full_name, country, is_verified, role")
+          .select("id, username, avatar_url, full_name, country, is_verified, role, seller_status")
           .in("id", uniqueIds);
 
         if (error) throw error;
@@ -1512,7 +1514,8 @@ export default function HomeFeed({
                 className="text-[17px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] hover:underline"
               >
                 @{authorName}{" "}
-                {(author?.is_verified || author?.role === "admin") && <VerifiedBadge size={17} />} 
+                {(author?.is_verified || author?.role === "admin") && <VerifiedBadge size={17} />}
+                {author?.seller_status === "approved" && <SellerBadge size="sm" />} 
               </Link>
 
               {item.caption && (
