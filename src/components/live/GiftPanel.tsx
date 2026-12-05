@@ -397,7 +397,7 @@ export default function GiftPanel({
                           <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
                           {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
                         </button>
-                        {selected && <button type="button" disabled={sending} onClick={() => canAfford ? void handleSend() : router.push("/wallet")} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
+                        {selected && <button type="button" disabled={sending} onClick={() => canAfford ? void handleSend() : router.push("/wallet/coins")} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
                       </motion.div>
                     );
                   })}
@@ -411,7 +411,7 @@ export default function GiftPanel({
                   <MoshiCoin size={20} />
                   <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-white/45">Solde disponible</p><p className="truncate text-[13px] font-extrabold tabular-nums text-amber-300">{safeBalance.toLocaleString("fr-FR")} coins</p></div>
                 </div>
-                <button type="button" onClick={() => router.push("/wallet")} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
+                <button type="button" onClick={() => router.push("/wallet/coins")} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
               </div>
               {selectedGift && (
                 <div className="mt-2 flex items-center justify-between gap-2">
