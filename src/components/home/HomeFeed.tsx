@@ -852,7 +852,7 @@ export default function HomeFeed({
           }>;
           const ids = [...new Set(safeRows.map(row => row.user_id))];
           const { data: profiles, error: profilesError } = ids.length
-            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified,role").in("id", ids)
+            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified,role,seller_status").in("id", ids)
             : { data: [], error: null };
           if (profilesError) throw profilesError;
           const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
