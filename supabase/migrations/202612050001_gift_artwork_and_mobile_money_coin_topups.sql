@@ -62,6 +62,8 @@ create index if not exists coin_topups_user_created_idx
   on public.coin_topups(user_id, created_at desc);
 create index if not exists coin_topups_pending_idx
   on public.coin_topups(user_id, status) where status='pending';
+create unique index if not exists coin_topups_one_pending_per_user
+  on public.coin_topups(user_id) where status='pending';
 
 alter table public.coin_topups enable row level security;
 drop policy if exists "Users read own coin topups" on public.coin_topups;
