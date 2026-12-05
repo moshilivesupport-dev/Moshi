@@ -46,7 +46,7 @@ interface GiftPanelProps {
   previewPlayerCount?: 2 | 3 | 4;
 }
 
-const CATEGORIES = [
+const THEME_CATEGORIES = [
   { id: "animaux", label: "Animaux & poissons", icon: "🐾" },
   { id: "royal", label: "Royal & prestige", icon: "👑" },
   { id: "vehicules", label: "Voitures de luxe", icon: "🏎️" },
@@ -58,6 +58,14 @@ const CATEGORIES = [
   { id: "nature", label: "Nature & paysages", icon: "🌺" },
   { id: "fantaisie", label: "Fantaisie", icon: "✨" },
   { id: "musique", label: "Musique & spectacle", icon: "🎵" },
+] as const;
+
+const COIN_TIERS = [
+  { id: "populaire", label: "Populaire", icon: "🔥", min: 10, max: 100, range: "10–100 Coins" },
+  { id: "premium", label: "Premium", icon: "💎", min: 200, max: 1_000, range: "200–1 000 Coins" },
+  { id: "elite", label: "Élite", icon: "👑", min: 2_000, max: 10_000, range: "2 000–10 000 Coins" },
+  { id: "legendaire", label: "Légendaire", icon: "🌟", min: 15_000, max: 50_000, range: "15 000–50 000 Coins" },
+  { id: "mythique", label: "Mythique", icon: "🌌", min: 75_000, max: 500_000, range: "75 000–500 000 Coins" },
 ] as const;
 
 export default function GiftPanel({
@@ -89,7 +97,7 @@ export default function GiftPanel({
       .from("gifts")
       .select("id,name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
       .eq("is_active", true)
-      .in("category", CATEGORIES.map((item) => item.id))
+      .in("category", THEME_CATEGORIES.map((item) => item.id))
       .order("price", { ascending: true });
 
     if (error) {
@@ -107,7 +115,7 @@ export default function GiftPanel({
         name: item.name,
         icon: item.icon || null,
         price: Number(item.price),
-        category: CATEGORIES.some((entry) => entry.id === item.category)
+        category: THEME_CATEGORIES.some((entry) => entry.id === item.category)
           ? String(item.category)
           : "animaux",
         animationTier: item.animation_tier || null,
@@ -349,23 +357,25 @@ export default function GiftPanel({
             </div>
 
             <div className="flex gap-2 overflow-x-auto border-b border-white/10 px-4 py-3">
-              {CATEGORIES.map((item) => (
+              {COIN_TIERS.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => {
-                    setCategory(item.id);
+                    setTier(item.id);
                     setSelectedGift(null);
                     setQuantity(1);
                   }}
+                  aria-pressed={tier === item.id}
                   className={cn(
-                    "shrink-0 rounded-full px-5 py-2 text-xs font-bold",
-                    category === item.id
+                    "flex shrink-0 flex-col items-center rounded-2xl px-4 py-2 text-xs font-bold transition",
+                    tier === item.id
                       ? "moshi-gradient text-white shadow-lg"
                       : "bg-white/10 text-white/60"
                   )}
                 >
-                  {item.icon} {item.label}
+                  <span>{item.icon} {item.label}</span>
+                  <span className="mt-0.5 text-[9px] font-medium opacity-75">{item.range}</span>
                 </button>
               ))}
             </div>
@@ -394,7 +404,7 @@ export default function GiftPanel({
                 <div className="flex flex-col items-center py-12 text-center">
                   <GiftIcon size={35} className="mb-3 text-white/30" />
                   <p className="text-sm text-white/60">
-                    Aucun cadeau dans cette catégorie.
+                    Aucun cadeau dans cette gamme de Coins.
                   </p>
                 </div>
               ) : (
