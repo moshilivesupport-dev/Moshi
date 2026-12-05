@@ -98,7 +98,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
 
   useEffect(() => {
     if (!gift) return;
-    const duration = Math.max(2000, Math.min(20000, gift.animationDurationMs || 5200));
+    const duration = Math.max(2000, Math.min(22000, gift.animationDurationMs || 5200));
     const timer = window.setTimeout(() => onCompleteRef.current(), duration);
     return () => window.clearTimeout(timer);
   }, [gift?.id, gift?.animationDurationMs]);
