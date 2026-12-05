@@ -7,7 +7,7 @@ import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import {
   Mail, X, Loader2, ArrowRight, Eye, EyeOff, Check, User,
-  Phone, Calendar, Globe, Users, ShoppingBag, Store, LogIn, UserPlus
+  Phone, Calendar, Globe, Users, LogIn, UserPlus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -153,7 +153,6 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Inscription
-  const [role, setRole] = useState<"acheteur" | "vendeur" | "">("");
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -270,11 +269,6 @@ export default function LoginPage() {
 
   // INSCRIPTION
   const handleSignup = async () => {
-    if (!role) {
-      setError("Choisis ton type de compte.");
-      return;
-    }
-
     if (!email.trim()) {
       setError("Saisis ton adresse email.");
       return;
@@ -361,7 +355,6 @@ export default function LoginPage() {
               birth_date: birthDate,
               gender,
               country,
-              role,
             },
           },
         });
@@ -436,7 +429,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => {
-            if (mode === "signup" && step > 1) {
+            if (mode === "signup" && step > 2) {
               setStep(step - 1);
               setError(null);
             } else if (mode === "signup" || mode === "login") {
@@ -458,7 +451,7 @@ export default function LoginPage() {
 
         {mode === "signup" && (
           <div className="flex gap-1">
-            {[1, 2, 3, 4].map((s) => (
+            {[2, 3, 4].map((s) => (
               <div
                 key={s}
                 className={cn(
@@ -499,7 +492,7 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => {
                   setMode("signup");
-                  setStep(1);
+                  setStep(2);
                   setError(null);
                 }}
                 className="w-full moshi-gradient text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 shadow-lg shadow-purple-200/50 active:scale-95 transition"
@@ -614,111 +607,18 @@ export default function LoginPage() {
         {mode === "signup" && (
           <>
             <h1 className="text-2xl font-extrabold text-moshi-text text-center mb-2">
-              {step === 1 && "Rejoins Moshi"}
               {step === 2 && "Créer ton compte"}
               {step === 3 && "Faisons connaissance"}
               {step === 4 && "Sécurise ton compte"}
             </h1>
 
             <p className="text-sm text-gray-500 text-center mb-6 max-w-xs">
-              {step === 1 && "Choisis comment tu veux utiliser Moshi"}
               {step === 2 && "Un email et un nom d'utilisateur unique"}
               {step === 3 && "Quelques infos pour personnaliser ton profil"}
               {step === 4 && "Un mot de passe fort pour protéger ton compte"}
             </p>
 
-            {/* ETAPE 1 : ROLE */}
-            {step === 1 && (
-              <div className="w-full max-w-sm space-y-4">
-                <button
-                  type="button"
-                  onClick={() => setRole("acheteur")}
-                  className={cn(
-                    "w-full p-5 rounded-2xl border-2 text-left transition-all",
-                    role === "acheteur"
-                      ? "border-moshi-purple bg-purple-50"
-                      : "border-gray-200 bg-white"
-                  )}
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={cn(
-                        "w-12 h-12 rounded-full flex items-center justify-center",
-                        role === "acheteur"
-                          ? "moshi-gradient text-white"
-                          : "bg-gray-100 text-gray-500"
-                      )}
-                    >
-                      <ShoppingBag size={22} />
-                    </div>
-
-                    <div className="flex-1">
-                      <h3 className="font-bold text-moshi-text">
-                        Je suis Acheteur
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Découvrir des produits et faire du shopping en live
-                      </p>
-                    </div>
-
-                    {role === "acheteur" && (
-                      <Check className="w-5 h-5 text-moshi-purple" />
-                    )}
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRole("vendeur")}
-                  className={cn(
-                    "w-full p-5 rounded-2xl border-2 text-left transition-all",
-                    role === "vendeur"
-                      ? "border-moshi-purple bg-purple-50"
-                      : "border-gray-200 bg-white"
-                  )}
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className={cn(
-                        "w-12 h-12 rounded-full flex items-center justify-center",
-                        role === "vendeur"
-                          ? "moshi-gradient text-white"
-                          : "bg-gray-100 text-gray-500"
-                      )}
-                    >
-                      <Store size={22} />
-                    </div>
-
-                    <div className="flex-1">
-                      <h3 className="font-bold text-moshi-text">
-                        Je suis Vendeur
-                      </h3>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Vendre mes produits et lancer des lives shopping
-                      </p>
-                    </div>
-
-                    {role === "vendeur" && (
-                      <Check className="w-5 h-5 text-moshi-purple" />
-                    )}
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setStep(2);
-                  }}
-                  disabled={!role}
-                  className="w-full moshi-gradient text-white font-bold py-4 rounded-2xl shadow-lg shadow-purple-200/50 active:scale-95 transition disabled:opacity-50 mt-4"
-                >
-                  Continuer
-                </button>
-              </div>
-            )}
-
-            {/* ETAPE 2 : EMAIL + USERNAME */}
+            {/* ETAPE 1 : EMAIL + USERNAME */}
             {step === 2 && (
               <div className="w-full max-w-sm space-y-4">
                 <div className="relative">
@@ -828,7 +728,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* ETAPE 3 : INFOS */}
+            {/* ETAPE 2 : INFOS */}
             {step === 3 && (
               <div className="w-full max-w-sm space-y-3">
                 <div className="flex gap-3">
@@ -928,7 +828,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {/* ETAPE 4 : MOT DE PASSE */}
+            {/* ETAPE 3 : MOT DE PASSE */}
             {step === 4 && (
               <div className="w-full max-w-sm space-y-4">
                 <div className="relative">
