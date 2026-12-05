@@ -122,6 +122,7 @@ export default function LiveRoomPage() {
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
   const commentLongPressRef = useRef<number | null>(null);
   const giftChannelRef = useRef<RealtimeChannel | null>(null);
+  const pendingGiftRequestRef = useRef<{ signature: string; requestId: string } | null>(null);
 
   const [live, setLive] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -995,6 +996,12 @@ export default function LiveRoomPage() {
       return;
     }
 
+    const requestSignature = JSON.stringify([live.id, gift.id, safeQuantity, recipientId ?? null]);
+    if (pendingGiftRequestRef.current?.signature !== requestSignature) {
+      pendingGiftRequestRef.current = { signature: requestSignature, requestId: crypto.randomUUID() };
+    }
+    const requestId = pendingGiftRequestRef.current.requestId;
+
     try {
       const { data: giftResult, error: giftError } =
         await supabase.rpc("send_live_gift", {
@@ -1002,7 +1009,7 @@ export default function LiveRoomPage() {
           p_gift_id: gift.id,
           p_quantity: safeQuantity,
           p_recipient_id: recipientId ?? null,
-          p_request_id: crypto.randomUUID(),
+          p_request_id: requestId,
         });
 
       if (giftError) throw giftError;
@@ -1013,6 +1020,7 @@ export default function LiveRoomPage() {
       );
 
       setWalletBalance(newBalance);
+      pendingGiftRequestRef.current = null;
 
       // L'animation et le message cadeau sont déclenchés par l'INSERT
       // confirmé dans live_gifts, pas par une animation optimiste.
