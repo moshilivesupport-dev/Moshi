@@ -59,12 +59,13 @@ export async function POST(request: Request) {
     if (!phone) return errorResponse("Saisis un numéro Mobile Money togolais valide avec ses 8 chiffres ou +228.");
     if (!["MOOV_TG", "TMONEY_TG"].includes(operator)) return errorResponse("Choisis Moov Money ou TMoney.");
 
-    const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }, { data: economy }] = await Promise.all([
+    const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }, { data: economy }, { data: operatorLimit }] = await Promise.all([
       isCustom ? Promise.resolve({ data: null }) : admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
       admin.from("profiles").select("full_name,username,preferred_language,created_at").eq("id", user.id).maybeSingle(),
       admin.from("recharge_offers").select("is_active,bonus_percent,duration_days,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
       admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       admin.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_fcfa,min_purchase_coins,large_purchase_confirmation_coins").eq("id", true).single(),
+      admin.from("payment_limits").select("max_transaction_fcfa,max_daily_fcfa").eq("operator", operator).eq("is_active", true).maybeSingle(),
     ]);
     if (!economy) return errorResponse("La configuration des coins est indisponible. Réessaie après la mise à jour du système.", 503);
     if (!isCustom && !pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
@@ -78,8 +79,9 @@ export async function POST(request: Request) {
     const bonus = isCustom ? 0 : Number(pack!.bonus || 0);
     const minimumCoins = Number(economy.min_purchase_coins);
     const minimumFcfa = Number(economy.min_purchase_fcfa);
-    const maxTransaction = Number(offer?.max_per_transaction_xof || 2500000);
-    const maxDaily = Number(offer?.max_per_day_xof || 5000000);
+    if (!operatorLimit) return errorResponse("Les limites de paiement de cet opérateur ne sont pas configurées.", 503);
+    const maxTransaction = Number(operatorLimit.max_transaction_fcfa);
+    const maxDaily = Number(operatorLimit.max_daily_fcfa);
     if (!Number.isSafeInteger(amountXof) || amountXof < minimumFcfa || amountXof > maxTransaction ||
         !Number.isSafeInteger(coins) || coins < minimumCoins || !Number.isSafeInteger(bonus) || bonus < 0 ||
         amountXof !== storedPackPrice) {
@@ -98,14 +100,14 @@ export async function POST(request: Request) {
     }
 
     const { data: pending } = await admin.from("coin_topups")
-      .select("id,pack_id,custom_coins,merchant_transaction_id,payment_url,created_at")
+      .select("id,pack_id,coins,merchant_transaction_id,payment_url,created_at")
       .eq("user_id", user.id).eq("status", "pending")
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
     if (pending) {
       const age = Date.now() - new Date(pending.created_at).getTime();
       if (age < 20 * 60 * 1000) {
-        if (pending.pack_id !== (isCustom ? null : pack!.id) || (isCustom && Number((pending as { custom_coins?: number }).custom_coins) !== coins)) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
+        if (pending.pack_id !== (isCustom ? null : pack!.id) || (isCustom && Number(pending.coins) !== coins)) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
         if (pending.payment_url) {
           await logAttempt(admin, user.id, "resumed", pending.id);
           return NextResponse.json({ success: true, payment_url: pending.payment_url, reference: pending.merchant_transaction_id, resumed: true });
