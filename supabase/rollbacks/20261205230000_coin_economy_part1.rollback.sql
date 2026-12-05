@@ -20,9 +20,8 @@ alter table public.coin_topups
 alter table public.coin_topups alter column pack_id set not null;
 alter table public.coin_topups add constraint coin_topups_amount_xof_check check (amount_xof >= 750);
 
-drop trigger if exists live_gifts_price_at_send_immutable on public.live_gifts;
-drop function if exists public.moshi_snapshot_gift_price_at_send();
-alter table public.live_gifts drop column if exists price_at_send;
+-- Keep price_at_send and its immutability trigger: deleting this audit field would destroy
+-- the historical price snapshot for sends created after the migration.
 
 drop trigger if exists gifts_derive_tier_from_price on public.gifts;
 drop function if exists public.moshi_assign_gift_tier();
@@ -36,7 +35,11 @@ drop trigger if exists coin_packs_calculate_price on public.coin_packs;
 drop function if exists public.moshi_set_coin_pack_price();
 drop function if exists public.moshi_coin_price_fcfa(bigint);
 
--- Restore the exact pack catalog captured before migration.
+-- Restore the exact pack catalog captured before migration. Keep any newly-created pack
+-- referenced by a top-up, but deactivate it so it cannot be purchased after rollback.
+update public.coin_packs p set is_active = false, is_popular = false
+where not exists (select 1 from public.coin_packs_part1_backup b where b.id = p.id)
+  and exists (select 1 from public.coin_topups t where t.pack_id = p.id);
 delete from public.coin_packs p
 where not exists (select 1 from public.coin_packs_part1_backup b where b.id = p.id)
   and not exists (select 1 from public.coin_topups t where t.pack_id = p.id);
