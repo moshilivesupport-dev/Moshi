@@ -635,8 +635,8 @@ export default function LiveMatchPage() {
           setGiftQueue((previous) => {
             if (previous.some((item) => item.id === animation.id)) return previous;
             const next = [...previous, animation];
-            if (next.length <= 10) return next;
-            return [next[0], ...next.slice(1).sort((a, b) => b.price - a.price).slice(0, 9)];
+            // Ne jamais retirer un cadeau confirmé; les plus chers passent ensuite en priorité.
+            return [next[0], ...next.slice(1).sort((a, b) => b.price - a.price)];
           });
         }
       )
