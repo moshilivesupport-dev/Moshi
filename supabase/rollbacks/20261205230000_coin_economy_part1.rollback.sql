@@ -53,7 +53,8 @@ from public.coin_packs_part1_backup b
 where p.id = b.id;
 drop table public.coin_packs_part1_backup;
 update public.gifts g
-set coin_tier = b.coin_tier, animation_tier = b.animation_tier
+set price = b.original_price,
+    coin_tier = b.coin_tier, animation_tier = b.animation_tier
 from public.gift_tier_fields_part1_backup b
 where g.id = b.id;
 drop table public.gift_tier_fields_part1_backup;
