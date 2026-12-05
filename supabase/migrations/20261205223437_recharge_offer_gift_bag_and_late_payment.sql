@@ -59,6 +59,12 @@ revoke all on table public.coin_topups from anon,authenticated;
 grant select on table public.coin_topups to authenticated;
 grant all on table public.coin_topups to service_role;
 
+-- Promotional gifts are free: zero-price ledger rows must be allowed.
+alter table public.live_gifts drop constraint if exists live_gifts_unit_price_check;
+alter table public.live_gifts drop constraint if exists live_gifts_total_price_check;
+alter table public.live_gifts add constraint live_gifts_unit_price_check check (unit_price >= 0);
+alter table public.live_gifts add constraint live_gifts_total_price_check check (total_price >= 0);
+
 -- First recharge offer, secure reward bag and late CinetPay settlement.
 -- Existing packs, wallet balance and gift sending logic remain intact.
 
