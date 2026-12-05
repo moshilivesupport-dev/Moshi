@@ -19,6 +19,7 @@ interface SearchProfile {
   full_name: string | null;
   avatar_url: string | null;
   is_verified: boolean;
+  role?: string | null;
 }
 interface SearchVideo {
   id: string;
@@ -82,9 +83,9 @@ export default function SearchPage() {
         const term = normalizedQuery.replace(/[%_]/g, "");
         const [usernameResult, nameResult, videoResult, hashtagResult] = await Promise.all([
           tab === "videos" || tab === "hashtags" ? Promise.resolve({ data: [], error: null }) :
-            supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified").ilike("username", `%${term}%`).limit(12),
+            supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified,role").ilike("username", `%${term}%`).limit(12),
           tab === "videos" || tab === "hashtags" ? Promise.resolve({ data: [], error: null }) :
-            supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified").ilike("full_name", `%${term}%`).limit(12),
+            supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified,role").ilike("full_name", `%${term}%`).limit(12),
           tab === "accounts" || tab === "hashtags" ? Promise.resolve({ data: [], error: null }) :
             supabase.from("videos").select("id,caption,thumbnail_url,user_id,like_count").eq("status", "published").eq("is_public", true).is("product_id", null).ilike("caption", `%${term}%`).order("created_at", { ascending: false }).limit(12),
           tab === "accounts" || tab === "videos" ? Promise.resolve({ data: [], error: null }) :
@@ -101,7 +102,7 @@ export default function SearchPage() {
         const authorIds = [...new Set(foundVideos.map(item => item.user_id).filter(Boolean))];
         let authors: SearchProfile[] = [];
         if (authorIds.length) {
-          const { data, error: authorError } = await supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified").in("id", authorIds);
+          const { data, error: authorError } = await supabase.from("profiles").select("id,username,full_name,avatar_url,is_verified,role").in("id", authorIds);
           if (authorError) throw authorError;
           authors = (data || []) as SearchProfile[];
         }
@@ -176,7 +177,7 @@ export default function SearchPage() {
           <div className="space-y-7">
             {visibleProfiles.length > 0 && <section><div className="mb-3 flex items-center gap-2"><Users size={17} className="text-white/60"/><h2 className="font-bold">Comptes</h2></div><div className="space-y-1">{visibleProfiles.map(profile => <Link key={profile.id} href={`/profile/${profile.id}`} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-white/[0.06]">
               <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-white/10">{profile.avatar_url ? <img src={profile.avatar_url} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center font-bold">{(profile.username || profile.full_name || "M").slice(0,1).toUpperCase()}</div>}</div>
-              <div className="min-w-0"><div className="flex items-center gap-1.5"><span className="truncate text-sm font-bold">{profile.full_name || profile.username || "Utilisateur"}</span>{profile.is_verified && <BadgeCheck size={16} className="shrink-0 fill-blue-500 text-blue-500"/>}</div><p className="truncate text-xs text-white/50">@{profile.username || "utilisateur"}</p></div>
+              <div className="min-w-0"><div className="flex items-center gap-1.5"><span className="truncate text-sm font-bold">{profile.full_name || profile.username || "Utilisateur"}</span>{(profile.is_verified || profile.role === "admin") && <BadgeCheck size={16} className="shrink-0 fill-blue-500 text-blue-500"/>}</div><p className="truncate text-xs text-white/50">@{profile.username || "utilisateur"}</p></div>
             </Link>)}</div></section>}
             {visibleVideos.length > 0 && <section><div className="mb-3 flex items-center gap-2"><Video size={17} className="text-white/60"/><h2 className="font-bold">Vidéos</h2></div><div className="grid grid-cols-3 gap-2">{visibleVideos.map(video => <Link key={video.id} href={`/video/${video.id}`} className="relative aspect-[3/4] overflow-hidden rounded-lg bg-white/10">{video.thumbnail_url ? <img src={video.thumbnail_url} alt="" className="absolute inset-0 h-full w-full object-cover"/> : <div className="absolute inset-0 flex items-center justify-center"><Play size={28}/></div>}<div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2"><p className="line-clamp-2 text-[11px] font-semibold">{video.caption || "Vidéo Moshi"}</p><p className="mt-1 text-[10px] text-white/70">@{video.profiles?.username || "moshi"} · {formatCount(video.like_count)} j’aime</p></div></Link>)}</div></section>}
             {visibleHashtags.length > 0 && <section><div className="mb-3 flex items-center gap-2"><Hash size={17} className="text-white/60"/><h2 className="font-bold">Hashtags</h2></div><div className="space-y-1">{visibleHashtags.map((item,index) => <button key={item.id} type="button" onClick={() => openHashtag(item.tag)} className="flex w-full items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-white/[0.06]"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-lg font-bold text-white/70">#</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">#{item.tag}</span><span className="text-xs text-white/45">{formatCount(item.usage_count)} vidéos</span></span>{!normalizedQuery && index < 3 && <span className="text-[10px] font-bold text-pink-300">TENDANCE</span>}</button>)}</div></section>}
