@@ -3,13 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
+import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 interface GiftAnimationProps {
   gift: {
     id?: string;
-    icon: string;
+    icon?: string | null;
+    iconUrl?: string | null;
+    animationUrl?: string | null;
+    animationType?: "none" | "banner" | "overlay" | "fullscreen" | null;
     name: string;
     senderName: string;
+    senderAvatarUrl?: string | null;
     quantity?: number;
     price?: number;
     category?: string;
@@ -17,23 +22,10 @@ interface GiftAnimationProps {
     animationDurationMs?: number | null;
     soundKey?: string | null;
     animationStyle?: string | null;
+    updatedAt?: number;
   } | null;
   onComplete: () => void;
 }
-
-const THEME_MARKS: Record<string, string> = {
-  animaux: "🐾",
-  royal: "👑",
-  vehicules: "🏎️",
-  nourriture: "🍰",
-  maisons: "🏰",
-  amour: "❤️",
-  fin_annee: "🎄",
-  ceremonies: "🎉",
-  nature: "🌺",
-  fantaisie: "✨",
-  musique: "🎵",
-};
 
 const SOUND_NOTES: Record<string, number[]> = {
   animaux: [440, 587, 494],
@@ -52,7 +44,6 @@ const SOUND_NOTES: Record<string, number[]> = {
 function playGiftSound(context: AudioContext, category: string, volume = 1) {
   const notes = SOUND_NOTES[category] || SOUND_NOTES.fantaisie;
   const now = context.currentTime;
-
   notes.forEach((frequency, index) => {
     const oscillator = context.createOscillator();
     const gain = context.createGain();
@@ -69,79 +60,123 @@ function playGiftSound(context: AudioContext, category: string, volume = 1) {
   });
 }
 
+type LottiePlayer = { destroy: () => void };
+declare global {
+  interface Window {
+    lottie?: { loadAnimation: (options: Record<string, unknown>) => LottiePlayer };
+  }
+}
+
+function MoshiLottieBurst({ active }: { active: boolean }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!active || !containerRef.current) return;
+    let player: LottiePlayer | null = null;
+    let cancelled = false;
+    const animationData = {
+      v: "5.12.2", fr: 30, ip: 0, op: 60, w: 420, h: 420, nm: "Moshi Elite Burst", ddd: 0, assets: [],
+      layers: ["#F472B6", "#A78BFA", "#60A5FA", "#FDE68A"].map((color, index) => ({
+        ddd: 0, ind: index + 1, ty: 4, nm: "Moshi ring " + index, sr: 1,
+        ks: {
+          o: { a: 1, k: [{ t: 0, s: [95] }, { t: 60, s: [0] }] },
+          r: { a: 0, k: index * 22.5 },
+          p: { a: 0, k: [210, 210, 0] },
+          a: { a: 0, k: [0, 0, 0] },
+          s: { a: 1, k: [{ t: 0, s: [10, 10, 100] }, { t: 18, s: [150 + index * 14, 150 + index * 14, 100] }, { t: 60, s: [220 + index * 18, 220 + index * 18, 100] }] }
+        },
+        ao: 0,
+        shapes: [{ ty: "gr", it: [
+          { d: 1, ty: "el", s: { a: 0, k: [150, 150] }, p: { a: 0, k: [0, 0] }, nm: "Ellipse" },
+          { ty: "st", c: { a: 0, k: color === "#FDE68A" ? [0.99, 0.87, 0.48, 1] : color === "#F472B6" ? [0.96, 0.45, 0.71, 1] : color === "#A78BFA" ? [0.65, 0.55, 0.98, 1] : [0.38, 0.65, 0.98, 1] }, o: { a: 0, k: 90 }, w: { a: 0, k: 5 }, lc: 2, lj: 2, nm: "Stroke" },
+          { ty: "tr", p: { a: 0, k: [0, 0] }, a: { a: 0, k: [0, 0] }, s: { a: 0, k: [100, 100] }, r: { a: 0, k: 0 }, o: { a: 0, k: 100 }, sk: { a: 0, k: 0 }, sa: { a: 0, k: 0 } }
+        ] }],
+        ip: 0, op: 60, st: 0, bm: 0
+      }))
+    };
+    const start = () => {
+      if (cancelled || !window.lottie || !containerRef.current) return;
+      player = window.lottie.loadAnimation({ container: containerRef.current, renderer: "svg", loop: false, autoplay: true, animationData });
+    };
+    if (window.lottie) start();
+    else {
+      const existing = document.querySelector<HTMLScriptElement>('script[data-moshi-lottie="5.12.2"]');
+      const script = existing || document.createElement("script");
+      if (!existing) {
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js";
+        script.async = true;
+        script.dataset.moshiLottie = "5.12.2";
+        document.head.appendChild(script);
+      }
+      script.addEventListener("load", start, { once: true });
+      script.addEventListener("error", () => undefined, { once: true });
+    }
+    return () => { cancelled = true; player?.destroy(); if (containerRef.current) containerRef.current.replaceChildren(); };
+  }, [active]);
+  return <div ref={containerRef} aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto h-[min(90vw,440px)] w-[min(90vw,440px)]" />;
+}
+
 export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const onCompleteRef = useRef(onComplete);
+  const { settings } = useMoshiSettings();
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.65);
+  const reducedMotion = settings.reducedMotion || settings.dataSaver;
 
-  useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
 
   useEffect(() => {
     try {
       setSoundEnabled(window.localStorage.getItem("moshi-gift-sound") === "on");
-      const savedVolume = Number(window.localStorage.getItem("moshi-gift-volume"));
-      if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) setSoundVolume(savedVolume);
-    } catch {
-      setSoundEnabled(false);
-    }
+      const saved = Number(window.localStorage.getItem("moshi-gift-volume"));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 1) setSoundVolume(saved);
+    } catch { setSoundEnabled(false); }
   }, []);
 
   const ensureAudio = useCallback(async () => {
     const AudioContextClass = window.AudioContext;
     if (!AudioContextClass) return null;
     if (!audioContextRef.current) audioContextRef.current = new AudioContextClass();
-    if (audioContextRef.current.state === "suspended") {
-      await audioContextRef.current.resume();
-    }
+    if (audioContextRef.current.state === "suspended") await audioContextRef.current.resume();
     return audioContextRef.current;
   }, []);
 
+  const price = Number(gift?.price || 0);
+  const type = gift?.animationType || (price <= 100 ? "banner" : price <= 1000 ? "overlay" : "fullscreen");
+  const duration = type === "banner" ? 3000 : type === "overlay" ? 2600 : 6000;
+
   useEffect(() => {
     if (!gift) return;
-    const duration = Math.max(2000, Math.min(22000, gift.animationDurationMs || 5200));
-    const timer = window.setTimeout(() => onCompleteRef.current(), duration);
+    const timer = window.setTimeout(() => onCompleteRef.current(), reducedMotion ? Math.min(duration, 1800) : duration);
     return () => window.clearTimeout(timer);
-  }, [gift?.id, gift?.animationDurationMs]);
+  }, [gift?.id, gift?.updatedAt, duration, reducedMotion]);
 
   useEffect(() => {
-    if (!gift || !soundEnabled) return;
+    if (!gift || type !== "fullscreen" || !soundEnabled || reducedMotion) return;
     let cancelled = false;
     void ensureAudio().then((context) => {
-      if (!cancelled && context?.state === "running") {
-        playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
-      }
+      if (!cancelled && context?.state === "running") playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
     }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [gift?.id, soundEnabled, soundVolume, ensureAudio]);
+  }, [gift?.id, gift?.updatedAt, type, soundEnabled, soundVolume, ensureAudio, reducedMotion]);
 
-  useEffect(() => () => {
-    if (audioContextRef.current) void audioContextRef.current.close();
-  }, []);
+  useEffect(() => () => { if (audioContextRef.current) void audioContextRef.current.close(); }, []);
 
   const toggleSound = async () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
-    try {
-      window.localStorage.setItem("moshi-gift-sound", next ? "on" : "off");
-    } catch {
-      // Le réglage reste valable pour la session même si le stockage est indisponible.
-    }
-    if (next && gift) {
+    try { window.localStorage.setItem("moshi-gift-sound", next ? "on" : "off"); } catch { /* session setting */ }
+    if (next && gift && type === "fullscreen") {
       const context = await ensureAudio();
       if (context) playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
     }
   };
 
-  const giftPrice = Number(gift?.price || 0);
-  const isMythic = gift?.animationTier === "mythique" || giftPrice >= 350000;
-  const isLegendary = gift?.animationTier === "legendaire" || giftPrice >= 150000;
-  const isEpic = giftPrice >= 100000;
-  const particleCount = isMythic ? 32 : isLegendary ? 26 : isEpic ? 18 : 0;
-  const durationSeconds = Math.round((gift?.animationDurationMs || 5200) / 1000);
-  const themeMark = THEME_MARKS[gift?.category || ""] || "✨";
+  const senderInitial = gift?.senderName?.trim().charAt(0).toUpperCase() || "M";
+  const image = gift?.iconUrl || "/icons/icon-192.png";
+  const isElite = type === "fullscreen";
+  const isPremium = type === "overlay";
+  const particles = reducedMotion ? 0 : isElite ? 24 : isPremium ? 12 : 0;
 
   return (
     <AnimatePresence>
@@ -152,90 +187,50 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className={`pointer-events-none fixed z-[90] flex items-center justify-center ${isEpic ? "inset-0 bg-black/10" : "bottom-[calc(76px+30dvh)] left-3 right-3"}`}
+          className={isElite
+            ? "pointer-events-none fixed inset-0 z-[95] flex items-center justify-center bg-black/55 backdrop-blur-[2px]"
+            : isPremium
+              ? "pointer-events-none fixed inset-x-0 bottom-0 z-[92] flex h-[52dvh] items-center justify-center bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+              : "pointer-events-none fixed bottom-[calc(26dvh+74px)] left-2 z-[91] flex max-w-[min(86vw,340px)] items-center"}
         >
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.72 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.9 }}
-            transition={{ type: "spring", stiffness: 150, damping: 16 }}
-            className={`relative flex max-w-[min(92vw,420px)] flex-col items-center overflow-hidden rounded-[28px] border border-white/20 bg-gradient-to-br from-[#25113c]/95 via-[#17152f]/95 to-[#101d39]/95 px-6 py-5 text-center text-white shadow-[0_0_55px_rgba(168,85,247,.32)] backdrop-blur-xl ${isEpic ? "w-[min(88vw,430px)]" : "w-full flex-row gap-3 px-3 py-3 text-left"}`}
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(236,72,153,.28),transparent_60%),radial-gradient(circle_at_100%_100%,rgba(59,130,246,.24),transparent_55%)]" />
-            {isEpic && (
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                {Array.from({ length: particleCount }).map((_, index) => (
-                  <motion.span
-                    key={index}
-                    className="absolute text-sm text-white/80"
-                    style={{ left: `${(index * 37) % 96}%`, top: `${(index * 23) % 90}%` }}
-                    animate={{ y: [0, -22, 8], opacity: [0, 1, 0], scale: [0.5, 1.3, 0.4] }}
-                    transition={{ duration: (isMythic ? 1.35 : isLegendary ? 1.55 : 1.8) + (index % 4) * 0.25, repeat: 2, delay: (index % 8) * 0.09 }}
-                  >✦</motion.span>
-                ))}
+          {isElite && <MoshiLottieBurst active={!reducedMotion} />}
+          {isElite ? (
+            <motion.div initial={reducedMotion ? false : { scale: 0.72, y: 28, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: "spring", stiffness: 130, damping: 17 }} className="pointer-events-auto relative z-10 flex w-[min(88vw,390px)] flex-col items-center overflow-hidden rounded-[30px] border border-white/20 bg-gradient-to-br from-[#27123d]/95 via-[#17142e]/95 to-[#10233f]/95 px-6 py-6 text-center text-white shadow-[0_0_70px_rgba(168,85,247,.42)] backdrop-blur-2xl">
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(236,72,153,.28),transparent_60%),radial-gradient(circle_at_100%_100%,rgba(59,130,246,.24),transparent_55%)]" />
+              <div className="relative z-10 mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/30 py-1.5 pl-1.5 pr-4">
+                {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
+                <span className="text-xs font-extrabold">{gift.senderName}</span>
               </div>
-            )}
-            <motion.div
-              animate={isEpic
-                ? { scale: [1, 1.18, 1], rotate: [0, -5, 5, 0], y: [0, -8, 0] }
-                : { rotate: [0, -8, 8, 0], scale: [1, 1.12, 1] }}
-              transition={{ duration: isEpic ? 2.4 : 1.1, repeat: Math.max(1, Math.floor(durationSeconds / 2)) }}
-              className={`relative z-10 flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-sky-400 shadow-[0_0_32px_rgba(217,70,239,.4)] ${isEpic ? "mb-3 h-28 w-28 text-7xl" : "h-12 w-12 text-3xl"}`}
-            >
-              {gift.icon}
+              <motion.img src={image} alt={gift.name} className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.4)]" animate={reducedMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: 2, ease: "easeInOut" }} />
+              <p className="relative z-10 mt-2 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Cadeau Moshi Élite</p>
+              <p className="relative z-10 mt-1 text-xl font-black">{gift.senderName} a envoyé {gift.name}</p>
+              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 mt-1 text-sm font-black text-amber-200">×{gift.quantity}</p>}
+              <p className="relative z-10 mt-2 text-[11px] font-semibold text-white/65">{price.toLocaleString("fr-FR")} Coins</p>
+              <div className="pointer-events-auto relative z-20 mt-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-2">
+                <button type="button" onClick={() => void toggleSound()} aria-label={soundEnabled ? "Désactiver le son des cadeaux" : "Activer le son des cadeaux"} className="text-white">{soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>
+                <input aria-label="Volume des sons de cadeaux" type="range" min="0" max="1" step="0.05" value={soundVolume} onChange={(event) => { const next = Number(event.target.value); setSoundVolume(next); try { window.localStorage.setItem("moshi-gift-volume", String(next)); } catch { /* local setting */ } }} className="w-24 accent-fuchsia-400" />
+              </div>
+              {!reducedMotion && <div className="pointer-events-none absolute inset-0 z-0">{Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 37) % 96}%`, top: `${(index * 23) % 90}%` }} animate={{ y: [0, -30, 8], opacity: [0, 1, 0], scale: [0.5, 1.5, 0.3] }} transition={{ duration: 1.5 + (index % 4) * 0.2, repeat: 2, delay: (index % 8) * 0.08 }} />)}</div>}
             </motion.div>
-            <div className={`relative z-10 min-w-0 ${isEpic ? "w-full" : "flex-1"}`}>
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-pink-200">
-                {themeMark} Cadeau Moshi · {gift.animationTier || "Moshi"}
-              </p>
-              <p className={`font-extrabold ${isEpic ? "mt-2 text-xl" : "truncate text-xs"}`}>
-                {gift.senderName} a envoyé {gift.name}
-              </p>
-              {(gift.quantity ?? 1) > 1 && (
-                <p className="mt-1 text-xs font-black text-amber-200">× {gift.quantity}</p>
-              )}
-              {isEpic && (
-                <p className="mt-2 text-[10px] font-semibold text-white/60">
-                  {Number(gift.price || 0).toLocaleString("fr-FR")} Coins · Spectacle spécial Moshi
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => void toggleSound()}
-              aria-label={soundEnabled ? "Désactiver le son des cadeaux" : "Activer le son des cadeaux"}
-              className="pointer-events-auto absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white"
-            >
-              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            </button>
-            <div className="pointer-events-auto absolute right-11 top-2 z-20 flex h-8 w-24 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2" aria-label="Volume des sons de cadeaux">
-              <Volume2 size={12} className="shrink-0 text-white/70" />
-              <input
-                aria-label="Volume des sons de cadeaux"
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={soundVolume}
-                onChange={(event) => {
-                  const nextVolume = Number(event.target.value);
-                  setSoundVolume(nextVolume);
-                  try { window.localStorage.setItem("moshi-gift-volume", String(nextVolume)); } catch { /* réglage local à la session */ }
-                }}
-                className="h-1 min-w-0 flex-1 accent-fuchsia-400"
-              />
-            </div>
-            {isEpic && (
-              <motion.div
-                className="relative z-10 mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15"
-                initial={{ opacity: 0.6 }}
-                animate={{ opacity: [0.4, 1, 0.4] }}
-                transition={{ duration: 1.1, repeat: Math.max(1, Math.floor(durationSeconds / 2)) }}
-              >
-                <div className="h-full w-full bg-gradient-to-r from-pink-400 via-violet-400 to-sky-400" />
-              </motion.div>
-            )}
-          </motion.div>
+          ) : isPremium ? (
+            <motion.div initial={reducedMotion ? false : { y: 40, scale: 0.75, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: "spring", stiffness: 150, damping: 17 }} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
+              {!reducedMotion && Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 31) % 96}%`, top: `${(index * 19) % 88}%` }} animate={{ y: [0, -24, 8], opacity: [0, 1, 0] }} transition={{ duration: 1.3 + (index % 4) * 0.15, repeat: 1, delay: (index % 6) * 0.08 }} />)}
+              <div className="relative z-10 mb-2 flex items-center gap-2">
+                {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-[10px] font-black">{senderInitial}</span>}
+                <span className="text-[11px] font-bold text-white/80">{gift.senderName}</span>
+              </div>
+              <motion.img src={image} alt={gift.name} className="relative z-10 h-32 w-32 object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" animate={reducedMotion ? undefined : { y: [0, -10, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 2.1, repeat: 1 }} />
+              <p className="relative z-10 mt-1 text-sm font-extrabold">{gift.name}</p>
+              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 text-xs font-black text-amber-200">×{gift.quantity}</p>}
+            </motion.div>
+          ) : (
+            <motion.div initial={{ x: -45, opacity: 0, scale: 0.94 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: -65, opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }} className="flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
+              {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
+              <span className="min-w-0 text-[11px] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
+              <img src={image} alt="" className="h-10 w-10 shrink-0 object-contain" />
+              {Number(gift.quantity || 1) > 1 && <motion.span key={gift.updatedAt || gift.quantity} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="shrink-0 text-xs font-black text-amber-200">×{gift.quantity}</motion.span>}
+            </motion.div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>
