@@ -238,14 +238,28 @@ export default function GiftPanel({
   useEffect(() => {
     if (!isOpen) return;
     const preloaded: HTMLImageElement[] = [];
+    const animationHints: HTMLLinkElement[] = [];
     filteredGifts.forEach((gift) => {
-      if (!gift.iconUrl) return;
-      const image = new window.Image();
-      image.decoding = "async";
-      image.src = gift.iconUrl;
-      preloaded.push(image);
+      if (gift.iconUrl) {
+        const image = new window.Image();
+        image.decoding = "async";
+        image.src = gift.iconUrl;
+        preloaded.push(image);
+      }
+      if (gift.animationUrl) {
+        const link = document.createElement("link");
+        link.rel = "prefetch";
+        link.as = "fetch";
+        link.href = gift.animationUrl;
+        link.crossOrigin = "anonymous";
+        document.head.appendChild(link);
+        animationHints.push(link);
+      }
     });
-    return () => preloaded.forEach((image) => { image.src = ""; });
+    return () => {
+      preloaded.forEach((image) => { image.src = ""; });
+      animationHints.forEach((link) => link.remove());
+    };
   }, [isOpen, filteredGifts]);
 
   const safeBalance = Math.max(0, Number(balance) || 0);
