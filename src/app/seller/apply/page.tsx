@@ -89,7 +89,7 @@ export default function SellerApplicationPage() {
     try {
       const imageUrls: string[] = [];
       for (const file of files) {
-        const uploaded = await uploadMoshiMedia(file, "products");
+        const uploaded = await uploadMoshiMedia(file, "seller-applications");
         uploadedKeys.push(uploaded.key);
         imageUrls.push(uploaded.url);
       }
