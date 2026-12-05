@@ -15,45 +15,70 @@ function errorResponse(message: string, status = 400) {
 }
 
 function splitName(value: string | null | undefined) {
-  const parts = String(value || "Client Moshi").trim().split(/\s+/).filter(Boolean);
+  const parts = String(value || "Client Moshi").trim().split(/\\s+/).filter(Boolean);
   return {
     firstName: ((parts[0] || "Client").length < 2 ? "Client" : parts[0]).slice(0, 255),
     lastName: ((parts.slice(1).join(" ") || "Moshi").length < 2 ? "Moshi" : parts.slice(1).join(" ")).slice(0, 255),
   };
 }
 
+async function logAttempt(admin: ReturnType<typeof createAdminClient>, userId: string, action: string, topupId?: string, metadata: Record<string, unknown> = {}) {
+  await admin.from("coin_topup_attempts").insert({
+    user_id: userId, topup_id: topupId || null, action,
+    metadata,
+  });
+}
+
 export async function POST(request: Request) {
   let reference: string | null = null;
   let topupId: string | null = null;
+  let userId: string | null = null;
+  const admin = createAdminClient();
 
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return errorResponse("Connecte-toi pour recharger tes coins.", 401);
+    userId = user.id;
     if (!user.email) return errorResponse("Une adresse e-mail est nécessaire pour le paiement.", 400);
 
-    const body = await request.json().catch(() => null) as { packId?: string; phone?: string } | null;
+    const body = await request.json().catch(() => null) as { packId?: string; phone?: string; operator?: string } | null;
     const packId = String(body?.packId || "");
+    const operator = String(body?.operator || "");
     const phone = normalizeTogoPhone(String(body?.phone || ""));
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(packId)) {
       return errorResponse("Pack de coins invalide.");
     }
     if (!phone) return errorResponse("Saisis un numéro Mobile Money togolais valide avec ses 8 chiffres ou +228.");
+    if (!["MOOV_TG", "TMONEY_TG"].includes(operator)) return errorResponse("Choisis Moov Money ou TMoney.");
 
-    const admin = createAdminClient();
-    const [{ data: pack, error: packError }, { data: profile, error: profileError }] = await Promise.all([
+    const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }] = await Promise.all([
       admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
-      admin.from("profiles").select("full_name,username,preferred_language").eq("id", user.id).maybeSingle(),
+      admin.from("profiles").select("full_name,username,preferred_language,created_at").eq("id", user.id).maybeSingle(),
+      admin.from("recharge_offers").select("is_active,bonus_percent,duration_days,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
+      admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
     ]);
-    if (packError || !pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
-    if (profileError) return errorResponse("Impossible de charger ton profil de paiement.", 500);
+    if (!pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
 
     const amountXof = Number(pack.price_fcfa);
     const coins = Number(pack.coins);
     const bonus = Number(pack.bonus || 0);
-    if (!Number.isSafeInteger(amountXof) || amountXof < 750 || amountXof > 2500000 ||
-        !Number.isSafeInteger(coins) || coins < 1000 || !Number.isSafeInteger(bonus) || bonus < 0) {
+    const maxTransaction = Number(offer?.max_per_transaction_xof || 2500000);
+    const maxDaily = Number(offer?.max_per_day_xof || 5000000);
+    if (!Number.isSafeInteger(amountXof) || amountXof < 100 || amountXof > maxTransaction ||
+        !Number.isSafeInteger(coins) || coins < 1 || !Number.isSafeInteger(bonus) || bonus < 0) {
       return errorResponse("Ce pack possède un montant ou un nombre de coins invalide.", 409);
+    }
+
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { data: recent, error: recentError } = await admin.from("coin_topups")
+      .select("amount_xof").eq("user_id", user.id).gte("created_at", since)
+      .in("status", ["pending", "paid", "failed", "expired", "cancelled"]);
+    if (recentError) throw recentError;
+    const dailyTotal = (recent || []).reduce((sum, row) => sum + Number(row.amount_xof || 0), 0);
+    if ((recent || []).length >= 10 || dailyTotal + amountXof > maxDaily) {
+      await logAttempt(admin, user.id, "rate_limited", undefined, { amount_xof: amountXof });
+      return errorResponse("La limite de recharge sur 24 heures est atteinte. Réessaie plus tard.", 429);
     }
 
     const { data: pending } = await admin.from("coin_topups")
@@ -63,9 +88,10 @@ export async function POST(request: Request) {
 
     if (pending) {
       const age = Date.now() - new Date(pending.created_at).getTime();
-      if (age < 15 * 60 * 1000) {
+      if (age < 20 * 60 * 1000) {
         if (pending.pack_id !== pack.id) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
         if (pending.payment_url) {
+          await logAttempt(admin, user.id, "resumed", pending.id);
           return NextResponse.json({ success: true, payment_url: pending.payment_url, reference: pending.merchant_transaction_id, resumed: true });
         }
         return errorResponse("Une recharge est déjà en préparation. Réessaie dans quelques instants.", 409);
@@ -73,16 +99,18 @@ export async function POST(request: Request) {
       await admin.from("coin_topups").update({ status: "expired", updated_at: new Date().toISOString() }).eq("id", pending.id).eq("status", "pending");
     }
 
+    const firstTopup = (priorPaid || []).length === 0;
+    const offerStillValid = Boolean(offer?.is_active && profile?.created_at &&
+      Date.now() <= new Date(profile.created_at).getTime() + Number(offer.duration_days || 7) * 86400000);
+    const isFirstTopup = firstTopup && offerStillValid;
+    const offerBonus = isFirstTopup ? Math.floor(coins * Number(offer?.bonus_percent || 0) / 100) : 0;
+
     reference = "MOSHIC" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const { data: topup, error: insertError } = await admin.from("coin_topups").insert({
-      user_id: user.id,
-      pack_id: pack.id,
-      coins,
-      bonus,
-      amount_xof: amountXof,
-      currency: "XOF",
-      status: "pending",
-      merchant_transaction_id: reference,
+      user_id: user.id, pack_id: pack.id, coins, bonus, offer_bonus: offerBonus,
+      is_first_topup: isFirstTopup, amount_xof: amountXof, currency: "XOF",
+      status: "pending", merchant_transaction_id: reference, operator, country_code: "TG",
+      payment_method: operator,
     }).select("id").single();
 
     if (insertError || !topup) {
@@ -90,70 +118,75 @@ export async function POST(request: Request) {
       return errorResponse("Impossible de préparer cette recharge.", 500);
     }
     topupId = topup.id;
+    await logAttempt(admin, user.id, "created", topup.id, { amount_xof: amountXof, operator });
 
     const publicUrl = getMoshiPublicUrl();
     const customer = splitName(profile?.full_name || profile?.username);
     const language = profile?.preferred_language === "en" ? "en" : "fr";
-    const client = createCinetPayClient();
-    const payment = await client.payment.initialize({
-      currency: "XOF",
-      merchantTransactionId: reference,
-      amount: amountXof,
-      lang: language,
-      designation: `Recharge Moshi - ${coins + bonus} Coins`,
-      clientEmail: user.email,
-      clientFirstName: customer.firstName,
-      clientLastName: customer.lastName,
+    const payment = await createCinetPayClient().payment.initialize({
+      currency: "XOF", merchantTransactionId: reference, amount: amountXof,
+      lang: language, designation: `Recharge Moshi - ${coins + bonus + offerBonus} Coins`,
+      clientEmail: user.email, clientFirstName: customer.firstName, clientLastName: customer.lastName,
       clientPhoneNumber: phone,
       successUrl: `${publicUrl}/wallet/coins?reference=${encodeURIComponent(reference)}`,
       failedUrl: `${publicUrl}/wallet/coins?reference=${encodeURIComponent(reference)}&outcome=failed`,
       notifyUrl: `${publicUrl}/api/coins/topup/notify`,
-      channel: "PUSH",
+      channel: "PUSH", paymentMethod: operator,
     }, "TG");
 
-    if (!payment.transactionId || !payment.notifyToken) {
-      throw new Error("CinetPay n'a pas retourné les informations de vérification.");
-    }
-
+    if (!payment.transactionId || !payment.notifyToken) throw new Error("CinetPay n'a pas retourné les informations de vérification.");
     const notifyTokenHash = await hashNotifyToken(payment.notifyToken);
     const { error: updateError } = await admin.from("coin_topups").update({
-      provider_transaction_id: payment.transactionId,
-      notify_token_hash: notifyTokenHash,
-      payment_url: payment.paymentUrl || null,
-      updated_at: new Date().toISOString(),
+      provider_transaction_id: payment.transactionId, notify_token_hash: notifyTokenHash,
+      payment_url: payment.paymentUrl || null, updated_at: new Date().toISOString(),
     }).eq("id", topupId);
     if (updateError) throw updateError;
 
     if (payment.details?.status === "SUCCESS") {
-      const status = await client.payment.getStatus(payment.transactionId, "TG");
+      const status = await createCinetPayClient().payment.getStatus(payment.transactionId, "TG");
       if (status.status === "SUCCESS" && status.merchantTransactionId === reference && status.transactionId === payment.transactionId) {
         const { error: confirmError } = await admin.rpc("confirm_coin_topup", {
-          p_merchant_transaction_id: reference,
-          p_provider_transaction_id: payment.transactionId,
-          p_paid_amount_xof: amountXof,
+          p_merchant_transaction_id: reference, p_provider_transaction_id: payment.transactionId, p_paid_amount_xof: amountXof,
         });
         if (confirmError) throw confirmError;
       }
     }
 
     return NextResponse.json({
-      success: true,
-      payment_url: payment.paymentUrl || null,
-      reference,
-      amount_xof: amountXof,
-      coins: coins + bonus,
+      success: true, payment_url: payment.paymentUrl || null, reference,
+      amount_xof: amountXof, coins: coins + bonus + offerBonus,
       payment_status: payment.details?.status || "INITIATED",
     });
   } catch (error) {
     console.error("Moshi coin topup:", error);
     if (topupId) {
-      try {
-        const admin = createAdminClient();
-        await admin.from("coin_topups").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", topupId).eq("status", "pending").is("provider_transaction_id", null);
-      } catch { /* Keep the original error. */ }
+      await admin.from("coin_topups").update({ status: "failed", updated_at: new Date().toISOString() })
+        .eq("id", topupId).in("status", ["pending"]).is("provider_transaction_id", null);
+      if (userId) await logAttempt(admin, userId, "provider_init_failed", topupId);
     }
     const message = error instanceof Error ? error.message : "Erreur pendant la préparation du paiement.";
     const status = /CinetPay|identifiants|NEXT_PUBLIC_APP_URL/i.test(message) ? 503 : 500;
     return errorResponse(message, status);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const client = await createClient();
+    const { data: { user } } = await client.auth.getUser();
+    if (!user) return errorResponse("Authentification requise.", 401);
+    const reference = new URL(request.url).searchParams.get("reference");
+    if (!reference) return errorResponse("Référence manquante.");
+    const admin = createAdminClient();
+    const { data, error } = await admin.from("coin_topups").update({
+      status: "cancelled", cancelled_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }).eq("merchant_transaction_id", reference).eq("user_id", user.id).eq("status", "pending")
+      .select("id").maybeSingle();
+    if (error) throw error;
+    if (data) await logAttempt(admin, user.id, "cancelled", data.id);
+    return NextResponse.json({ success: true, cancelled: Boolean(data) });
+  } catch (error) {
+    console.error("Annulation recharge:", error);
+    return errorResponse("Impossible d’annuler cette recharge.", 500);
   }
 }
