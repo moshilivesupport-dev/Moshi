@@ -46,22 +46,27 @@ begin
      or not exists (select 1 from public.gift_tiers where id='popular' and price_min=10 and price_max=5000 and type_animation='banner')
      or not exists (select 1 from public.gift_tiers where id='premium' and price_min=5001 and price_max=50000 and type_animation='overlay')
      or not exists (select 1 from public.gift_tiers where id='elite' and price_min=50001 and price_max=500000 and type_animation='fullscreen')
-     or exists (select 1 from public.gifts where coin_tier is null or animation_tier is null)
+     or exists (select 1 from public.gifts where is_active = true and (coin_tier is null or animation_tier is null))
      or exists (select 1 from (select price_min, lag(price_max) over (order by sort_order) as previous_max from public.gift_tiers) x where previous_max is not null and price_min <> previous_max + 1) then
     raise exception 'ÉCHEC: paliers cadeaux absents ou cadeaux non classés.';
   end if;
-  if (select count(*) from public.gifts) <> 249 then
-    raise exception 'ÉCHEC: le catalogue attendu contient 249 cadeaux.';
+  if (select count(*) from public.gifts where is_active = true) <> 242 then
+    raise exception 'ÉCHEC: le catalogue doit contenir exactement 242 cadeaux actifs.';
   end if;
-  if exists (select 1 from public.gifts where price in (40000,75000,350000)) then
+  if (select count(*) from public.gifts where is_active is distinct from true) <> 7
+     or exists (select 1 from public.gifts where id in ('c9adee59-d7a9-4e9d-827a-2e57b0cff089','53e19cd6-e45a-49cf-94cb-a6a358962046','103bc452-92cf-4b7f-bde2-3f4887b74b2d','fb9de9b3-bc55-403b-86b6-ad12fd7e974f','2eee99fc-c00c-486c-8b20-ff14e024eadf','592d4b17-2875-4f61-9b91-9996e8fc1af3','508ff3db-18d8-4817-abee-d76cdc2db20e') and is_active is distinct from false) then
+    raise exception 'ÉCHEC: les 7 anciens cadeaux doivent rester désactivés et exclus du catalogue.';
+  end if;
+  if exists (select 1 from public.gifts where is_active = true and price in (40000,75000,350000)) then
     raise exception 'ÉCHEC: un ancien prix cadeau qui devait être remplacé est encore présent.';
   end if;
-  if exists (select 1 from public.gifts where price not in (10,20,50,100,200,500,1000,2000,5000,6000,8000,10000,15000,20000,30000,50000,80000,100000,150000,200000,300000,500000)) then
+  if exists (select 1 from public.gifts where is_active = true and price not in (10,20,50,100,200,500,1000,2000,5000,6000,8000,10000,15000,20000,30000,50000,80000,100000,150000,200000,300000,500000)) then
     raise exception 'ÉCHEC: un prix cadeau ne correspond pas à la grille approuvée.';
   end if;
   if exists (
     select 1 from public.gifts g
-    where not exists (
+    where g.is_active = true
+      and not exists (
       select 1 from public.gift_tiers t
       where g.price between t.price_min and t.price_max
     )
@@ -72,7 +77,7 @@ begin
     raise exception 'ÉCHEC: prix historique de cadeau absent ou différent du prix enregistré à l’envoi.';
   end if;
 
-  select id into v_gift_id from public.gifts order by sort_order limit 1;
+  select id into v_gift_id from public.gifts where is_active = true order by sort_order limit 1;
   begin
     update public.gifts set price = 500001 where id = v_gift_id;
     raise exception 'TEST_FAIL_OUT_OF_TIER_ACCEPTED';
