@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Store, Upload, X, Loader2, ShieldCheck, AlertCircle, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { uploadMoshiMedia, deleteMoshiMedia } from "@/lib/media";
 
 const CATEGORIES = ["Vêtements et accessoires", "Beauté et cosmétiques", "Téléphones et électronique", "Maison et décoration", "Alimentation et boissons", "Santé et bien-être", "Artisanat et créations", "Services", "Autre"];
 
@@ -84,21 +85,13 @@ export default function SellerApplicationPage() {
     setSubmitting(true);
     setError("");
     setSuccess("");
-    const uploadedPaths: string[] = [];
+    const uploadedKeys: string[] = [];
     try {
       const imageUrls: string[] = [];
       for (const file of files) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-80);
-        const path = `${userId}/seller-applications/${crypto.randomUUID()}-${safeName}`;
-        const { error: uploadError } = await supabase.storage.from("product-images").upload(path, file, {
-          cacheControl: "3600",
-          upsert: false,
-          contentType: file.type,
-        });
-        if (uploadError) throw uploadError;
-        uploadedPaths.push(path);
-        const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-        imageUrls.push(data.publicUrl);
+        const uploaded = await uploadMoshiMedia(file, "products");
+        uploadedKeys.push(uploaded.key);
+        imageUrls.push(uploaded.url);
       }
 
       const { error: rpcError } = await supabase.rpc("submit_seller_conversion_request", {
@@ -117,8 +110,8 @@ export default function SellerApplicationPage() {
       setSuccess("Ta candidature a été envoyée. L'administration examinera les informations et les produits proposés avant toute activation.");
       setTimeout(() => router.replace("/settings"), 1800);
     } catch (err) {
-      if (uploadedPaths.length) {
-        await supabase.storage.from("product-images").remove(uploadedPaths).catch(() => undefined);
+      if (uploadedKeys.length) {
+        await Promise.all(uploadedKeys.map((key) => deleteMoshiMedia(key).catch(() => undefined)));
       }
       setError(err instanceof Error ? err.message : "Impossible d'envoyer la candidature. Réessaie.");
     } finally {
