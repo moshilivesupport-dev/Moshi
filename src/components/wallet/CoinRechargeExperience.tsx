@@ -147,7 +147,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       {!fullPage && <button aria-label="Fermer la recharge" onClick={closeSheet} className="fixed inset-0 z-[89] bg-black/60 backdrop-blur-[2px]" />}
       <section role="dialog" aria-modal="true" aria-label="Recharger les coins Moshi" className={`${sheetClass} flex flex-col overflow-hidden bg-[#F7F5FC] text-[#17152D] shadow-[0_-20px_70px_rgba(14,8,35,.3)]`}>
         {!fullPage && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#C9C4D7]" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end-touchY.current > 65) closeSheet(); touchY.current=null; }} />}
-        <div className="shrink-0 flex items-center justify-between px-4 py-2">
+        <div className="shrink-0 flex items-center justify-between px-4 py-2" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end - touchY.current > 65) closeSheet(); touchY.current = null; }}>
           <div><span className="block text-[15px] font-black">Recharger</span><span className="block text-[10px] text-[#77748B]">Solde : {money(balance)} coins</span></div>
           {!offerVisible && <button onClick={closeSheet} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#24213E] shadow-sm"><X size={18}/></button> }
         </div>
