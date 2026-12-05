@@ -16,10 +16,9 @@ drop function if exists public.moshi_validate_coin_topup();
 alter table public.coin_topups
   drop constraint if exists coin_topups_pack_or_custom_check,
   drop constraint if exists coin_topups_custom_minimum_check,
-  drop constraint if exists coin_topups_minimum_coins_check,
-  drop constraint if exists coin_topups_minimum_amount_check,
   drop column if exists custom_coins;
 alter table public.coin_topups alter column pack_id set not null;
+alter table public.coin_topups add constraint coin_topups_amount_xof_check check (amount_xof >= 750);
 
 drop trigger if exists live_gifts_price_at_send_immutable on public.live_gifts;
 drop function if exists public.moshi_snapshot_gift_price_at_send();
@@ -61,7 +60,6 @@ drop table public.gift_tier_fields_part1_backup;
 
 drop index if exists public.coin_packs_coins_uidx;
 alter table public.coin_packs
-  drop constraint if exists coin_packs_minimum_coins_check,
   drop column if exists tag,
   alter column price_fcfa type numeric(14,2) using price_fcfa::numeric(14,2);
 
