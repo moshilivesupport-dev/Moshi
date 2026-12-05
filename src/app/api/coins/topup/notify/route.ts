@@ -34,8 +34,8 @@ export async function POST(request: Request) {
     }
     if (!topup) return reply("Recharge inconnue.", 404);
     if (topup.status === "paid") return reply("Recharge déjà confirmée.");
-    if (topup.status !== "pending" || !topup.provider_transaction_id || !topup.notify_token_hash) {
-      return reply("Recharge non initialisée ou expirée.", 409);
+    if (!topup.provider_transaction_id || !topup.notify_token_hash) {
+      return reply("Recharge non initialisée.", 409);
     }
     if (topup.provider_transaction_id !== transactionId) return reply("Identifiant de transaction incorrect.", 401);
 
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         console.error("Confirmation recharge coins:", confirmError);
         return reply("Impossible de confirmer la recharge.", 500);
       }
+      await admin.from("coin_topup_attempts").insert({ user_id: topup.user_id, topup_id: topup.id, action: "webhook_success", metadata: { provider_transaction_id: transactionId } });
       await admin.from("notifications").insert({
         user_id: topup.user_id,
         title: "Recharge de coins confirmée",
@@ -70,7 +71,8 @@ export async function POST(request: Request) {
 
     if (["FAILED", "TRANSACTION_EXIST", "INSUFFICIENT_BALANCE", "EXPIRED"].includes(provider.status)) {
       await admin.from("coin_topups").update({ status: provider.status === "EXPIRED" ? "expired" : "failed", updated_at: new Date().toISOString() })
-        .eq("id", topup.id).eq("status", "pending");
+        .eq("id", topup.id).in("status", ["pending"]);
+      await admin.from("coin_topup_attempts").insert({ user_id: topup.user_id, topup_id: topup.id, action: "webhook_failure", metadata: { provider_status: provider.status } });
       return reply("Paiement refusé ou expiré.");
     }
     return reply("Paiement toujours en attente.");
