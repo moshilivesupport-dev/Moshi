@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowLeft, CheckCircle2, Coins, Loader2, Phone, ShieldCheck, Wallet, XCircle } from "lucide-react";
 
@@ -11,8 +11,7 @@ const money = (value: number) => new Intl.NumberFormat("fr-FR").format(value);
 
 export default function CoinTopupPage() {
   const router = useRouter();
-  const search = useSearchParams();
-  const reference = search.get("reference");
+  const [reference, setReference] = useState<string | null>(null);
   const supabase = useMemo(() => createClient(), []);
   const [packs, setPacks] = useState<CoinPack[]>([]);
   const [selectedPack, setSelectedPack] = useState("");
@@ -58,6 +57,7 @@ export default function CoinTopupPage() {
   }, [reference, supabase]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => { setReference(new URLSearchParams(window.location.search).get("reference")); }, []);
   useEffect(() => {
     if (!reference) return;
     void checkReference();
