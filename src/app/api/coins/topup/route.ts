@@ -53,8 +53,8 @@ export async function POST(request: Request) {
     if (!isCustom && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(packId)) {
       return errorResponse("Pack de coins invalide.");
     }
-    if (isCustom && (!Number.isSafeInteger(customCoinsInput) || Number(customCoinsInput) < 1000)) {
-      return errorResponse("Le minimum d'achat est de 1 000 coins (750 FCFA)");
+    if (isCustom && !Number.isSafeInteger(customCoinsInput)) {
+      return errorResponse("Le nombre de coins doit être un entier valide.");
     }
     if (!phone) return errorResponse("Saisis un numéro Mobile Money togolais valide avec ses 8 chiffres ou +228.");
     if (!["MOOV_TG", "TMONEY_TG"].includes(operator)) return errorResponse("Choisis Moov Money ou TMoney.");
@@ -79,6 +79,10 @@ export async function POST(request: Request) {
     const bonus = isCustom ? 0 : Number(pack!.bonus || 0);
     const minimumCoins = Number(economy.min_purchase_coins);
     const minimumFcfa = Number(economy.min_purchase_fcfa);
+    if (coins < minimumCoins || amountXof < minimumFcfa) {
+      await logAttempt(admin, user.id, "below_minimum", undefined, { coins, amount_xof: amountXof });
+      return errorResponse(`Le minimum d'achat est de ${minimumCoins.toLocaleString("fr-FR")} coins (${minimumFcfa.toLocaleString("fr-FR")} FCFA)`);
+    }
     if (!operatorLimit) return errorResponse("Les limites de paiement de cet opérateur ne sont pas configurées.", 503);
     const maxTransaction = Number(operatorLimit.max_transaction_fcfa);
     const maxDaily = Number(operatorLimit.max_daily_fcfa);
