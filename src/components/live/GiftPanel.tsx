@@ -88,6 +88,8 @@ export default function GiftPanel({
     const { data, error } = await supabase
       .from("gifts")
       .select("id,name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
+      .eq("is_active", true)
+      .in("category", CATEGORIES.map((item) => item.id))
       .order("price", { ascending: true });
 
     if (error) {
