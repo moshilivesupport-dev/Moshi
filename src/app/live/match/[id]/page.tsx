@@ -307,6 +307,7 @@ export default function LiveMatchPage() {
   const [timeBonusPulse, setTimeBonusPulse] = useState(false);
   const [previewPlayerCount, setPreviewPlayerCount] = useState<2 | 3 | 4>(2);
   const boosterTimers = useRef<Partial<Record<"a" | "b", number>>>({});
+  const pendingGiftRequestRef = useRef<{ signature: string; requestId: string } | null>(null);
   const [countdown, setCountdown] = useState(0);
   const [scorePulse, setScorePulse] = useState({ a: 0, b: 0 });
   const previousScores = useRef<{ a: number | null; b: number | null }>({ a: null, b: null });
@@ -348,15 +349,21 @@ export default function LiveMatchPage() {
     if (!Number.isFinite(total) || total <= 0 || total > walletBalance) {
       throw new Error("Solde insuffisant ou cadeau invalide.");
     }
+    const requestSignature = JSON.stringify([id, gift.id, safeQuantity, recipientId ?? null]);
+    if (pendingGiftRequestRef.current?.signature !== requestSignature) {
+      pendingGiftRequestRef.current = { signature: requestSignature, requestId: crypto.randomUUID() };
+    }
+    const requestId = pendingGiftRequestRef.current.requestId;
     const { data, error } = await supabase.rpc("send_live_gift", {
       p_live_id: id,
       p_gift_id: gift.id,
       p_quantity: safeQuantity,
       p_recipient_id: recipientId ?? null,
-      p_request_id: crypto.randomUUID(),
+      p_request_id: requestId,
     });
     if (error) throw error;
     setWalletBalance(Number(data?.coins_balance ?? walletBalance - total));
+    pendingGiftRequestRef.current = null;
     await loadDonors();
   };
 
