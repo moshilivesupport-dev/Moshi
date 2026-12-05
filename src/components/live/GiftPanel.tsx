@@ -8,7 +8,6 @@ import Image from "next/image";
 import {
   X,
   Plus,
-  Minus,
   Gift as GiftIcon,
   RefreshCw,
 } from "lucide-react";
@@ -68,14 +67,6 @@ const COIN_TIERS = [
   { id: "populaire", label: "Populaire", range: "10 - 100 coins" },
   { id: "premium", label: "Premium", range: "200 - 1 000 coins" },
   { id: "elite", label: "Élite", range: "2 000 - 500 000 coins" },
-] as const;
-
-const COIN_TIERS = [
-  { id: "populaire", label: "Populaire", icon: "🔥", min: 10, max: 100, range: "10–100 Coins" },
-  { id: "premium", label: "Premium", icon: "💎", min: 200, max: 1_000, range: "200–1 000 Coins" },
-  { id: "elite", label: "Élite", icon: "👑", min: 2_000, max: 10_000, range: "2 000–10 000 Coins" },
-  { id: "legendaire", label: "Légendaire", icon: "🌟", min: 15_000, max: 50_000, range: "15 000–50 000 Coins" },
-  { id: "mythique", label: "Mythique", icon: "🌌", min: 75_000, max: 500_000, range: "75 000–500 000 Coins" },
 ] as const;
 
 export default function GiftPanel({
