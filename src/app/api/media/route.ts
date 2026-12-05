@@ -400,7 +400,8 @@ export async function DELETE(request: NextRequest) {
     const ownedCategories = [
       `avatars/${user.id}/`,
       `stories/${user.id}/`,
-      `products/${user.id}/`,\n      `seller-applications/${user.id}/`,
+      `products/${user.id}/`,
+      `seller-applications/${user.id}/`,
     ];
 
     if (!ownedCategories.some((prefix) => key.startsWith(prefix))) {
