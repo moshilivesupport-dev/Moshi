@@ -1002,6 +1002,7 @@ export default function LiveRoomPage() {
           p_gift_id: gift.id,
           p_quantity: safeQuantity,
           p_recipient_id: recipientId ?? null,
+          p_request_id: crypto.randomUUID(),
         });
 
       if (giftError) throw giftError;
