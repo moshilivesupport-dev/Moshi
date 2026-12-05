@@ -17,6 +17,7 @@ import dynamic from "next/dynamic";
 import { createClient } from "@/lib/supabase/client";
 import LiveModeratorManager from "@/components/live/LiveModeratorManager";
 import LiveRoleBadge from "@/components/live/LiveRoleBadge"; // 1. Import ajouté
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 import {
   Eye,
@@ -1158,7 +1159,7 @@ export default function LiveRoomPage() {
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-1">
                 <p className="max-w-[145px] truncate text-xs font-bold text-white">{hostName}</p>
-                {(live.profiles?.is_verified || live.profiles?.role === "admin") && <span aria-label="Compte certifié" className="flex h-3 w-3 shrink-0 items-center justify-center rounded-full bg-blue-500 text-[8px] font-bold">✓</span>}
+                {(live.profiles?.is_verified || live.profiles?.role === "admin") && <VerifiedBadge size={16} />}
                 {isHost && <LiveRoleBadge role="host" compact />}
               </div>
               <p className="mt-0.5 text-[10px] leading-none text-white/75">♥ {likeCount.toLocaleString("fr-FR")} J’aime</p>
