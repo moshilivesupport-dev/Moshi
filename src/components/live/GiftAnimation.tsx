@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 
@@ -71,7 +71,12 @@ function playGiftSound(context: AudioContext, category: string) {
 
 export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) {
   const audioContextRef = useRef<AudioContext | null>(null);
+  const onCompleteRef = useRef(onComplete);
   const [soundEnabled, setSoundEnabled] = useState(false);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   useEffect(() => {
     try {
@@ -81,7 +86,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
     }
   }, []);
 
-  const ensureAudio = async () => {
+  const ensureAudio = useCallback(async () => {
     const AudioContextClass = window.AudioContext;
     if (!AudioContextClass) return null;
     if (!audioContextRef.current) audioContextRef.current = new AudioContextClass();
@@ -89,14 +94,14 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
       await audioContextRef.current.resume();
     }
     return audioContextRef.current;
-  };
+  }, []);
 
   useEffect(() => {
     if (!gift) return;
     const duration = Math.max(2000, Math.min(20000, gift.animationDurationMs || 5200));
-    const timer = window.setTimeout(onComplete, duration);
+    const timer = window.setTimeout(() => onCompleteRef.current(), duration);
     return () => window.clearTimeout(timer);
-  }, [gift?.id, gift?.animationDurationMs, onComplete]);
+  }, [gift?.id, gift?.animationDurationMs]);
 
   useEffect(() => {
     if (!gift || !soundEnabled) return;
@@ -107,7 +112,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
       }
     }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [gift?.id, soundEnabled]);
+  }, [gift?.id, soundEnabled, ensureAudio]);
 
   useEffect(() => () => {
     if (audioContextRef.current) void audioContextRef.current.close();
