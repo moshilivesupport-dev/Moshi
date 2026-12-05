@@ -20,7 +20,7 @@ begin
   ) then
     raise exception 'Migration interrompue : un des 7 anciens cadeaux a été réactivé.';
   end if;
-end $;
+end $$;
 
 -- Preserve the current pack catalog so the rollback can restore it exactly.
 create table public.coin_packs_part1_backup as
