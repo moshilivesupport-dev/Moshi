@@ -60,24 +60,47 @@ export default function Soundboard({
 }: SoundboardProps) {
   const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<RealtimeChannel | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
+  // Effets sonores synthétisés localement : aucun fichier MP3 externe manquant.
+  // Cela évite les 6 chemins /sounds/*.mp3 qui n'existent pas dans le dépôt.
   const playSoundLocally = useCallback(async (soundId: string) => {
     const sound = SOUNDS.find((item) => item.id === soundId);
-
     if (!sound) return;
 
     try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-      }
+      const AudioContextClass = window.AudioContext;
+      if (!AudioContextClass) return;
+      if (!audioContextRef.current) audioContextRef.current = new AudioContextClass();
+      const context = audioContextRef.current;
+      if (context.state === "suspended") await context.resume();
 
-      const audio = new Audio(sound.file);
-      audio.volume = 0.75;
-      audioRef.current = audio;
+      const patterns: Record<string, { notes: number[]; wave: OscillatorType; step: number; duration: number }> = {
+        applause: { notes: [660, 880, 740, 990, 830, 1100, 900], wave: "triangle", step: 0.075, duration: 0.11 },
+        trompette: { notes: [392, 523, 659, 784], wave: "sawtooth", step: 0.18, duration: 0.23 },
+        rire: { notes: [620, 480, 650, 450, 590, 410], wave: "square", step: 0.12, duration: 0.09 },
+        suspense: { notes: [220, 233, 247, 262, 277, 294], wave: "sine", step: 0.22, duration: 0.3 },
+        victoire: { notes: [523, 659, 784, 1047], wave: "triangle", step: 0.16, duration: 0.28 },
+        magie: { notes: [784, 988, 1175, 1568, 1318], wave: "sine", step: 0.11, duration: 0.2 },
+      };
+      const pattern = patterns[soundId];
+      if (!pattern) return;
+      const startAt = context.currentTime + 0.025;
 
-      await audio.play();
+      pattern.notes.forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const start = startAt + index * pattern.step;
+        oscillator.type = pattern.wave;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + pattern.duration);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(start);
+        oscillator.stop(start + pattern.duration + 0.02);
+      });
     } catch (error) {
       console.warn("Lecture du son impossible :", error);
     }
@@ -109,6 +132,10 @@ export default function Soundboard({
       void supabase.removeChannel(channel);
     };
   }, [liveId, supabase, playSoundLocally]);
+
+  useEffect(() => () => {
+    if (audioContextRef.current) void audioContextRef.current.close();
+  }, []);
 
   // Seuls l'hôte et les modérateurs autorisés peuvent déclencher un son.
   const handlePlaySound = async (soundId: string) => {
