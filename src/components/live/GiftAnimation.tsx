@@ -164,7 +164,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   }, [gift?.id, gift?.updatedAt, duration, reducedMotion]);
 
   useEffect(() => {
-    if (!gift || type !== "fullscreen" || !soundEnabled || reducedMotion) return;
+    if (!gift || type !== "fullscreen" || !soundEnabled || reducedMotion || soundVolume <= 0) return;
     let cancelled = false;
     void ensureAudio().then((context) => {
       if (!cancelled && context?.state === "running") playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
@@ -176,12 +176,11 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
 
   const toggleSound = async () => {
     const next = !soundEnabled;
+    if (next && gift && type === "fullscreen") {
+      try { await ensureAudio(); } catch { /* Audio remains disabled if the browser blocks playback. */ }
+    }
     setSoundEnabled(next);
     try { window.localStorage.setItem("moshi-gift-sound", next ? "on" : "off"); } catch { /* session setting */ }
-    if (next && gift && type === "fullscreen") {
-      const context = await ensureAudio();
-      if (context) playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
-    }
   };
 
   const senderInitial = gift?.senderName?.trim().charAt(0).toUpperCase() || "M";
