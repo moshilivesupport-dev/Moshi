@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Store, Upload, X, Loader2, ShieldCheck, AlertCircle, CheckCircle2 } from "lucide-react";
@@ -61,7 +62,7 @@ export default function SellerApplicationPage() {
       setError("Tu peux joindre au maximum 4 photos.");
       return;
     }
-    if (incoming.some(file => !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024)) {
+    if (incoming.some(file => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024)) {
       setError("Chaque photo doit être une image de 5 Mo maximum.");
       return;
     }
@@ -185,6 +186,6 @@ export default function SellerApplicationPage() {
 }
 
 const inputClass = "w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-purple-400";
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return <div><label className="mb-2 block text-sm font-medium text-gray-200">{label}</label>{children}</div>;
 }
