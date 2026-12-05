@@ -127,15 +127,15 @@ set is_active = false, is_popular = false, tag = null, bonus = 0, updated_at = n
 
 insert into public.coin_packs (name, coins, price_fcfa, bonus, is_popular, is_active, sort_order, tag)
 values
-  ('1 000 coins', 1000, 750, 0, true, true, 1, 'Populaire'),
-  ('2 000 coins', 2000, 1500, 0, false, true, 2, null),
-  ('5 000 coins', 5000, 3750, 0, false, true, 3, null),
-  ('10 000 coins', 10000, 7500, 0, false, true, 4, null),
-  ('20 000 coins', 20000, 15000, 0, false, true, 5, null),
-  ('50 000 coins', 50000, 37500, 0, false, true, 6, 'Meilleure valeur'),
-  ('100 000 coins', 100000, 75000, 0, false, true, 7, null),
-  ('200 000 coins', 200000, 150000, 0, false, true, 8, null),
-  ('500 000 coins', 500000, 375000, 0, false, true, 9, null)
+  ('1 000 coins', 1000, public.moshi_coin_price_fcfa(1000), 0, true, true, 1, 'Populaire'),
+  ('2 000 coins', 2000, public.moshi_coin_price_fcfa(2000), 0, false, true, 2, null),
+  ('5 000 coins', 5000, public.moshi_coin_price_fcfa(5000), 0, false, true, 3, null),
+  ('10 000 coins', 10000, public.moshi_coin_price_fcfa(10000), 0, false, true, 4, null),
+  ('20 000 coins', 20000, public.moshi_coin_price_fcfa(20000), 0, false, true, 5, null),
+  ('50 000 coins', 50000, public.moshi_coin_price_fcfa(50000), 0, false, true, 6, 'Meilleure valeur'),
+  ('100 000 coins', 100000, public.moshi_coin_price_fcfa(100000), 0, false, true, 7, null),
+  ('200 000 coins', 200000, public.moshi_coin_price_fcfa(200000), 0, false, true, 8, null),
+  ('500 000 coins', 500000, public.moshi_coin_price_fcfa(500000), 0, false, true, 9, null)
 on conflict (coins) do update set
   name = excluded.name,
   price_fcfa = excluded.price_fcfa,
