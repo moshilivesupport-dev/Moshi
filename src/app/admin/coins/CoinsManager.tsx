@@ -321,7 +321,7 @@ export default function CoinsManager() {
               <input
                 className={inputClass}
                 type="number"
-                min="1"
+                min="1000"
                 step="1"
                 value={form.coins}
                 onChange={(event) => updateField("coins", event.target.value)}
@@ -349,7 +349,7 @@ export default function CoinsManager() {
               <input
                 className={inputClass}
                 type="number"
-                min="1"
+                min="750"
                 step="1"
                 value={form.price_fcfa}
                 onChange={(event) =>
