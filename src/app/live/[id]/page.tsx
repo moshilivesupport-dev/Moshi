@@ -98,7 +98,14 @@ interface GiftItem {
 
 interface GiftAnimationItem {
   id: string;
+  giftId: string;
+  senderId: string;
   icon: string;
+  iconUrl: string;
+  animationUrl: string | null;
+  animationType: "none" | "banner" | "overlay" | "fullscreen";
+  senderAvatarUrl: string | null;
+  updatedAt: number;
   name: string;
   senderName: string;
   quantity: number;
@@ -701,14 +708,21 @@ export default function LiveRoomPage() {
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,icon_url,animation_url,animation_type,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
         const senderName = sender?.full_name || sender?.username || "Un spectateur";
         const animation: GiftAnimationItem = {
           id: giftRow.id,
-          icon: gift.icon || "🎁",
+          giftId: giftRow.gift_id,
+          senderId: giftRow.sender_id,
+          icon: gift.icon || "",
+          iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
+          animationUrl: gift.animation_url || null,
+          animationType: gift.animation_type || (Number(gift.price || 0) <= 100 ? "banner" : Number(gift.price || 0) <= 1000 ? "overlay" : "fullscreen"),
+          senderAvatarUrl: sender?.avatar_url || null,
+          updatedAt: Date.now(),
           name: gift.name,
           senderName,
           quantity: Number(giftRow.quantity || 1),
@@ -721,8 +735,17 @@ export default function LiveRoomPage() {
         };
         setGiftQueue((previous) => {
           if (previous.some((item) => item.id === animation.id)) return previous;
+          const now = Date.now();
+          const comboIndex = animation.price <= 100
+            ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
+            : -1;
+          if (comboIndex >= 0) {
+            return previous.map((item, index) => index === comboIndex
+              ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
+              : item);
+          }
           const next = [...previous, animation];
-          // Garder chaque cadeau confirmé en file; prioriser les plus chers sans supprimer les autres.
+          // Les événements confirmés restent affichés; les cadeaux populaires identiques sont regroupés pendant 5 s.
           const current = next[0];
           const waiting = next.slice(1).sort((a, b) => b.price - a.price);
           return [current, ...waiting];
@@ -730,7 +753,7 @@ export default function LiveRoomPage() {
         const giftMessage: ChatMessage = {
           id: `gift-${giftRow.id}`,
           name: senderName,
-          text: `a envoyé ${animation.quantity > 1 ? `${animation.quantity} × ` : ""}${animation.icon} ${animation.name} !`,
+          text: `a envoyé ${animation.quantity > 1 ? `${animation.quantity} × ` : ""}${animation.name} !`,
           avatar: sender?.avatar_url || null,
           isGift: true,
           userId: giftRow.sender_id,
