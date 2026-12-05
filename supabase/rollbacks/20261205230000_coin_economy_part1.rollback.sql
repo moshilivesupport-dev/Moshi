@@ -39,7 +39,8 @@ drop function if exists public.moshi_coin_price_fcfa(bigint);
 
 -- Restore the exact pack catalog captured before migration.
 delete from public.coin_packs p
-where not exists (select 1 from public.coin_packs_part1_backup b where b.id = p.id);
+where not exists (select 1 from public.coin_packs_part1_backup b where b.id = p.id)
+  and not exists (select 1 from public.coin_topups t where t.pack_id = p.id);
 update public.coin_packs p
 set name = b.name,
     coins = b.coins,
@@ -52,6 +53,11 @@ set name = b.name,
 from public.coin_packs_part1_backup b
 where p.id = b.id;
 drop table public.coin_packs_part1_backup;
+update public.gifts g
+set coin_tier = b.coin_tier, animation_tier = b.animation_tier
+from public.gift_tier_fields_part1_backup b
+where g.id = b.id;
+drop table public.gift_tier_fields_part1_backup;
 
 drop index if exists public.coin_packs_coins_uidx;
 alter table public.coin_packs
