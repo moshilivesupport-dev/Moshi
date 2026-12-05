@@ -65,7 +65,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       const minimumForGift = initialGiftPrice > 0
         ? list.find((p) => p.coins + p.bonus + (visible ? Math.floor(p.coins * Number(activeOffer?.bonus_percent || 0) / 100) : 0) >= initialGiftPrice)?.id
         : undefined;
-      return minimumForGift || current || list.find((p) => p.is_popular)?.id || list[0]?.id || "";
+      if (initialGiftPrice > 0) return minimumForGift || list.find((p) => p.is_popular)?.id || list[0]?.id || "";
+      return current || list.find((p) => p.is_popular)?.id || list[0]?.id || "";
     });
     setLoading(false);
   }, [initialGiftPrice, isOpen, router, supabase]);
