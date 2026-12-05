@@ -27,8 +27,7 @@ set
     when price between 200 and 1000 then 2600
     when price >= 2000 then 6000
     else coalesce(animation_duration_ms, 3000)
-  end
-where is_active = true;
+  end;
 
 alter table public.gifts drop constraint if exists gifts_animation_type_check;
 alter table public.gifts add constraint gifts_animation_type_check
