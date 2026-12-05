@@ -57,13 +57,14 @@ export async function POST(request: Request) {
     }
 
     const { data: pending } = await admin.from("coin_topups")
-      .select("id,merchant_transaction_id,payment_url,created_at")
+      .select("id,pack_id,merchant_transaction_id,payment_url,created_at")
       .eq("user_id", user.id).eq("status", "pending")
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
     if (pending) {
       const age = Date.now() - new Date(pending.created_at).getTime();
       if (age < 15 * 60 * 1000) {
+        if (pending.pack_id !== pack.id) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
         if (pending.payment_url) {
           return NextResponse.json({ success: true, payment_url: pending.payment_url, reference: pending.merchant_transaction_id, resumed: true });
         }
