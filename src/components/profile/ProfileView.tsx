@@ -621,7 +621,9 @@ export default function ProfileView({
     profile.role === "vendeur" || profile.role === "seller";
 
   const isAdmin = profile.role === "admin";
-  const isVerified = profile.is_verified === true;
+  // Le rôle admin est vérifié côté serveur via admin_users : ne pas laisser
+  // un ancien flag is_verified=false masquer le badge du compte administrateur.
+  const isVerified = profile.is_verified === true || isAdmin;
 
   const tabs: {
     id: ProfileTab;
