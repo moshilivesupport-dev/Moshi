@@ -18,6 +18,7 @@ interface ProfileData {
   avatar_url: string | null;
   bio: string | null;
   role: string | null;
+  seller_status: string | null;
   is_verified: boolean;
   profile_views_count: number;
 }
@@ -43,7 +44,7 @@ export default async function ProfilePage({ params }: PageProps) {
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "id, username, full_name, avatar_url, bio, role, is_verified, profile_views_count"
+      "id, username, full_name, avatar_url, bio, role, seller_status, is_verified, profile_views_count"
     )
     .eq("id", id)
     .maybeSingle();
@@ -71,6 +72,7 @@ export default async function ProfilePage({ params }: PageProps) {
     avatar_url: profile.avatar_url,
     bio: profile.bio,
     role: profile.role,
+    seller_status: profile.seller_status,
     is_verified: profile.is_verified,
     profile_views_count: profileViewsCount,
   };
