@@ -405,17 +405,36 @@ export default function GiftPanel({
             )}
 
             <div className="shrink-0 border-b border-white/10 px-3 py-2.5">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="mb-2 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setPanelTab("catalog")} aria-pressed={panelTab === "catalog"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "catalog" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Cadeaux</button>
+                <button type="button" onClick={() => setPanelTab("bag")} aria-pressed={panelTab === "bag"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Mon sac ({bagItems.length})</button>
+              </div>
+              {panelTab === "catalog" && <div className="grid grid-cols-3 gap-2">
                 {COIN_TIERS.map((item) => (
                   <button key={item.id} type="button" onClick={() => { setTier(item.id); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={tier === item.id} className={cn("flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-1.5 py-2 text-center transition", tier === item.id ? "moshi-gradient text-white shadow-[0_4px_18px_rgba(190,70,235,.25)]" : "border border-white/10 bg-white/[0.05] text-white/65")}>
                     <span className="text-[12px] font-extrabold leading-tight">{item.label}</span>
                     <span className="mt-1 whitespace-nowrap text-[9px] font-semibold leading-tight opacity-80">{item.range}</span>
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2">
+              {panelTab === "bag" ? (
+                <div className="space-y-2">
+                  {bagNotice && <p className="rounded-xl bg-white/[0.06] p-3 text-[10px] leading-relaxed text-white/65">{bagNotice}</p>}
+                  {bagItems.length === 0 ? <div className="py-8 text-center text-xs text-white/55">Ton sac est vide pour le moment.</div> : bagItems.map((item) => {
+                    const locked = new Date(item.unlock_at).getTime() > Date.now();
+                    const hours = Math.max(1, Math.ceil((new Date(item.unlock_at).getTime() - Date.now()) / 3600000));
+                    return <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3">
+                      <img src={item.icon_url || `/api/gifts/icons/${item.gift_id}`} alt={item.name} className="h-12 w-12 object-contain"/>
+                      <div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-white">{item.name}</p><p className="text-[10px] text-white/45">{locked ? `Disponible dans environ ${hours} h` : `Expire le ${new Date(item.expires_at).toLocaleDateString("fr-FR")}`}</p></div>
+                      <button disabled={locked || bagSendingId===item.id} onClick={() => void sendBagGift(item)} className="rounded-full bg-gradient-to-r from-fuchsia-500 to-sky-500 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{bagSendingId===item.id ? "…" : locked ? "Bientôt" : "Envoyer"}</button>
+                    </div>;
+                  })}
+                </div>
+              ) : (
+                <>
               {loading ? (
                 <div className="flex justify-center py-10"><div className="h-8 w-8 animate-spin rounded-full border-2 border-white/25 border-t-fuchsia-400" /></div>
               ) : loadError ? (
@@ -452,6 +471,10 @@ export default function GiftPanel({
               )}
             </div>
 
+
+                </>
+              )}
+            </div>
             <div className="shrink-0 border-t border-white/10 bg-[#10091B] px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
@@ -482,6 +505,12 @@ export default function GiftPanel({
               {!canAfford && selectedGift && <p className="mt-1 text-[9px] text-rose-300">Solde insuffisant : recharge ton portefeuille pour envoyer ce cadeau.</p>}
             </div>
           </motion.section>
+          <CoinRechargeExperience
+            isOpen={rechargeOpen}
+            initialGiftPrice={rechargeGiftPrice}
+            onClose={() => setRechargeOpen(false)}
+            onSuccess={(nextBalance) => { setLiveBalance(nextBalance); setRechargeOpen(false); }}
+          />
         </>
       )}
     </AnimatePresence>
