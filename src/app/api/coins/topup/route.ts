@@ -33,13 +33,14 @@ export async function POST(request: Request) {
   let reference: string | null = null;
   let topupId: string | null = null;
   let userId: string | null = null;
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient> | null = null;
 
   try {
     const userClient = await createClient();
     const { data: { user }, error: authError } = await userClient.auth.getUser();
     if (authError || !user) return errorResponse("Connecte-toi pour recharger tes coins.", 401);
     userId = user.id;
+    admin = createAdminClient();
     if (!user.email) return errorResponse("Une adresse e-mail est nécessaire pour le paiement.", 400);
 
     const body = await request.json().catch(() => null) as { packId?: string; phone?: string; operator?: string } | null;
@@ -160,7 +161,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Moshi coin topup:", error);
-    if (topupId) {
+    if (topupId && admin) {
       await admin.from("coin_topups").update({ status: "failed", updated_at: new Date().toISOString() })
         .eq("id", topupId).in("status", ["pending"]).is("provider_transaction_id", null);
       if (userId) await logAttempt(admin, userId, "provider_init_failed", topupId);
