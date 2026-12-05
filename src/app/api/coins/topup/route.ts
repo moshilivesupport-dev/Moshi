@@ -43,32 +43,46 @@ export async function POST(request: Request) {
     admin = createAdminClient();
     if (!user.email) return errorResponse("Une adresse e-mail est nécessaire pour le paiement.", 400);
 
-    const body = await request.json().catch(() => null) as { packId?: string; phone?: string; operator?: string } | null;
+    const body = await request.json().catch(() => null) as { packId?: string; customCoins?: number; phone?: string; operator?: string } | null;
     const packId = String(body?.packId || "");
+    const customCoinsInput = body?.customCoins;
+    const isCustom = customCoinsInput !== undefined && customCoinsInput !== null;
+    if (isCustom && packId) return errorResponse("Choisis un pack ou un montant personnalisé, pas les deux.");
     const operator = String(body?.operator || "") as "MOOV_TG" | "TMONEY_TG";
     const phone = normalizeTogoPhone(String(body?.phone || ""));
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(packId)) {
+    if (!isCustom && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(packId)) {
       return errorResponse("Pack de coins invalide.");
+    }
+    if (isCustom && (!Number.isSafeInteger(customCoinsInput) || Number(customCoinsInput) < 1000)) {
+      return errorResponse("Le minimum d'achat est de 1 000 coins (750 FCFA)");
     }
     if (!phone) return errorResponse("Saisis un numéro Mobile Money togolais valide avec ses 8 chiffres ou +228.");
     if (!["MOOV_TG", "TMONEY_TG"].includes(operator)) return errorResponse("Choisis Moov Money ou TMoney.");
 
-    const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }] = await Promise.all([
-      admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
+    const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }, { data: economy }] = await Promise.all([
+      isCustom ? Promise.resolve({ data: null }) : admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
       admin.from("profiles").select("full_name,username,preferred_language,created_at").eq("id", user.id).maybeSingle(),
       admin.from("recharge_offers").select("is_active,bonus_percent,duration_days,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
       admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
+      admin.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_fcfa,min_purchase_coins,large_purchase_confirmation_coins").eq("id", true).single(),
     ]);
-    if (!pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
+    if (!economy) return errorResponse("La configuration des coins est indisponible. Réessaie après la mise à jour du système.", 503);
+    if (!isCustom && !pack) return errorResponse("Ce pack de coins n'est plus disponible.", 404);
     await admin.from("profiles").update({ phone }).eq("id", user.id);
 
-    const amountXof = Number(pack.price_fcfa);
-    const coins = Number(pack.coins);
-    const bonus = Number(pack.bonus || 0);
+    const coins = isCustom ? Number(customCoinsInput) : Number(pack!.coins);
+    const { data: calculatedPrice, error: priceError } = await admin.rpc("moshi_coin_price_fcfa", { p_coins: coins });
+    if (priceError) throw priceError;
+    const amountXof = Number(calculatedPrice);
+    const storedPackPrice = isCustom ? amountXof : Number(pack!.price_fcfa);
+    const bonus = isCustom ? 0 : Number(pack!.bonus || 0);
+    const minimumCoins = Number(economy.min_purchase_coins);
+    const minimumFcfa = Number(economy.min_purchase_fcfa);
     const maxTransaction = Number(offer?.max_per_transaction_xof || 2500000);
     const maxDaily = Number(offer?.max_per_day_xof || 5000000);
-    if (!Number.isSafeInteger(amountXof) || amountXof < 100 || amountXof > maxTransaction ||
-        !Number.isSafeInteger(coins) || coins < 1 || !Number.isSafeInteger(bonus) || bonus < 0) {
+    if (!Number.isSafeInteger(amountXof) || amountXof < minimumFcfa || amountXof > maxTransaction ||
+        !Number.isSafeInteger(coins) || coins < minimumCoins || !Number.isSafeInteger(bonus) || bonus < 0 ||
+        amountXof !== storedPackPrice) {
       return errorResponse("Ce pack possède un montant ou un nombre de coins invalide.", 409);
     }
 
@@ -84,14 +98,14 @@ export async function POST(request: Request) {
     }
 
     const { data: pending } = await admin.from("coin_topups")
-      .select("id,pack_id,merchant_transaction_id,payment_url,created_at")
+      .select("id,pack_id,custom_coins,merchant_transaction_id,payment_url,created_at")
       .eq("user_id", user.id).eq("status", "pending")
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
 
     if (pending) {
       const age = Date.now() - new Date(pending.created_at).getTime();
       if (age < 20 * 60 * 1000) {
-        if (pending.pack_id !== pack.id) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
+        if (pending.pack_id !== (isCustom ? null : pack!.id) || (isCustom && Number((pending as { custom_coins?: number }).custom_coins) !== coins)) return errorResponse("Une autre recharge est déjà en attente. Termine-la avant d’en lancer une nouvelle.", 409);
         if (pending.payment_url) {
           await logAttempt(admin, user.id, "resumed", pending.id);
           return NextResponse.json({ success: true, payment_url: pending.payment_url, reference: pending.merchant_transaction_id, resumed: true });
@@ -109,7 +123,7 @@ export async function POST(request: Request) {
 
     reference = "MOSHIC" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const { data: topup, error: insertError } = await admin.from("coin_topups").insert({
-      user_id: user.id, pack_id: pack.id, coins, bonus, offer_bonus: offerBonus,
+      user_id: user.id, pack_id: isCustom ? null : pack!.id, custom_coins: isCustom ? coins : null, coins, bonus, offer_bonus: offerBonus,
       is_first_topup: isFirstTopup, amount_xof: amountXof, currency: "XOF",
       status: "pending", merchant_transaction_id: reference, operator, country_code: "TG",
       payment_method: operator,
