@@ -14,12 +14,14 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import StoriesBar from "@/components/home/StoriesBar";
 import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
+import SellerBadge from "@/components/ui/SellerBadge";
 
 type Profile = {
   id: string;
   username: string | null;
   full_name: string | null;
   avatar_url: string | null;
+  seller_status?: string | null;
 };
 
 type Conversation = {
@@ -129,7 +131,7 @@ export default function MessagesPage() {
       if (otherUserIds.length > 0) {
         const { data, error: profilesError } = await supabase
           .from("profiles")
-          .select("id,username,full_name,avatar_url")
+          .select("id,username,full_name,avatar_url,seller_status")
           .in("id", otherUserIds);
 
         if (profilesError) throw profilesError;
@@ -527,9 +529,10 @@ export default function MessagesPage() {
 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2">
-                    <p className="truncate text-sm font-extrabold text-gray-900">
-                      {name}
-                    </p>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <p className="truncate text-sm font-extrabold text-gray-900">{name}</p>
+                      {conv.otherUser.seller_status === "approved" && <SellerBadge size="sm" />}
+                    </div>
 
                     {conv.unread > 0 && (
                       <span className="rounded-full moshi-gradient px-2 py-0.5 text-xs font-bold text-white">
