@@ -100,9 +100,10 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     if (!reference) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase.from("coin_topups").select("status,coins,bonus,offer_bonus").eq("merchant_transaction_id", reference).eq("user_id", user.id).maybeSingle();
+    const { data } = await supabase.from("coin_topups").select("status,coins,bonus,offer_bonus,pack_id").eq("merchant_transaction_id", reference).eq("user_id", user.id).maybeSingle();
     if (!data) return;
     setPaymentStatus(data.status);
+    if (data.pack_id) setSelectedId(data.pack_id);
     if (data.status === "paid") {
       setCreditedCoins(Number(data.coins || 0) + Number(data.bonus || 0) + Number(data.offer_bonus || 0));
       const { data: wallet } = await supabase.from("wallets").select("coins_balance").eq("user_id", user.id).maybeSingle();
