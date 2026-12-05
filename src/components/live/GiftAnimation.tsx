@@ -49,7 +49,7 @@ const SOUND_NOTES: Record<string, number[]> = {
   musique: [440, 554, 659, 880],
 };
 
-function playGiftSound(context: AudioContext, category: string) {
+function playGiftSound(context: AudioContext, category: string, volume = 1) {
   const notes = SOUND_NOTES[category] || SOUND_NOTES.fantaisie;
   const now = context.currentTime;
 
@@ -60,7 +60,7 @@ function playGiftSound(context: AudioContext, category: string) {
     oscillator.type = category === "vehicules" ? "triangle" : "sine";
     oscillator.frequency.setValueAtTime(frequency, start);
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.075, start + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.075 * Math.max(0, Math.min(1, volume)), start + 0.025);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
     oscillator.connect(gain);
     gain.connect(context.destination);
@@ -73,6 +73,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
   const audioContextRef = useRef<AudioContext | null>(null);
   const onCompleteRef = useRef(onComplete);
   const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(0.65);
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -81,6 +82,8 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
   useEffect(() => {
     try {
       setSoundEnabled(window.localStorage.getItem("moshi-gift-sound") === "on");
+      const savedVolume = Number(window.localStorage.getItem("moshi-gift-volume"));
+      if (Number.isFinite(savedVolume) && savedVolume >= 0 && savedVolume <= 1) setSoundVolume(savedVolume);
     } catch {
       setSoundEnabled(false);
     }
@@ -108,11 +111,11 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
     let cancelled = false;
     void ensureAudio().then((context) => {
       if (!cancelled && context?.state === "running") {
-        playGiftSound(context, gift.soundKey || gift.category || "fantaisie");
+        playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
       }
     }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [gift?.id, soundEnabled, ensureAudio]);
+  }, [gift?.id, soundEnabled, soundVolume, ensureAudio]);
 
   useEffect(() => () => {
     if (audioContextRef.current) void audioContextRef.current.close();
@@ -128,11 +131,15 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
     }
     if (next && gift) {
       const context = await ensureAudio();
-      if (context) playGiftSound(context, gift.soundKey || gift.category || "fantaisie");
+      if (context) playGiftSound(context, gift.soundKey || gift.category || "fantaisie", soundVolume);
     }
   };
 
-  const isEpic = Number(gift?.price || 0) >= 100000;
+  const giftPrice = Number(gift?.price || 0);
+  const isMythic = gift?.animationTier === "mythique" || giftPrice >= 350000;
+  const isLegendary = gift?.animationTier === "legendaire" || giftPrice >= 150000;
+  const isEpic = giftPrice >= 100000;
+  const particleCount = isMythic ? 32 : isLegendary ? 26 : isEpic ? 18 : 0;
   const durationSeconds = Math.round((gift?.animationDurationMs || 5200) / 1000);
   const themeMark = THEME_MARKS[gift?.category || ""] || "✨";
 
@@ -141,6 +148,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
       {gift && (
         <motion.div
           key={gift.id || `${gift.name}-${gift.senderName}`}
+          data-gift-animation-style={gift.animationStyle || gift.animationTier || "standard"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -156,13 +164,13 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(236,72,153,.28),transparent_60%),radial-gradient(circle_at_100%_100%,rgba(59,130,246,.24),transparent_55%)]" />
             {isEpic && (
               <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                {Array.from({ length: 18 }).map((_, index) => (
+                {Array.from({ length: particleCount }).map((_, index) => (
                   <motion.span
                     key={index}
                     className="absolute text-sm text-white/80"
                     style={{ left: `${(index * 37) % 96}%`, top: `${(index * 23) % 90}%` }}
                     animate={{ y: [0, -22, 8], opacity: [0, 1, 0], scale: [0.5, 1.3, 0.4] }}
-                    transition={{ duration: 1.8 + (index % 4) * 0.3, repeat: 2, delay: (index % 6) * 0.12 }}
+                    transition={{ duration: (isMythic ? 1.35 : isLegendary ? 1.55 : 1.8) + (index % 4) * 0.25, repeat: 2, delay: (index % 8) * 0.09 }}
                   >✦</motion.span>
                 ))}
               </div>
@@ -200,6 +208,23 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
             >
               {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
             </button>
+            <div className="pointer-events-auto absolute right-11 top-2 z-20 flex h-8 w-24 items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2" aria-label="Volume des sons de cadeaux">
+              <Volume2 size={12} className="shrink-0 text-white/70" />
+              <input
+                aria-label="Volume des sons de cadeaux"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={soundVolume}
+                onChange={(event) => {
+                  const nextVolume = Number(event.target.value);
+                  setSoundVolume(nextVolume);
+                  try { window.localStorage.setItem("moshi-gift-volume", String(nextVolume)); } catch { /* réglage local à la session */ }
+                }}
+                className="h-1 min-w-0 flex-1 accent-fuchsia-400"
+              />
+            </div>
             {isEpic && (
               <motion.div
                 className="relative z-10 mt-3 h-1 w-full overflow-hidden rounded-full bg-white/15"
