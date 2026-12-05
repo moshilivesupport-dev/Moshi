@@ -44,7 +44,7 @@ export async function POST(request: Request) {
 
     const body = await request.json().catch(() => null) as { packId?: string; phone?: string; operator?: string } | null;
     const packId = String(body?.packId || "");
-    const operator = String(body?.operator || "");
+    const operator = String(body?.operator || "") as "MOOV_TG" | "TMONEY_TG";
     const phone = normalizeTogoPhone(String(body?.phone || ""));
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(packId)) {
       return errorResponse("Pack de coins invalide.");
