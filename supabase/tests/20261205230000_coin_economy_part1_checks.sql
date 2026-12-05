@@ -9,6 +9,9 @@ declare
   v_message text;
   v_test_reference text;
 begin
+  if not exists (select 1 from public.coin_economy_config where id=true and coin_value_numerator=3 and coin_value_denominator=4 and min_purchase_fcfa=750 and min_purchase_coins=1000 and large_purchase_confirmation_coins=50000) then
+    raise exception 'ÉCHEC: la configuration de valeur/minimum/seuil des coins est incorrecte.';
+  end if;
   if public.moshi_coin_price_fcfa(1000) <> 750 then
     raise exception 'ÉCHEC: 1 000 coins doit coûter 750 FCFA.';
   end if;
