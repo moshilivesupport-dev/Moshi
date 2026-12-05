@@ -60,7 +60,14 @@ type Donor = {
 
 type MatchGiftAnimation = {
   id: string;
+  giftId: string;
+  senderId: string;
   icon: string;
+  iconUrl: string;
+  animationUrl: string | null;
+  animationType: "none" | "banner" | "overlay" | "fullscreen";
+  senderAvatarUrl: string | null;
+  updatedAt: number;
   name: string;
   senderName: string;
   quantity: number;
@@ -251,7 +258,7 @@ function DonorRanking({
                 <div className={`absolute inset-0 overflow-hidden rounded-full border ${border} ${donor ? "bg-white/10" : "bg-white/[0.04]"}`}>
                   {donor?.profile?.avatar_url ? <Image src={donor.profile.avatar_url} alt={name} fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[10px] text-white/45">{donor ? name.charAt(0).toUpperCase() : "—"}</span>}
                 </div>
-                <span className="absolute -bottom-1 -right-1 z-10 text-[10px] drop-shadow">{["👑","🥈","🥉"][index]}</span>
+                <span className="absolute -bottom-1 -right-1 z-10 flex h-4 w-4 items-center justify-center rounded-full border border-amber-200/70 bg-[#5a3b17] text-[9px] font-black text-amber-100 shadow">{index + 1}</span>
               </div>
               <span className="mt-0.5 max-w-full truncate text-[8px] text-white/65">{donor ? formatNumber(donor.total_price) : "—"}</span>
             </div>
@@ -623,13 +630,20 @@ export default function LiveMatchPage() {
           const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
           if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id) return;
           const [{ data: gift }, { data: sender }] = await Promise.all([
-            supabase.from("gifts").select("name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
-            supabase.from("profiles").select("username,full_name").eq("id", giftRow.sender_id).maybeSingle(),
+            supabase.from("gifts").select("name,icon,icon_url,animation_url,animation_type,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+            supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
           ]);
           if (!gift?.name) return;
           const animation: MatchGiftAnimation = {
             id: giftRow.id,
-            icon: gift.icon || "🎁",
+            giftId: giftRow.gift_id,
+            senderId: giftRow.sender_id,
+            icon: gift.icon || "",
+            iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
+            animationUrl: gift.animation_url || null,
+            animationType: gift.animation_type || (Number(gift.price || 0) <= 100 ? "banner" : Number(gift.price || 0) <= 1000 ? "overlay" : "fullscreen"),
+            senderAvatarUrl: sender?.avatar_url || null,
+            updatedAt: Date.now(),
             name: gift.name,
             senderName: sender?.full_name || sender?.username || "Un spectateur",
             quantity: Number(giftRow.quantity || 1),
@@ -642,8 +656,16 @@ export default function LiveMatchPage() {
           };
           setGiftQueue((previous) => {
             if (previous.some((item) => item.id === animation.id)) return previous;
+            const now = Date.now();
+            const comboIndex = animation.price <= 100
+              ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
+              : -1;
+            if (comboIndex >= 0) {
+              return previous.map((item, index) => index === comboIndex
+                ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
+                : item);
+            }
             const next = [...previous, animation];
-            // Ne jamais retirer un cadeau confirmé; les plus chers passent ensuite en priorité.
             return [next[0], ...next.slice(1).sort((a, b) => b.price - a.price)];
           });
         }
