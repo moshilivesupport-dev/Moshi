@@ -17,8 +17,8 @@ function errorResponse(message: string, status = 400) {
 function splitName(value: string | null | undefined) {
   const parts = String(value || "Client Moshi").trim().split(/\s+/).filter(Boolean);
   return {
-    firstName: (parts[0] || "Client").slice(0, 255),
-    lastName: (parts.slice(1).join(" ") || "Moshi").slice(0, 255),
+    firstName: ((parts[0] || "Client").length < 2 ? "Client" : parts[0]).slice(0, 255),
+    lastName: ((parts.slice(1).join(" ") || "Moshi").length < 2 ? "Moshi" : parts.slice(1).join(" ")).slice(0, 255),
   };
 }
 
@@ -148,7 +148,7 @@ export async function POST(request: Request) {
     if (topupId) {
       try {
         const admin = createAdminClient();
-        await admin.from("coin_topups").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", topupId).eq("status", "pending");
+        await admin.from("coin_topups").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", topupId).eq("status", "pending").is("provider_transaction_id", null);
       } catch { /* Keep the original error. */ }
     }
     const message = error instanceof Error ? error.message : "Erreur pendant la préparation du paiement.";
