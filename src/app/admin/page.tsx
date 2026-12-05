@@ -17,6 +17,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Truck,
   Users,
   Wallet,
