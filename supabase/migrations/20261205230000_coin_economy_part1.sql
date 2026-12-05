@@ -1,13 +1,32 @@
 -- Moshi Part 1: coin economy configuration, gift tiers, recharge packs and limits.
--- Gift catalog prices are intentionally NOT changed in this migration.
--- Their proposed prices are in docs/gift-price-proposal-part1.csv and require owner approval.
+-- Only the 242 active catalog gifts are repriced and classified.
+-- Seven legacy gifts remain inactive in the database to preserve historical foreign-key/audit references.
 begin;
+
+-- Fail safely unless the canonical catalog is exactly 242 active gifts and the seven
+-- legacy gifts are still disabled. Never reactivate or price these legacy rows.
+do $
+begin
+  if (select count(*) from public.gifts where is_active = true) <> 242 then
+    raise exception 'Migration interrompue : le catalogue doit contenir exactement 242 cadeaux actifs.';
+  end if;
+  if (select count(*) from public.gifts where is_active is distinct from true) <> 7 then
+    raise exception 'Migration interrompue : les 7 anciens cadeaux doivent rester désactivés.';
+  end if;
+  if exists (
+    select 1 from public.gifts
+    where id in ('c9adee59-d7a9-4e9d-827a-2e57b0cff089','53e19cd6-e45a-49cf-94cb-a6a358962046','103bc452-92cf-4b7f-bde2-3f4887b74b2d','fb9de9b3-bc55-403b-86b6-ad12fd7e974f','2eee99fc-c00c-486c-8b20-ff14e024eadf','592d4b17-2875-4f61-9b91-9996e8fc1af3','508ff3db-18d8-4817-abee-d76cdc2db20e')
+      and is_active is distinct from false
+  ) then
+    raise exception 'Migration interrompue : un des 7 anciens cadeaux a été réactivé.';
+  end if;
+end $;
 
 -- Preserve the current pack catalog so the rollback can restore it exactly.
 create table public.coin_packs_part1_backup as
 select * from public.coin_packs;
 create table public.gift_tier_fields_part1_backup as
-select id, price as original_price, coin_tier, animation_tier from public.gifts;
+select id, price as original_price, coin_tier, animation_tier from public.gifts where is_active = true;
 
 -- Monetary columns used by the coin wallet/gift economy are integers.
 do $$
@@ -238,13 +257,15 @@ set price = case price
   when 350000 then 300000
   else price
 end
-where price in (10000,15000,20000,25000,30000,40000,75000,350000);
+where is_active = true
+  and price in (10000,15000,20000,25000,30000,40000,75000,350000);
 
 update public.gifts g
 set coin_tier = t.name,
     animation_tier = t.type_animation
 from public.gift_tiers t
-where g.price between t.price_min and t.price_max;
+where g.is_active = true
+  and g.price between t.price_min and t.price_max;
 
 alter table public.live_gifts add column price_at_send bigint;
 update public.live_gifts set price_at_send = unit_price where price_at_send is null;
