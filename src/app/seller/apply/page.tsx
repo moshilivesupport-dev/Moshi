@@ -42,7 +42,8 @@ export default function SellerApplicationPage() {
         return;
       }
       if (profile?.seller_status === "pending") {
-        setError("Une candidature est déjà en cours d'examen. Tu peux consulter son statut dans Paramètres.");
+        router.replace("/settings");
+        return;
       }
       if (profile?.country) setCountry(profile.country);
       if (profile?.city) setCity(profile.city);
