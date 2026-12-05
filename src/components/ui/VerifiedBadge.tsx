@@ -12,7 +12,6 @@ export default function VerifiedBadge({ size = 18, className = "" }: VerifiedBad
       viewBox="0 0 24 24"
       role="img"
       aria-label="Compte certifié"
-      title="Compte certifié"
       className={`inline-block shrink-0 align-[-0.16em] drop-shadow-sm ${className}`}
       style={style}
     >
