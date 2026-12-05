@@ -1,0 +1,250 @@
+id,nom,prix_actuel_coins,prix_propose_coins,palier_propose,ordre
+25eaae30-631c-48d8-be60-264be43d1b83,"Petit chat",10,10,"Populaire",1
+e8b620f6-34e8-4dd9-84cb-a99bbc2a92a4,"Petite couronne",10,10,"Populaire",101
+03e43b61-16ab-4ac1-b7c4-be75a9efb2b0,"Scooter stylé",10,10,"Populaire",201
+caaa8c63-0070-46b8-867f-d7668f68bf29,"Bonbon",10,10,"Populaire",301
+8b229238-bd7e-4c8b-af17-acd9ce89c2f6,"Petite maison",10,10,"Populaire",401
+ebb038e3-c6a8-472a-af73-498225fa549f,"Petit cœur",10,10,"Populaire",501
+0e6b8170-fe17-41a5-ac96-2c76a3d1548a,"Petite étoile de Noël",10,10,"Populaire",601
+110e6a8f-36aa-4e09-babc-163174dfdf6f,"Ballon festif",10,10,"Populaire",701
+cfc6edbe-95a0-4017-b160-4496a680cbd3,"Petite marguerite",10,10,"Populaire",801
+b8ed61a0-d389-4902-8100-6b19b0aeeacd,"Étincelle magique",10,10,"Populaire",901
+9029d2e0-35f4-4149-b50b-756914b2fe76,"Petite note musicale",10,10,"Populaire",1001
+4bf10217-3745-4326-adbd-71840d79bc42,"Chiot mignon",20,20,"Populaire",2
+afc9bbc9-d7ec-42d8-977d-cf7df62aeed0,"Sceptre royal",20,20,"Populaire",102
+c95af40c-4e94-44e0-a05d-31860f31553b,"Vélo sportif",20,20,"Populaire",202
+4faa6dcb-8239-4f85-ad5a-696236ddd321,"Sucette",20,20,"Populaire",302
+7a908021-043f-413d-bd8d-e2ea94d66f27,"Cabane de rêve",20,20,"Populaire",402
+7d025f12-0b85-44c2-9754-29c20afe895d,"Bisou",20,20,"Populaire",502
+ce1af999-4212-4cb1-a632-f7d986643510,"Bonbon de Noël",20,20,"Populaire",602
+4e48b7b9-8e4a-452a-830b-f7b972abae98,"Confettis",20,20,"Populaire",702
+6da51a1b-ab46-48d5-998f-7f6cf6fe6466,"Trèfle porte-bonheur",20,20,"Populaire",802
+55aead8b-a135-4354-b768-bb0a2680de07,"Cristal chantant",20,20,"Populaire",902
+2eee99fc-c00c-486c-8b20-ff14e024eadf,"Petite note magique",20,20,"Populaire",902
+555d9483-bb30-4dd4-a8a1-703e35caeeab,"Mini tambour",20,20,"Populaire",1002
+c4e0b4fa-4778-4222-8ea1-81bc6c030f26,"Lapin doux",50,50,"Populaire",3
+cd6109f6-a065-4227-aaf4-480799a3e986,"Médaille d'honneur",50,50,"Populaire",103
+2a4dc86d-7dab-4df4-970e-2de79881699e,"Moto urbaine",50,50,"Populaire",203
+dc349706-6f81-49a9-8e87-835836932461,"Fraise",50,50,"Populaire",303
+9919196d-8696-4cb3-811b-82ce572a5a32,"Maison familiale",50,50,"Populaire",403
+ac4ae460-08ce-4fac-b6ab-d12e30c87e36,"Rose rouge",50,50,"Populaire",503
+5e457685-1c5c-4c61-b274-6d0b1190cec4,"Flocon magique",50,50,"Populaire",603
+61273d41-22f8-4777-b03f-28c6b81a6e38,"Petite bougie",50,50,"Populaire",703
+5454d08b-4062-4067-a194-e0ad2eb1f05f,"Tulipe",50,50,"Populaire",803
+7d2a6fea-18d3-4f36-8a4b-168b5920a824,"Baguette magique",50,50,"Populaire",903
+524f5e33-ae49-443f-970f-439253255761,"Clochette musicale",50,50,"Populaire",1003
+1501e905-ab55-47f0-b588-d5732500dfd3,"Perroquet coloré",100,100,"Populaire",4
+1f76fa66-0967-4bba-ae19-3131284a81a6,"Bijou royal",100,100,"Populaire",104
+d63a7b88-eb69-425a-a532-ca3255124919,"Kart de course",100,100,"Populaire",204
+6312b9f5-d052-4da3-9271-b83d558c51f0,"Donut",100,100,"Populaire",304
+d9ed9499-48f2-4c92-98ce-ad9f9acfcdf9,"Chalet moderne",100,100,"Populaire",404
+085de227-e08f-4c48-973b-90c63e821ecb,"Lettre d'amour",100,100,"Populaire",504
+7c3d7fca-7e8d-4637-9339-ac37f3fa9633,"Boule de Noël",100,100,"Populaire",604
+3e5ea2cd-d5e1-4103-a45d-3752fba5fe1e,"Invitation VIP",100,100,"Populaire",704
+2b13c01f-fef4-4f2a-8fea-35fd03c81635,"Papillon rose",100,100,"Populaire",804
+fb9de9b3-bc55-403b-86b6-ad12fd7e974f,"Micro Moshi",100,100,"Populaire",904
+7b236b37-09e9-4859-8339-4dc3416a1271,"Potion lumineuse",100,100,"Populaire",904
+5fa2677c-130a-4f4f-a08f-0246831fe586,"Microphone rose",100,100,"Populaire",1004
+c2bc9440-b3d0-4d58-bb74-ef073385f2c6,"Panda adorable",200,200,"Populaire",5
+abac3582-6af8-46c7-ba98-228295edc288,"Couronne dorée",200,200,"Populaire",105
+47ccb860-f62d-412b-ac04-81746f6e6689,"Moto sportive",200,200,"Populaire",205
+f57a4db2-5504-4126-a499-12f4fa5715ba,"Cupcake",200,200,"Populaire",305
+49122d77-874c-4a24-ba03-0f508ef75e3c,"Appartement chic",200,200,"Populaire",405
+e4eb7d39-b675-4fbd-9216-e9ac95e99ad0,"Cœur flottant",200,200,"Populaire",505
+27120f92-c28b-461f-aecd-7a9da06c68e7,"Petit sapin",200,200,"Populaire",605
+e12e51e9-4a55-46e8-b9e4-15b1fabce4fb,"Bouquet de cérémonie",200,200,"Populaire",705
+3f55097d-87f0-4784-ae08-d301619237fc,"Tournesol",200,200,"Populaire",805
+7771aa18-56af-472e-8569-4aeab0702a6b,"Boule de cristal",200,200,"Populaire",905
+83170007-4323-4a4e-93da-671c58307484,"Casque DJ",200,200,"Populaire",1005
+7b0eaf86-237e-420d-8238-be02933cfa40,"Poisson rouge",500,500,"Populaire",6
+33981055-85cf-467e-893e-da22ce1fe53f,"Trône Moshi",500,500,"Populaire",106
+15ffe9de-bb18-48d1-9a52-40cd79dce864,"Voiture compacte",500,500,"Populaire",206
+0b2a868d-519b-4fce-8f3f-ba9785c32b10,"Chocolat précieux",500,500,"Populaire",306
+dacae834-25a3-4ac8-9e42-02cb021e0988,"Villa tropicale",500,500,"Populaire",406
+17d277b1-588d-4c7f-befd-9542c9f59f6b,"Bouquet de roses",500,500,"Populaire",506
+10476ee5-372f-480f-95d9-6e4e7c291eb4,"Cadeau surprise",500,500,"Populaire",606
+51905ea3-66c4-4fdf-a7c4-025ce89ce943,"Cadeau d'anniversaire",500,500,"Populaire",706
+5f632065-1008-4dbf-bc11-e93ecb443b0d,"Hibiscus",500,500,"Populaire",806
+6c5c7b4a-1c90-4598-a2a6-bc60ff88b578,"Petite fée",500,500,"Populaire",906
+cafc552b-1671-4bdd-9dcc-33098b7442fa,"Guitare classique",500,500,"Populaire",1006
+d8e4c881-d780-4f09-add0-3a58ec835d84,"Poisson koi royal",1000,1000,"Populaire",7
+0ef65bb2-c285-4010-b6f4-fbb2ee6130ea,"Couronne diamant",1000,1000,"Populaire",107
+aa08923e-d5af-46c0-a4ac-8b25558483e8,"Sportive rose",1000,1000,"Populaire",207
+0af3dfc0-fc33-47b3-86d5-336a9f786018,"Burger géant",1000,1000,"Populaire",307
+1859494d-8999-4301-afcb-1900b3e5cd85,"Villa moderne",1000,1000,"Populaire",407
+706edf71-0a1f-4777-8fe5-99b7ce0cb453,"Nounours amoureux",1000,1000,"Populaire",507
+8cded76b-7f10-4297-a290-51120907205b,"Bonhomme de neige",1000,1000,"Populaire",607
+32cc6350-5486-4a73-9963-c7a5b66e16c5,"Médaille de victoire",1000,1000,"Populaire",707
+12b972f5-992b-433a-b7c5-874a17db3c88,"Bouquet tropical",1000,1000,"Populaire",807
+c9adee59-d7a9-4e9d-827a-2e57b0cff089,"Casque musical",1000,1000,"Populaire",907
+ad8e65ca-3b86-46f3-af5c-3e2ed713580b,"Griffon enchanté",1000,1000,"Populaire",907
+4dc3b8b9-af58-43a5-af82-ae5056e99755,"Batterie musicale",1000,1000,"Populaire",1007
+8786d9c7-5452-4e14-947e-c729f94503d9,"Flamant rose",2000,2000,"Populaire",8
+f325649f-13cd-45e3-9a8c-6ddf462b54bc,"Cape royale",2000,2000,"Populaire",108
+33b24898-5753-43b3-b3de-3ab5987924ba,"4x4 Moshi",2000,2000,"Populaire",208
+3d20ec5d-972a-4659-8a6b-240802d907a1,"Pizza royale",2000,2000,"Populaire",308
+ad3d28ba-1b0b-4e84-9032-facbfd7fe9b6,"Maison de luxe",2000,2000,"Populaire",408
+1322a246-913b-469c-8231-ee22fd0ba23c,"Couple romantique",2000,2000,"Populaire",508
+cf49e7c8-5485-45a4-9d39-f18b65d7faec,"Lutin de Noël",2000,2000,"Populaire",608
+9a4a49e6-d73c-4419-a70a-cc19ad195d1b,"Trophée Moshi",2000,2000,"Populaire",708
+bc28ccca-388e-4551-9869-6e8b6e0c1e4a,"Fleur de lotus",2000,2000,"Populaire",808
+103bc452-92cf-4b7f-bde2-3f4887b74b2d,"Guitare magique",2000,2000,"Populaire",908
+53848e06-d20a-464a-86bd-ceee57dbc449,"Portail des rêves",2000,2000,"Populaire",908
+c0a30d1a-d91e-4e26-9939-5e63fc6fbf08,"Saxophone doré",2000,2000,"Populaire",1008
+ba84d1ad-a453-4718-8bea-18d5269e53b1,"Dauphin magique",5000,5000,"Populaire",9
+bc36909c-d61a-4b86-ad24-0c460c788a13,"Chevalier royal",5000,5000,"Populaire",109
+f886364a-6687-43e2-a4cc-34e799648863,"Cabriolet de luxe",5000,5000,"Populaire",209
+019eea1a-7efe-4213-9390-18551018eeef,"Gâteau rose",5000,5000,"Populaire",309
+21b9056f-c6aa-4d6a-8ca8-5a2a70514565,"Villa Moshi",5000,5000,"Populaire",409
+7d4e053a-7fb3-44a9-848d-7c0a6f09c6e8,"Flèche de Cupidon",5000,5000,"Populaire",509
+527abfdb-2a20-4afc-b01f-23823092e97e,"Couronne de Noël",5000,5000,"Populaire",609
+57628762-80a4-44c1-9d1c-9e8c487cdd6a,"Fête surprise",5000,5000,"Populaire",709
+f9fff7ca-9394-4045-b423-89dbe7f5c536,"Jardin enchanté",5000,5000,"Populaire",809
+5c0f5493-6b81-4414-a3e5-496a3a2d659d,"Portail violet",5000,5000,"Populaire",909
+ab28d08e-9811-4915-b528-50cc55ee5225,"Violon magique",5000,5000,"Populaire",1009
+d43985e8-0c5f-4cee-9452-4d679634f490,"Tigre blanc",10000,6000,"Premium",10
+0a040db4-9aa0-42b1-b792-61ec634407ee,"Reine Moshi",10000,6000,"Premium",110
+e0bad586-18a2-4899-887b-6424c0def78d,"Limousine",10000,6000,"Premium",210
+911fe5ae-0330-48d2-aa78-5aa5c5f7f188,"Plateau de sushi",10000,6000,"Premium",310
+916949b0-3baa-4f18-8de3-4cddddd94070,"Villa avec piscine",10000,6000,"Premium",410
+dd0c3a54-a3c4-4120-97fd-dfcfc0defdf9,"Bague de promesse",10000,6000,"Premium",510
+9f8a4946-5a14-4cff-9600-3a9f679623d7,"Grand sapin Moshi",10000,6000,"Premium",610
+6aa98730-1d2f-4393-84ed-5f42dc034438,"Anniversaire royal",10000,6000,"Premium",710
+3ab1305d-5282-40ff-aeeb-7cee1a71b03f,"Arc-en-ciel magique",10000,6000,"Premium",810
+054e118c-c330-4030-a1d0-ef0dda107541,"Phare céleste",10000,6000,"Premium",910
+592d4b17-2875-4f61-9b91-9996e8fc1af3,"Piano enchanté",10000,6000,"Premium",910
+9476db5d-d247-45dd-a26b-ceafd928f56c,"Guitare électrique",10000,6000,"Premium",1010
+89dfbd2d-4350-4beb-be9c-52cd9d84a0bb,"Lion royal",15000,8000,"Premium",11
+ec6140c8-5e0c-48b3-8475-566bdf9fb7dd,"Roi Moshi",15000,8000,"Premium",111
+02c83b28-2b69-4d58-baad-a705daf2dcdc,"Supercar bleue",15000,8000,"Premium",211
+a7e3b84f-6cdb-4a33-84dc-b316b8625a25,"Gâteau d'anniversaire",15000,8000,"Premium",311
+594f6c6d-b0f2-4831-a61d-f666d821465b,"Mansion rose",15000,8000,"Premium",411
+f9cf70be-0016-4e34-b886-9565f8fce56a,"Cœur diamant",15000,8000,"Premium",511
+5a6eed86-ee87-4f40-a1c0-ef3a6ff74a6a,"Traîneau du Père Noël",15000,8000,"Premium",611
+fe495689-cd25-4f97-9c1f-768ec895ec9e,"Cérémonie de mariage",15000,8000,"Premium",711
+7b29fbc8-8123-4ec5-963f-a1b01d0dcb90,"Cascade lumineuse",15000,8000,"Premium",811
+6407329d-2e6c-4644-b968-29c2974b9c99,"Sirène magique",15000,8000,"Premium",911
+b8a9a95a-21bd-4d92-b3f5-7018e715091b,"Piano de luxe",15000,8000,"Premium",1011
+7eb85aed-8f12-4b96-b809-b0579e91bb50,"Paon majestueux",20000,10000,"Premium",12
+17ed0699-b157-440c-8f47-031b7c18f2af,"Carrosse impérial",20000,10000,"Premium",112
+56a27f61-2804-40d5-a06f-0fc519b6ddda,"Voiture en or",20000,10000,"Premium",212
+404e2537-d4d6-44cf-a639-5160c59c6596,"Fontaine de chocolat",20000,10000,"Premium",312
+ca3db11a-19ef-48b0-8520-188c538f1a19,"Palais privé",20000,10000,"Premium",412
+f118c021-b555-46f5-895e-b64e68265198,"Déclaration d'amour",20000,10000,"Premium",512
+f6609d9c-5b97-4893-b156-441227b045b1,"Maison de Noël",20000,10000,"Premium",612
+58d3f835-8ed7-4895-b166-dc7a4cbcb846,"Tapis rouge",20000,10000,"Premium",712
+c66852f0-f789-4541-949a-08547f792fa2,"Forêt enchantée",20000,10000,"Premium",812
+5aab9068-8fa2-451f-9320-863a403902b7,"Ange lumineux",20000,10000,"Premium",912
+f0d75c93-0e5d-4a6c-9dbb-66c676078364,"Platine DJ",20000,10000,"Premium",1012
+8981ab4b-7787-4324-adbd-a497d0668423,"Requin géant",25000,15000,"Premium",13
+c7567f2a-0329-4cb2-8ce4-31361db995c6,"Salle du trône",25000,15000,"Premium",113
+f9cd7f44-4b9a-4ae8-ab22-d05493c69c13,"Voiture de course",25000,15000,"Premium",213
+a4af6014-7197-438a-ad78-f088766e458d,"Table gourmande",25000,15000,"Premium",313
+a5eb5f0b-a9cc-4bed-9aaa-99b151e8fb1c,"Château magique",25000,15000,"Premium",413
+ff7f6cb9-4466-443f-86b2-15491ada63cb,"Couple magique",25000,15000,"Premium",513
+56c2b551-7dce-4bb3-b258-45dc8d418955,"Village de Noël",25000,15000,"Premium",613
+e5fd6513-8bd8-468b-9bc9-7340dcbc0bc2,"Remise de trophée",25000,15000,"Premium",713
+7b08cb94-56cd-44b5-87d6-d28b3cb4bde1,"Lac cristallin",25000,15000,"Premium",813
+1a7d4a2a-ec92-425e-92c3-5709cb637226,"Dragon mystique",25000,15000,"Premium",913
+ebc362ab-6153-4f23-a363-7b6081160a8a,"Orchestre royal",25000,15000,"Premium",1013
+6e9c8980-5260-41df-bb05-68bca606d1d1,"Cheval de prestige",30000,20000,"Premium",14
+198f020c-244f-4d65-84f5-4553417a7e19,"Couronne impériale",30000,20000,"Premium",114
+efb758a4-2e9a-4b38-9c47-12d69dcd71b4,"Hélicoptère privé",30000,20000,"Premium",214
+2c1672be-9fb5-473a-94f7-138e578024af,"Festin tropical",30000,20000,"Premium",314
+d5477b92-235c-4bfb-ac9a-426ed2fa8eb7,"Château de cristal",30000,20000,"Premium",414
+c19c29a1-43f5-49d3-a188-1b16a3a05660,"Demande en mariage",30000,20000,"Premium",514
+c4483139-99e1-4166-b477-447486f534ee,"Réveillon magique",30000,20000,"Premium",614
+f6b892a5-9404-4ff5-8f25-8883a0959901,"Défilé de mode",30000,20000,"Premium",714
+e8d5c3da-0226-4d80-b007-9dbd1ce96438,"Jardin des merveilles",30000,20000,"Premium",814
+2ba27adc-2139-4229-992e-c40e0a2791ab,"Cité des nuages",30000,20000,"Premium",914
+508ff3db-18d8-4817-abee-d76cdc2db20e,"Scène musicale",30000,20000,"Premium",914
+bcb3b3f7-0676-4977-8640-2f036c3cc672,"Studio d'enregistrement",30000,20000,"Premium",1014
+1dc7fe39-ed8f-4510-821d-e0875508c1be,"Aigle impérial",40000,30000,"Premium",15
+686fe074-73c3-4a5e-b152-29afe81d590f,"Garde royal",40000,30000,"Premium",115
+bc057468-b5b7-4c63-b8fa-20d5a9e5f012,"Jet privé",40000,30000,"Premium",215
+535b5b93-4947-4cfc-a9ad-5c6b237e26f6,"Coffret gastronomique",40000,30000,"Premium",315
+9d5bb3fd-b57e-4a63-a05d-686b5ed434d2,"Château royal",40000,30000,"Premium",415
+3147b2b7-e40e-463d-9fdd-c5644cecf1be,"Bague éternelle",40000,30000,"Premium",515
+a7418109-5a1d-400c-b4fe-87652d8dc851,"Horloge du Nouvel An",40000,30000,"Premium",615
+420b77e5-4023-4844-88c4-9e92f2251339,"Gala de prestige",40000,30000,"Premium",715
+f9286452-4181-45ed-91a4-ae3b7eb4830d,"Île paradisiaque",40000,30000,"Premium",815
+045e2866-70ad-4a4f-a739-19bbfaae8563,"Planète Moshi",40000,30000,"Premium",915
+5a8c67b2-b647-4209-8c8c-4701e7dad3cc,"Scène musicale Moshi",40000,30000,"Premium",1015
+1bebd9e8-8491-4e05-a593-7f12eba06e76,"Baleine géante",50000,50000,"Premium",16
+53ee3caa-1c07-4bf0-837d-878824191b66,"Palais royal",50000,50000,"Premium",116
+642a934c-d1db-42b2-af49-53cdb42b7f3b,"Yacht de luxe",50000,50000,"Premium",216
+753816e7-c125-4f0c-b67e-5b58e28678f1,"Banquet royal",50000,50000,"Premium",316
+7a11cf06-1ace-4958-a597-934556cd6b21,"Palais impérial",50000,50000,"Premium",416
+c5124cd7-a6f9-4c34-a62b-a84f6978e09a,"Mariage féerique",50000,50000,"Premium",516
+995bc84b-af35-42ce-83f7-b6076736e5bb,"Feu d'artifice géant",50000,50000,"Premium",616
+5934a4d3-c550-46bc-93da-5ca8b60f43b4,"Concert géant",50000,50000,"Premium",716
+908ff8de-1ee4-4010-b9e9-93cf8fb65458,"Océan magique",50000,50000,"Premium",816
+422d64c9-6f93-4ea3-a9c1-3f773bf68660,"Voyage galactique",50000,50000,"Premium",916
+988496c2-d33f-45cd-a271-2c42d8d78d21,"Concert privé",50000,50000,"Premium",1016
+51fb44b3-02e2-4b6f-8b40-523fef0d3986,"Éléphant royal",75000,80000,"Élite",17
+3af0df05-1b65-433c-8895-21915f335445,"Couple impérial",75000,80000,"Élite",117
+f5af0b71-a726-421d-88a9-d4fe03218512,"Hypercar légendaire",75000,80000,"Élite",217
+0aa304b1-6313-466c-8cd3-78c41192b8e6,"Table des milliardaires",75000,80000,"Élite",317
+3ca118e4-5876-4ef0-836b-87c157e55ba4,"Île privée",75000,80000,"Élite",417
+e0d50a3d-d301-4396-a683-f39b3575799f,"Carrosse des amoureux",75000,80000,"Élite",517
+edb757ac-a15a-43a9-ab16-581f58237740,"Nuit des étoiles",75000,80000,"Élite",617
+7af8a036-100b-434c-97db-63995f573011,"Festival Moshi",75000,80000,"Élite",717
+538da12f-5726-490a-8965-1a24471207a1,"Montagne céleste",75000,80000,"Élite",817
+53e19cd6-e45a-49cf-94cb-a6a358962046,"Concert intergalactique",75000,80000,"Élite",917
+ac2ff3d1-a044-4d8b-9517-fff791dfcb3c,"Temple des dragons",75000,80000,"Élite",917
+e77efb4c-4278-467d-8024-35090bbdbdff,"Festival de musique",75000,80000,"Élite",1017
+49104bee-8082-4a73-8952-21b623555d7d,"Phénix flamboyant",100000,100000,"Élite",18
+8f164cda-17d9-4dfa-a345-806753cf2982,"Couronnement royal",100000,100000,"Élite",118
+374066bb-2491-459a-b441-41ccb7335bbf,"Convoi présidentiel",100000,100000,"Élite",218
+d8174bca-c239-4e12-9215-9d8093481a9d,"Festin impérial",100000,100000,"Élite",318
+c4e13a5d-ad37-49e4-9ecf-b843a0f1efa9,"Château céleste",100000,100000,"Élite",418
+d3bc9dda-452a-4ebc-8f25-3002b7a79928,"Palais de l'amour",100000,100000,"Élite",518
+bd53e693-16da-4983-80f3-a9eabb19a370,"Réveillon royal",100000,100000,"Élite",618
+813d90d2-a4f3-4a72-9a20-5dcf55f93585,"Cérémonie impériale",100000,100000,"Élite",718
+e555bace-5d8d-47a1-9fd6-7d811c97cbc3,"Royaume floral",100000,100000,"Élite",818
+1c264a7b-ea15-432a-95ef-db79e86856c6,"Univers de cristal",100000,100000,"Élite",918
+c9526a12-13fd-4753-be11-246b777132da,"Stade musical géant",100000,100000,"Élite",1018
+6aa4ed5a-581a-45e7-bba3-ec5c4b30740e,"Dragon de cristal",150000,150000,"Élite",19
+fcc1bad0-6333-458c-bf85-a1e9c3a57d5b,"Dynastie Moshi",150000,150000,"Élite",119
+93f64222-fa1c-474b-a361-6c6025116cb4,"Palais automobile",150000,150000,"Élite",219
+a3f58ca6-d03c-4d27-8529-21f52ea23c6e,"Restaurant de luxe",150000,150000,"Élite",319
+88337378-dddf-484a-9d33-21dbc15f53e6,"Royaume flottant",150000,150000,"Élite",419
+8171e5a9-ba45-44df-9269-bf90ef7c5f27,"Royaume romantique",150000,150000,"Élite",519
+8945ddf6-6e10-4e4f-9a76-545c75b14450,"Ville illuminée",150000,150000,"Élite",619
+fdea5da3-8680-4e25-8bd8-60b690eb2d1d,"Stade en fête",150000,150000,"Élite",719
+562557f3-f1f9-428e-92f8-8c1d9cdd5b35,"Forêt des légendes",150000,150000,"Élite",819
+d2716c60-d190-4a3b-9a2b-40c6da991325,"Supernova",150000,150000,"Élite",919
+8b6a0921-1cfd-41e0-b308-bb9f7c331fa9,"Tournée mondiale",150000,150000,"Élite",1019
+ce6b23ef-8e92-4e4d-84e1-fa536a28a451,"Royaume animalier",200000,200000,"Élite",20
+bea1f141-d2c0-4e5a-9b43-4b9b74afe4d0,"Royaume impérial",200000,200000,"Élite",120
+0dfc392c-a5bd-47db-a5b0-3fca03369b56,"Flotte de milliardaire",200000,200000,"Élite",220
+414f2308-4023-4de8-8ae7-900fee8710c2,"Palais gourmand",200000,200000,"Élite",320
+c8444232-30cf-422e-b8cc-05fc1992fa9e,"Cité de luxe",200000,200000,"Élite",420
+fa201b02-7e4e-4a1c-b786-376d08f81496,"Amour éternel",200000,200000,"Élite",520
+451da639-aa32-4b1f-b40e-ac72d38cf672,"Nouvel An spectaculaire",200000,200000,"Élite",620
+99aa45a5-cacc-487c-8049-3947b3d9826a,"Carnaval mondial",200000,200000,"Élite",720
+d9a6cbc4-7eb2-4b72-abe8-c4f2bff9fb31,"Paradis Moshi",200000,200000,"Élite",820
+45a4513c-2d1c-4319-89bd-243e378f701e,"Galaxie Moshi",200000,200000,"Élite",920
+ba1cdcea-8383-4cb8-9e53-c32ecbc800ed,"Superstar mondiale",200000,200000,"Élite",1020
+fe024138-7224-4544-993b-5785d70e38be,"Dragon légendaire",350000,300000,"Élite",21
+411cc061-4ec0-40ef-b7b0-3563afbb3139,"Empire des rois",350000,300000,"Élite",121
+94eee810-45fd-4438-9ff0-e23baf64ca30,"Vaisseau spatial",350000,300000,"Élite",221
+2fd8f6a5-a0d8-4adf-a7be-65ca6c42d85d,"Festival gastronomique",350000,300000,"Élite",321
+a71a48a5-e5c1-4214-bb97-9b185357a9e1,"Empire architectural",350000,300000,"Élite",421
+7db8fb42-bf2f-4f6f-a707-811feb394c4e,"Légende des amoureux",350000,300000,"Élite",521
+386234a2-14d3-4910-b23c-f7a06b144413,"Monde de Noël",350000,300000,"Élite",621
+b9952bd0-24b6-4a0a-8c55-00d681a586c7,"Célébration des légendes",350000,300000,"Élite",721
+faaba9b4-81ca-43f0-b56c-84a8b8c17462,"Monde naturel magique",350000,300000,"Élite",821
+631f7df9-3c04-4f00-8d70-3ca00830ade7,"Dimension légendaire",350000,300000,"Élite",921
+783032fc-0231-423c-bad6-5e30a2910b23,"Concert intergalactique",350000,300000,"Élite",1021
+a72e198d-25e6-49d2-bbc4-de7ff2ea8d15,"Créature mythique Moshi",500000,500000,"Élite",22
+5b69c642-cd08-4209-af67-af5c120927ce,"Couronne suprême Moshi",500000,500000,"Élite",122
+7768ed7f-030c-4d08-a33e-39eeadcf8e82,"Collection automobile Moshi",500000,500000,"Élite",222
+153fbf2a-a564-46ff-8940-b587c9af31b7,"Banquet légendaire Moshi",500000,500000,"Élite",322
+f06f9467-50b9-46bf-9c5e-eda21d58e6cb,"Royaume éternel Moshi",500000,500000,"Élite",422
+44b91745-c69c-4eab-97a2-6eb2d42e450c,"Univers de l'amour Moshi",500000,500000,"Élite",522
+a8a6a35c-1a1a-4650-bade-3beb199d4631,"Nouvelle année légendaire Moshi",500000,500000,"Élite",622
+bf0a3384-d8b2-48f6-ab67-87dab8d0d988,"Grand événement Moshi",500000,500000,"Élite",722
+b080399f-892d-4971-90a0-6b7a10c4fe9d,"Planète paradisiaque",500000,500000,"Élite",822
+ea898b8c-b8b2-47fa-a791-a450a0370d9e,"Univers suprême Moshi",500000,500000,"Élite",922
+b69a25f9-dac9-4233-8eac-a801e8374112,"Légende musicale Moshi",500000,500000,"Élite",1022
