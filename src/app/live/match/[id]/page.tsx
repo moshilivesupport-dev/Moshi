@@ -3,6 +3,7 @@
 
 import LiveMatchChat from "@/components/live/LiveMatchChat";
 import GiftPanel from "@/components/live/GiftPanel";
+import GiftAnimation from "@/components/live/GiftAnimation";
 import MatchBoosterPanel, { type MatchBoosterId } from "@/components/live/MatchBoosterPanel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -55,6 +56,20 @@ type Donor = {
   sender_id: string;
   total_price: number;
   profile?: Profile | null;
+};
+
+type MatchGiftAnimation = {
+  id: string;
+  icon: string;
+  name: string;
+  senderName: string;
+  quantity: number;
+  price: number;
+  category: string;
+  animationTier: string | null;
+  animationDurationMs: number;
+  soundKey: string | null;
+  animationStyle: string | null;
 };
 
 type TokenResponse = {
@@ -280,6 +295,7 @@ export default function LiveMatchPage() {
   const [donorsLoading, setDonorsLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState(0);
+  const [giftQueue, setGiftQueue] = useState<MatchGiftAnimation[]>([]);
   const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
   const [isRankingOpen, setIsRankingOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -594,7 +610,35 @@ export default function LiveMatchPage() {
           table: "live_gifts",
           filter: `live_id=eq.${id}`,
         },
-        () => void loadDonors()
+        async ({ new: row }) => {
+          void loadDonors();
+          const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
+          if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id) return;
+          const [{ data: gift }, { data: sender }] = await Promise.all([
+            supabase.from("gifts").select("name,icon,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+            supabase.from("profiles").select("username,full_name").eq("id", giftRow.sender_id).maybeSingle(),
+          ]);
+          if (!gift?.name) return;
+          const animation: MatchGiftAnimation = {
+            id: giftRow.id,
+            icon: gift.icon || "🎁",
+            name: gift.name,
+            senderName: sender?.full_name || sender?.username || "Un spectateur",
+            quantity: Number(giftRow.quantity || 1),
+            price: Number(gift.price || 0),
+            category: gift.category || "fantaisie",
+            animationTier: gift.animation_tier || null,
+            animationDurationMs: Number(gift.animation_duration_ms || 5200),
+            soundKey: gift.sound_key || null,
+            animationStyle: gift.animation_style || null,
+          };
+          setGiftQueue((previous) => {
+            if (previous.some((item) => item.id === animation.id)) return previous;
+            const next = [...previous, animation];
+            if (next.length <= 10) return next;
+            return [next[0], ...next.slice(1).sort((a, b) => b.price - a.price).slice(0, 9)];
+          });
+        }
       )
       .subscribe();
 
@@ -894,6 +938,13 @@ export default function LiveMatchPage() {
             <div className="flex rounded-xl bg-white/5"><DonorRanking title={hostName} donors={donorsA} loading={donorsLoading} color="pink"/><div className="w-px bg-white/10"/><DonorRanking title={opponentName} donors={donorsB} loading={donorsLoading} color="blue"/></div>
           </section>
         </div>
+      )}
+
+      {giftQueue[0] && (
+        <GiftAnimation
+          gift={giftQueue[0]}
+          onComplete={() => setGiftQueue((previous) => previous.slice(1))}
+        />
       )}
 
       <GiftPanel
