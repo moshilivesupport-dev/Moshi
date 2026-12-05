@@ -23,6 +23,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
 import { getProductImageUrls } from "@/lib/products";
 import MoshiAppHeader from "@/components/layout/MoshiAppHeader";
+import SellerBadge from "@/components/ui/SellerBadge";
 
 type CategoryRelation =
   | { name: string }
@@ -40,6 +41,8 @@ type Product = {
   seller_id: string;
   status: string;
 };
+
+type SellerProfile = { id: string; username: string | null; full_name: string | null; seller_status: string | null };
 
 type ProductStats = {
   likes: number;
@@ -64,6 +67,7 @@ export default function ShopPage() {
   const { t, formatMoney } = useMoshiPreferences();
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [sellerProfiles, setSellerProfiles] = useState<Record<string, SellerProfile>>({});
   const [stats, setStats] = useState<
     Record<string, ProductStats>
   >({});
@@ -130,6 +134,18 @@ export default function ShopPage() {
       const rows = (data || []) as Product[];
 
       setProducts(rows);
+      const sellerIds = [...new Set(rows.map((product) => product.seller_id).filter(Boolean))];
+      if (sellerIds.length) {
+        const { data: sellerRows, error: sellerError } = await supabase
+          .from("profiles")
+          .select("id,username,full_name,seller_status")
+          .in("id", sellerIds);
+        if (!sellerError) {
+          setSellerProfiles(Object.fromEntries((sellerRows || []).map((seller) => [seller.id, seller as SellerProfile])));
+        }
+      } else {
+        setSellerProfiles({});
+      }
 
       if (!rows.length) {
         setStats({});
@@ -422,6 +438,8 @@ export default function ShopPage() {
               const category = getCategoryName(
                 product.category
               );
+              const sellerProfile = sellerProfiles[product.seller_id];
+              const sellerName = sellerProfile?.full_name || sellerProfile?.username;
 
               return (
                 <article
@@ -470,6 +488,12 @@ export default function ShopPage() {
                         <p className="mt-1 truncate text-[9px] text-gray-400 sm:text-xs">
                           {category}
                         </p>
+                      )}
+                      {sellerName && (
+                        <div className="mt-1 flex min-w-0 items-center gap-1 text-[9px] text-gray-500 sm:text-[11px]">
+                          <span className="truncate">{sellerName}</span>
+                          {sellerProfile?.seller_status === "approved" && <SellerBadge size="sm" />}
+                        </div>
                       )}
 
                       <p className="mt-2 break-words text-xs font-extrabold leading-4 text-[#9D7BEA] sm:text-base sm:leading-5">
