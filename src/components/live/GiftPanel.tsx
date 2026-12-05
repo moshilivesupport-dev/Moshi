@@ -250,7 +250,10 @@ export default function GiftPanel({
       if (cancelled) return;
       const rows = (data || []).map((row: any) => ({ id: row.id, gift_id: row.gift_id, unlock_at: row.unlock_at, expires_at: row.expires_at, name: row.gifts?.name || "Cadeau Moshi", icon_url: row.gifts?.icon_url || null, price: Number(row.gifts?.price || 0) }));
       setBagItems(rows);
-      if (rows.some((row) => new Date(row.unlock_at).getTime() > Date.now())) setBagNotice("Tes prochains cadeaux apparaîtront automatiquement dans ton sac après leur compte à rebours.");
+      const availableCount = rows.filter((row) => new Date(row.unlock_at).getTime() <= Date.now()).length;
+      const lockedCount = rows.length - availableCount;
+      if (availableCount > 0) setBagNotice(`${availableCount} cadeau${availableCount > 1 ? "x" : ""} offert${availableCount > 1 ? "s" : ""} ${availableCount > 1 ? "sont" : "est"} disponible${availableCount > 1 ? "s" : ""} dans ton sac.`);
+      else if (lockedCount > 0) setBagNotice("Tes prochains cadeaux apparaîtront automatiquement dans ton sac après leur compte à rebours.");
       else setBagNotice("");
     };
     void loadBag();
@@ -424,9 +427,11 @@ export default function GiftPanel({
                   {bagItems.length === 0 ? <div className="py-8 text-center text-xs text-white/55">Ton sac est vide pour le moment.</div> : bagItems.map((item) => {
                     const locked = new Date(item.unlock_at).getTime() > Date.now();
                     const hours = Math.max(1, Math.ceil((new Date(item.unlock_at).getTime() - Date.now()) / 3600000));
+                    const expiryHours = Math.max(1, Math.ceil((new Date(item.expires_at).getTime() - Date.now()) / 3600000));
+                    const expiryLabel = expiryHours >= 24 ? `Expire dans ${Math.ceil(expiryHours / 24)} j` : `Expire dans ${expiryHours} h`;
                     return <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3">
                       <img src={item.icon_url || `/api/gifts/icons/${item.gift_id}`} alt={item.name} className="h-12 w-12 object-contain"/>
-                      <div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-white">{item.name}</p><p className="text-[10px] text-white/45">{locked ? `Disponible dans environ ${hours} h` : `Expire le ${new Date(item.expires_at).toLocaleDateString("fr-FR")}`}</p></div>
+                      <div className="min-w-0 flex-1"><p className="text-xs font-extrabold text-white">{item.name}</p><p className="text-[10px] text-white/45">{locked ? `Disponible dans environ ${hours} h` : expiryLabel}</p></div>
                       <button disabled={locked || bagSendingId===item.id} onClick={() => void sendBagGift(item)} className="rounded-full bg-gradient-to-r from-fuchsia-500 to-sky-500 px-3 py-2 text-[10px] font-extrabold text-white disabled:opacity-40">{bagSendingId===item.id ? "…" : locked ? "Bientôt" : "Envoyer"}</button>
                     </div>;
                   })}
