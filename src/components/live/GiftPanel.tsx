@@ -238,11 +238,11 @@ export default function GiftPanel({
     };
   }, [isOpen, liveId, supabase]);
 
-  const activeTier = COIN_TIERS.find((item) => item.id === tier) || COIN_TIERS[0];
-  const filteredGifts = gifts.filter((gift) => {
+  const activeTierId = COIN_TIERS.find((item) => item.id === tier)?.id || "populaire";
+  const filteredGifts = useMemo(() => gifts.filter((gift) => {
     const giftTier = gift.coinTier || (gift.price <= 100 ? "populaire" : gift.price <= 1000 ? "premium" : "elite");
-    return giftTier === activeTier.id;
-  });
+    return giftTier === activeTierId;
+  }), [gifts, activeTierId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -414,9 +414,16 @@ export default function GiftPanel({
                 <button type="button" onClick={() => router.push("/wallet")} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
               </div>
               {selectedGift && (
-                <div className="mt-2 flex items-center gap-2">
-                  <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-white/75">{selectedGift.name}</p><p className="text-[9px] text-amber-300">{(selectedGift.price * quantity).toLocaleString("fr-FR")} coins</p></div>
-                  <button type="button" disabled={sending} onClick={() => canAfford ? void handleSend() : router.push("/wallet")} className="moshi-gradient min-w-[112px] rounded-xl px-4 py-3 text-xs font-extrabold text-white disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="truncate text-[10px] font-bold text-white/75">{selectedGift.name}</p>
+                    <span className="shrink-0 text-[9px] text-amber-300">{(selectedGift.price * quantity).toLocaleString("fr-FR")} coins</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-2 py-1">
+                    <button type="button" disabled={sending || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Diminuer la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">−</button>
+                    <span className="min-w-4 text-center text-[11px] font-bold text-white">{quantity}</span>
+                    <button type="button" disabled={sending || quantity >= maxQuantity} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))} aria-label="Augmenter la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">+</button>
+                  </div>
                   {comboReady && selectedGift.price <= 100 && canAfford && (
                     <button key={comboProgressKey} type="button" aria-label="Renvoyer le cadeau en combo" disabled={sending} onClick={() => void handleSend(true)} className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-400 text-[10px] font-black text-white shadow-[0_0_18px_rgba(217,70,239,.45)]">
                       <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" /><motion.circle cx="24" cy="24" r="21" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="132" initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: 132 }} transition={{ duration: 3, ease: "linear" }} /></svg>
