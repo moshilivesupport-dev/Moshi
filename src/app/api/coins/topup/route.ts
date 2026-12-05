@@ -117,6 +117,13 @@ export async function POST(request: Request) {
 
     if (insertError || !topup) {
       console.error("Création coin topup:", insertError);
+      const databaseMessage = String(insertError?.message || "");
+      if (databaseMessage.includes("Le minimum d'achat est de")) {
+        return errorResponse(databaseMessage, 400);
+      }
+      if (databaseMessage.includes("limite par transaction") || databaseMessage.includes("limite quotidienne")) {
+        return errorResponse(databaseMessage, 400);
+      }
       return errorResponse("Impossible de préparer cette recharge.", 500);
     }
     topupId = topup.id;
