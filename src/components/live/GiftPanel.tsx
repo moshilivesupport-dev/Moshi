@@ -96,6 +96,7 @@ export default function GiftPanel({
   const [bagItems, setBagItems] = useState<Array<{id:string;gift_id:string;unlock_at:string;expires_at:string;name:string;icon_url:string|null;price:number}>>([]);
   const [bagSendingId, setBagSendingId] = useState<string | null>(null);
   const [bagNotice, setBagNotice] = useState("");
+  const [bagNow, setBagNow] = useState(Date.now());
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [rechargeGiftPrice, setRechargeGiftPrice] = useState(0);
   const [liveBalance, setLiveBalance] = useState(balance);
@@ -236,6 +237,7 @@ export default function GiftPanel({
   }, [isOpen, liveId, supabase]);
 
   useEffect(() => { setLiveBalance(balance); }, [balance]);
+  useEffect(() => { const timer = window.setInterval(() => setBagNow(Date.now()), 60000); return () => window.clearInterval(timer); }, []);
 
   useEffect(() => {
     if (!isOpen) return;
