@@ -70,8 +70,9 @@ drop policy if exists "Users read own coin topups" on public.coin_topups;
 create policy "Users read own coin topups" on public.coin_topups
   for select to authenticated using ((select auth.uid()) = user_id);
 
-grant select on public.coin_topups to authenticated;
-revoke insert, update, delete on public.coin_topups from anon, authenticated;
+revoke all on table public.coin_topups from anon, authenticated;
+grant select on table public.coin_topups to authenticated;
+grant all on table public.coin_topups to service_role;
 
 create or replace function public.confirm_coin_topup(
   p_merchant_transaction_id text,
