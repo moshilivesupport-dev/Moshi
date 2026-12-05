@@ -353,6 +353,7 @@ export default function LiveMatchPage() {
       p_gift_id: gift.id,
       p_quantity: safeQuantity,
       p_recipient_id: recipientId ?? null,
+      p_request_id: crypto.randomUUID(),
     });
     if (error) throw error;
     setWalletBalance(Number(data?.coins_balance ?? walletBalance - total));
