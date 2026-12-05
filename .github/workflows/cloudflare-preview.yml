@@ -91,7 +91,7 @@ jobs:
             "/seller/orders"
             "/security-test"
             "/wallet"
-  "/wallet/coins"
+            "/wallet/coins"
             "/admin"
           )
 
@@ -141,7 +141,7 @@ jobs:
           check_api_status PATCH "/api/products/${TEST_PRODUCT_ID}" 401 "{}"
           check_api_status DELETE "/api/products/${TEST_PRODUCT_ID}" 401 ""
           check_api_status GET "/api/profile" 401 ""
-check_api_status POST "/api/coins/topup" 401 "{}"
+          check_api_status POST "/api/coins/topup" 401 "{}"
           check_api_status POST "/api/media" 401 "{}"
           check_api_status GET "/api/viral-ai/status" 401 ""
           check_api_status POST "/api/viral-ai/audit" 401 "{}"
