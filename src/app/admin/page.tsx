@@ -43,6 +43,13 @@ const modules: AdminModule[] = [
     status: "active",
   },
   {
+    title: "Demandes de vendeurs",
+    description: "Examiner les boutiques, les produits proposés et leur conformité.",
+    href: "/admin/seller-requests",
+    icon: Store,
+    status: "active",
+  },
+  {
     title: "Certifications",
     description: "Examiner et traiter les demandes de certification.",
     href: "/admin/verifications",
@@ -134,6 +141,12 @@ const activeShortcuts = [
       "Consulter les comptes, gérer les statuts et les suspensions.",
     href: "/admin/users",
     icon: Users,
+  },
+  {
+    title: "Candidatures vendeurs",
+    description: "Contrôler les activités et les produits avant d'activer les boutiques.",
+    href: "/admin/seller-requests",
+    icon: Store,
   },
   {
     title: "Demandes de certification",
