@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import type { ReactNode } from "react";
 import {
   Search,
@@ -18,7 +19,6 @@ import {
   CalendarDays,
   AlertCircle,
   CheckCircle2,
-  BadgeCheck,
 } from "lucide-react";
 
 type AdminUser = {
@@ -380,17 +380,7 @@ export default function AdminUsersPage() {
                           </h2>
 
                           {(user.is_verified || isAdmin) && (
-                            <span
-                              title="Compte certifié"
-                              aria-label="Compte certifié"
-                              className="inline-flex items-center"
-                            >
-                              <BadgeCheck
-                                size={17}
-                                className="text-blue-400"
-                                aria-hidden="true"
-                              />
-                            </span>
+                            <VerifiedBadge size={17} />
                           )}
 
                           {isAdmin && (
