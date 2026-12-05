@@ -18,37 +18,31 @@ const SOUNDS = [
     id: "applause",
     name: "Applaudissements",
     emoji: "👏",
-    file: "/sounds/applause.mp3",
   },
   {
     id: "trompette",
     name: "Trompette",
     emoji: "🎺",
-    file: "/sounds/trompette.mp3",
   },
   {
     id: "rire",
     name: "Rires",
     emoji: "😂",
-    file: "/sounds/rire.mp3",
   },
   {
     id: "suspense",
     name: "Suspense",
     emoji: "😱",
-    file: "/sounds/suspense.mp3",
   },
   {
     id: "victoire",
     name: "Victoire",
     emoji: "🏆",
-    file: "/sounds/victoire.mp3",
   },
   {
     id: "magie",
     name: "Magie",
     emoji: "✨",
-    file: "/sounds/magie.mp3",
   },
 ];
 
