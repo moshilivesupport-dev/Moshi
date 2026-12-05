@@ -12,6 +12,7 @@ interface GiftAnimationProps {
     iconUrl?: string | null;
     animationUrl?: string | null;
     animationType?: "none" | "banner" | "overlay" | "fullscreen" | null;
+    presentationType?: "banner" | "overlay" | "fullscreen";
     name: string;
     senderName: string;
     senderAvatarUrl?: string | null;
@@ -25,6 +26,7 @@ interface GiftAnimationProps {
     updatedAt?: number;
   } | null;
   onComplete: () => void;
+  stackIndex?: number;
 }
 
 const SOUND_NOTES: Record<string, number[]> = {
@@ -115,7 +117,7 @@ function MoshiLottieBurst({ active }: { active: boolean }) {
   return <div ref={containerRef} aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto h-[min(90vw,440px)] w-[min(90vw,440px)]" />;
 }
 
-export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) {
+export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: GiftAnimationProps) {
   const audioContextRef = useRef<AudioContext | null>(null);
   const onCompleteRef = useRef(onComplete);
   const { settings } = useMoshiSettings();
@@ -142,7 +144,7 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
   }, []);
 
   const price = Number(gift?.price || 0);
-  const type = gift?.animationType || (price <= 100 ? "banner" : price <= 1000 ? "overlay" : "fullscreen");
+  const type = gift?.presentationType || gift?.animationType || (price <= 100 ? "banner" : price <= 1000 ? "overlay" : "fullscreen");
   const duration = type === "banner" ? 3000 : type === "overlay" ? 2600 : 6000;
 
   useEffect(() => {
@@ -191,7 +193,8 @@ export default function GiftAnimation({ gift, onComplete }: GiftAnimationProps) 
             ? "pointer-events-none fixed inset-0 z-[95] flex items-center justify-center bg-black/55 backdrop-blur-[2px]"
             : isPremium
               ? "pointer-events-none fixed inset-x-0 bottom-0 z-[92] flex h-[52dvh] items-center justify-center bg-gradient-to-t from-black/55 via-black/10 to-transparent"
-              : "pointer-events-none fixed bottom-[calc(26dvh+74px)] left-2 z-[91] flex max-w-[min(86vw,340px)] items-center"}
+              : "pointer-events-none fixed left-2 z-[91] flex max-w-[min(86vw,340px)] items-center"}
+          style={type === "banner" ? { bottom: `calc(26dvh + 74px + ${stackIndex * 48}px)` } : undefined}
         >
           {isElite && <MoshiLottieBurst active={!reducedMotion} />}
           {isElite ? (
