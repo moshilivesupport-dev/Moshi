@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Grid3X3,
@@ -720,28 +721,7 @@ export default function ProfileView({
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1 flex-wrap">
               <h1 className="text-2xl font-bold">{name}</h1>
-              {isVerified && (
-                <svg
-                  viewBox="0 0 24 24"
-                  role="img"
-                  aria-label="Compte certifié"
-                  className="h-[22px] w-[22px] shrink-0 drop-shadow-sm"
-                >
-                  <title>Compte certifié</title>
-                  <path
-                    d="M12 1.25 14.35 2.6l2.7-.15 1.15 2.45 2.45 1.15-.15 2.7L21.85 11l-1.35 2.35.15 2.7-2.45 1.15-1.15 2.45-2.7-.15L12 20.85l-2.35-1.35-2.7.15-1.15-2.45-2.45-1.15.15-2.7L2.15 11 3.5 8.65l-.15-2.7L5.8 4.8l1.15-2.45 2.7.15L12 1.25Z"
-                    fill="#2589F5"
-                  />
-                  <path
-                    d="m7.8 11.9 2.7 2.65 5.75-5.8"
-                    fill="none"
-                    stroke="#FFFFFF"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
+              {isVerified && <VerifiedBadge size={22} />}
 
               {isAdmin && (
                 <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
