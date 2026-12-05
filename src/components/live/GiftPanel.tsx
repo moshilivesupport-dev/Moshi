@@ -2,7 +2,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import {
@@ -79,7 +78,6 @@ export default function GiftPanel({
   previewPlayerCount = 2,
 }: GiftPanelProps) {
   const supabase = useMemo(() => createClient(), []);
-  const router = useRouter();
   const touchStartY = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
 
@@ -469,9 +467,6 @@ export default function GiftPanel({
                   })}
                 </div>
               )}
-            </div>
-
-
                 </>
               )}
             </div>
