@@ -468,7 +468,7 @@ export default function GiftPanel({
                           <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
                           {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
                         </button>
-                        {selected && <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeGiftPrice(selectedGift.price * quantity); setRechargeOpen(true); } }} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
+                        {selected && <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeGiftPrice(Math.max(1, selectedGift.price * quantity - safeBalance)); setRechargeOpen(true); } }} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
                       </motion.div>
                     );
                   })}
