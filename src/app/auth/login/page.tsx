@@ -593,7 +593,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => {
                 setMode("signup");
-                setStep(1);
+                setStep(2);
                 setError(null);
               }}
               className="mt-6 text-sm font-semibold text-moshi-purple"
