@@ -106,6 +106,7 @@ interface GiftAnimationItem {
   animationType: "none" | "banner" | "overlay" | "fullscreen";
   senderAvatarUrl: string | null;
   updatedAt: number;
+  presentationType?: "banner" | "overlay" | "fullscreen";
   name: string;
   senderName: string;
   quantity: number;
@@ -166,7 +167,10 @@ export default function LiveRoomPage() {
   const [liveProductsLoading, setLiveProductsLoading] = useState(false);
   const [liveProductSaving, setLiveProductSaving] = useState(false);
 
-  const [giftQueue, setGiftQueue] = useState<GiftAnimationItem[]>([]);
+  const [giftBannerQueue, setGiftBannerQueue] = useState<GiftAnimationItem[]>([]);
+  const [giftPremiumQueue, setGiftPremiumQueue] = useState<GiftAnimationItem[]>([]);
+  const [giftEliteQueue, setGiftEliteQueue] = useState<GiftAnimationItem[]>([]);
+  const giftEffectsCountRef = useRef(0);
   const [mediaControls, setMediaControls] =
     useState<LiveMediaControls | null>(null);
 
@@ -179,7 +183,9 @@ export default function LiveRoomPage() {
   const [guestRequestLoading, setGuestRequestLoading] = useState(false);
   const [guestRequestSent, setGuestRequestSent] = useState(false);
 
-  const activeGiftAnimation = giftQueue[0] ?? null;
+  const activePremiumGift = giftPremiumQueue[0] ?? null;
+  const activeEliteGift = giftEliteQueue[0] ?? null;
+  const visibleGiftBanners = giftBannerQueue.slice(0, 3);
 
   const hostName =
     live?.profiles?.full_name ||
@@ -191,8 +197,14 @@ export default function LiveRoomPage() {
   const isSellerLive =
     live?.mode === "vendeur" || live?.live_mode === "vendeur";
 
-  const finishGiftAnimation = useCallback(() => {
-    setGiftQueue((previous) => previous.slice(1));
+  const finishGiftAnimation = useCallback((type: "banner" | "overlay" | "fullscreen", giftId: string) => {
+    if (type === "banner") {
+      setGiftBannerQueue((previous) => previous.filter((item) => item.id !== giftId));
+      return;
+    }
+    giftEffectsCountRef.current = Math.max(0, giftEffectsCountRef.current - 1);
+    if (type === "overlay") setGiftPremiumQueue((previous) => previous.filter((item) => item.id !== giftId));
+    else setGiftEliteQueue((previous) => previous.filter((item) => item.id !== giftId));
   }, []);
 
   // CHARGEMENT DU CLASSEMENT DES DONATEURS
@@ -733,9 +745,10 @@ export default function LiveRoomPage() {
           soundKey: gift.sound_key || null,
           animationStyle: gift.animation_style || null,
         };
-        setGiftQueue((previous) => {
+        const now = Date.now();
+        const bannerItem: GiftAnimationItem = { ...animation, presentationType: "banner" };
+        setGiftBannerQueue((previous) => {
           if (previous.some((item) => item.id === animation.id)) return previous;
-          const now = Date.now();
           const comboIndex = animation.price <= 100
             ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
             : -1;
@@ -744,12 +757,19 @@ export default function LiveRoomPage() {
               ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
               : item);
           }
-          const next = [...previous, animation];
-          // Les événements confirmés restent affichés; les cadeaux populaires identiques sont regroupés pendant 5 s.
-          const current = next[0];
-          const waiting = next.slice(1).sort((a, b) => b.price - a.price);
-          return [current, ...waiting];
+          return [...previous, bannerItem];
         });
+
+        if (animation.price > 100 && animation.price <= 1000) {
+          // En surcharge, on conserve la bannière et on saute seulement l'effet premium.
+          if (giftEffectsCountRef.current < 10) {
+            giftEffectsCountRef.current += 1;
+            setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+          }
+        } else if (animation.price > 1000) {
+          giftEffectsCountRef.current += 1;
+          setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+        }
         const giftMessage: ChatMessage = {
           id: `gift-${giftRow.id}`,
           name: senderName,
@@ -1193,11 +1213,26 @@ export default function LiveRoomPage() {
 
       <div className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-b from-black/45 via-transparent to-black/65" />
 
-      {activeGiftAnimation && (
+      {visibleGiftBanners.map((gift, index) => (
         <GiftAnimation
-          key={activeGiftAnimation.id}
-          gift={activeGiftAnimation}
-          onComplete={finishGiftAnimation}
+          key={`banner-${gift.id}`}
+          gift={{ ...gift, presentationType: "banner" }}
+          stackIndex={index}
+          onComplete={() => finishGiftAnimation("banner", gift.id)}
+        />
+      ))}
+      {activePremiumGift && (
+        <GiftAnimation
+          key={`premium-${activePremiumGift.id}`}
+          gift={{ ...activePremiumGift, presentationType: "overlay" }}
+          onComplete={() => finishGiftAnimation("overlay", activePremiumGift.id)}
+        />
+      )}
+      {activeEliteGift && (
+        <GiftAnimation
+          key={`elite-${activeEliteGift.id}`}
+          gift={{ ...activeEliteGift, presentationType: "fullscreen" }}
+          onComplete={() => finishGiftAnimation("fullscreen", activeEliteGift.id)}
         />
       )}
 
