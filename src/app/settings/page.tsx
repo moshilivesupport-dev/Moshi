@@ -177,9 +177,6 @@ export default function SettingsPage() {
   const [conversionStatus, setConversionStatus] =
     useState<ConversionStatus>(null);
 
-  const [requestingSeller, setRequestingSeller] =
-    useState(false);
-
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -345,45 +342,6 @@ export default function SettingsPage() {
     }
   }
 
-  async function requestSellerAccess() {
-    if (
-      requestingSeller ||
-      role !== "acheteur" ||
-      conversionStatus === "pending"
-    ) {
-      return;
-    }
-
-    setRequestingSeller(true);
-    setError("");
-    setSuccess("");
-
-    try {
-      const { error: requestError } = await supabase.rpc(
-        "submit_seller_conversion_request"
-      );
-
-      if (requestError) throw requestError;
-
-      setConversionStatus("pending");
-      setSuccess(
-        t(
-          "Ta demande pour devenir vendeur a été envoyée à l'administration."
-        )
-      );
-    } catch (err) {
-      console.error("Demande vendeur :", err);
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : t("Impossible d'envoyer ta demande. Réessaie.")
-      );
-    } finally {
-      setRequestingSeller(false);
-    }
-  }
-
   async function handleLogout() {
     if (
       !window.confirm(
@@ -545,20 +503,14 @@ export default function SettingsPage() {
                 )}
 
                 {conversionStatus !== "pending" && (
-                  <button
-                    type="button"
-                    onClick={() => void requestSellerAccess()}
-                    disabled={requestingSeller || loading}
-                    className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-moshi-purple px-4 py-2 text-xs font-bold text-white transition hover:opacity-90 disabled:opacity-60"
+                  <Link
+                    href="/seller/apply"
+                    className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-moshi-purple px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
                   >
-                    {requestingSeller && (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    )}
-
-                    {requestingSeller
-                      ? t("Envoi...")
-                      : t("Demander à devenir vendeur")}
-                  </button>
+                    {conversionStatus === "rejected"
+                      ? t("Renvoyer une candidature")
+                      : t("Remplir ma candidature vendeur")}
+                  </Link>
                 )}
               </div>
             </div>
