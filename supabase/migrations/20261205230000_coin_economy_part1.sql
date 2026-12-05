@@ -89,11 +89,12 @@ set search_path = ''
 as $$
 declare
   v_min bigint;
+  v_min_fcfa bigint;
 begin
-  select min_purchase_coins into v_min
+  select min_purchase_coins, min_purchase_fcfa into v_min, v_min_fcfa
   from public.coin_economy_config where id = true;
-  if new.coins < v_min then
-    raise exception 'Le minimum d''achat est de 1 000 coins (750 FCFA)';
+  if new.coins < v_min or public.moshi_coin_price_fcfa(new.coins) < v_min_fcfa then
+    raise exception 'Le minimum d''achat est de % coins (% FCFA)', v_min, v_min_fcfa;
   end if;
   new.price_fcfa := public.moshi_coin_price_fcfa(new.coins);
   new.bonus := 0;
@@ -121,9 +122,6 @@ after update of coin_value_numerator, coin_value_denominator on public.coin_econ
 for each row execute function public.moshi_reprice_coin_packs();
 
 create unique index coin_packs_coins_uidx on public.coin_packs(coins);
-alter table public.coin_packs
-  add constraint coin_packs_minimum_coins_check check (coins >= 1000);
-
 update public.coin_packs
 set is_active = false, is_popular = false, tag = null, bonus = 0, updated_at = now();
 
@@ -261,9 +259,8 @@ alter table public.coin_topups
   add constraint coin_topups_pack_or_custom_check
   check ((pack_id is not null and custom_coins is null) or (pack_id is null and custom_coins is not null)),
   add constraint coin_topups_custom_minimum_check
-  check (custom_coins is null or custom_coins >= 1000),
-  add constraint coin_topups_minimum_coins_check check (coins >= 1000),
-  add constraint coin_topups_minimum_amount_check check (amount_xof >= 750);
+  check (custom_coins is null or custom_coins > 0);
+alter table public.coin_topups drop constraint coin_topups_amount_xof_check;
 
 create table public.payment_limits (
   operator text primary key check (operator in ('TMONEY_TG','MOOV_TG')),
@@ -293,7 +290,7 @@ begin
     raise exception 'Configuration des coins indisponible.';
   end if;
   if new.coins < v_config.min_purchase_coins or new.amount_xof < v_config.min_purchase_fcfa then
-    raise exception 'Le minimum d''achat est de 1 000 coins (750 FCFA)';
+    raise exception 'Le minimum d''achat est de % coins (% FCFA)', v_config.min_purchase_coins, v_config.min_purchase_fcfa;
   end if;
 
   if new.pack_id is not null then
