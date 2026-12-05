@@ -31,6 +31,7 @@ type SellerRequest = {
     email?: string | null;
     country?: string | null;
     city?: string | null;
+    seller_status?: string | null;
   };
 };
 
@@ -78,6 +79,37 @@ export default function AdminSellerRequestsPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "La décision n'a pas pu être enregistrée.");
       setMessage(result.message || "Décision enregistrée.");
+      await loadRequests();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setProcessingId(null);
+    }
+  }
+
+  async function moderateSeller(request: SellerRequest, action: "suspend" | "reactivate") {
+    const reason = (notes[request.id] || "").trim();
+    if (action === "suspend" && (reason.length < 5 || reason.length > 1000)) {
+      setError("Indique un motif de suspension de 5 à 1000 caractères.");
+      return;
+    }
+    const confirmation = action === "suspend"
+      ? `Suspendre ${request.shop_name || "ce vendeur"} et bloquer ses produits actuellement publiés ?`
+      : `Réactiver ${request.shop_name || "ce vendeur"} et restaurer ses produits précédemment publiés ?`;
+    if (!window.confirm(confirmation)) return;
+
+    setProcessingId(request.id);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/seller-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: request.user_id, action, reason }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Impossible de modifier le statut du vendeur.");
+      setMessage(result.message || "Statut vendeur mis à jour.");
       await loadRequests();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue.");
@@ -213,6 +245,27 @@ export default function AdminSellerRequestsPage() {
                         <button onClick={() => void review(request, "rejected")} disabled={processingId === request.id} className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-5 py-3 text-sm font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50"><XCircle size={17} />Refuser</button>
                       </div>
                     </>
+                  ) : request.status === "approved" ? (
+                    <div className="space-y-3">
+                      <div className={`rounded-xl p-3 text-xs ${request.applicant.seller_status === "suspended" ? "border border-red-500/20 bg-red-500/10 text-red-300" : "border border-emerald-500/20 bg-emerald-500/10 text-emerald-300"}`}>
+                        {request.applicant.seller_status === "suspended" ? "Vendeur suspendu · ses produits actifs sont bloqués." : "Vendeur actif · boutique autorisée à vendre."}
+                      </div>
+                      {request.applicant.seller_status === "approved" && (
+                        <>
+                          <label className="block text-xs font-semibold text-gray-300">Motif obligatoire pour suspendre</label>
+                          <textarea value={notes[request.id] || ""} onChange={(event) => setNotes(previous => ({ ...previous, [request.id]: event.target.value }))} maxLength={1000} placeholder="Décris l'infraction ou le motif de suspension…" className="min-h-20 w-full rounded-xl border border-white/10 bg-[#080b12] p-3 text-sm text-white outline-none focus:border-red-400" />
+                          <button onClick={() => void moderateSeller(request, "suspend")} disabled={processingId === request.id} className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300 hover:bg-red-500/20 disabled:opacity-50">
+                            <XCircle size={17} />{processingId === request.id ? "Traitement…" : "Suspendre le vendeur et bloquer ses produits"}
+                          </button>
+                        </>
+                      )}
+                      {request.applicant.seller_status === "suspended" && (
+                        <button onClick={() => void moderateSeller(request, "reactivate")} disabled={processingId === request.id} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50">
+                          <CheckCircle2 size={17} />{processingId === request.id ? "Traitement…" : "Réactiver le vendeur"}
+                        </button>
+                      )}
+                      {request.admin_note && <p className="rounded-xl bg-black/20 p-3 text-sm text-gray-300">Note administrative : {request.admin_note}</p>}
+                    </div>
                   ) : request.admin_note ? <p className="rounded-xl bg-black/20 p-3 text-sm text-gray-300">Note administrative : {request.admin_note}</p> : null}
                 </div>
               </article>
