@@ -68,6 +68,7 @@ type MatchGiftAnimation = {
   animationType: "none" | "banner" | "overlay" | "fullscreen";
   senderAvatarUrl: string | null;
   updatedAt: number;
+  presentationType?: "banner" | "overlay" | "fullscreen";
   name: string;
   senderName: string;
   quantity: number;
@@ -302,7 +303,24 @@ export default function LiveMatchPage() {
   const [donorsLoading, setDonorsLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [walletBalance, setWalletBalance] = useState(0);
-  const [giftQueue, setGiftQueue] = useState<MatchGiftAnimation[]>([]);
+  const [giftBannerQueue, setGiftBannerQueue] = useState<MatchGiftAnimation[]>([]);
+  const [giftPremiumQueue, setGiftPremiumQueue] = useState<MatchGiftAnimation[]>([]);
+  const [giftEliteQueue, setGiftEliteQueue] = useState<MatchGiftAnimation[]>([]);
+  const giftEffectsCountRef = useRef(0);
+  const activePremiumGift = giftPremiumQueue[0] ?? null;
+  const activeEliteGift = giftEliteQueue[0] ?? null;
+  const visibleGiftBanners = giftBannerQueue.slice(0, 3);
+
+  const finishGiftAnimation = useCallback((type: "banner" | "overlay" | "fullscreen", giftId: string) => {
+    if (type === "banner") {
+      setGiftBannerQueue((previous) => previous.filter((item) => item.id !== giftId));
+      return;
+    }
+    giftEffectsCountRef.current = Math.max(0, giftEffectsCountRef.current - 1);
+    if (type === "overlay") setGiftPremiumQueue((previous) => previous.filter((item) => item.id !== giftId));
+    else setGiftEliteQueue((previous) => previous.filter((item) => item.id !== giftId));
+  }, []);
+
   const [isGiftPanelOpen, setIsGiftPanelOpen] = useState(false);
   const [isRankingOpen, setIsRankingOpen] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -654,9 +672,10 @@ export default function LiveMatchPage() {
             soundKey: gift.sound_key || null,
             animationStyle: gift.animation_style || null,
           };
-          setGiftQueue((previous) => {
+          const now = Date.now();
+          const bannerItem: MatchGiftAnimation = { ...animation, presentationType: "banner" };
+          setGiftBannerQueue((previous) => {
             if (previous.some((item) => item.id === animation.id)) return previous;
-            const now = Date.now();
             const comboIndex = animation.price <= 100
               ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
               : -1;
@@ -665,9 +684,18 @@ export default function LiveMatchPage() {
                 ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
                 : item);
             }
-            const next = [...previous, animation];
-            return [next[0], ...next.slice(1).sort((a, b) => b.price - a.price)];
+            return [...previous, bannerItem];
           });
+
+          if (animation.price > 100 && animation.price <= 1000) {
+            if (giftEffectsCountRef.current < 10) {
+              giftEffectsCountRef.current += 1;
+              setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+            }
+          } else if (animation.price > 1000) {
+            giftEffectsCountRef.current += 1;
+            setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+          }
         }
       )
       .subscribe();
@@ -970,10 +998,26 @@ export default function LiveMatchPage() {
         </div>
       )}
 
-      {giftQueue[0] && (
+      {visibleGiftBanners.map((gift, index) => (
         <GiftAnimation
-          gift={giftQueue[0]}
-          onComplete={() => setGiftQueue((previous) => previous.slice(1))}
+          key={`battle-banner-${gift.id}`}
+          gift={{ ...gift, presentationType: "banner" }}
+          stackIndex={index}
+          onComplete={() => finishGiftAnimation("banner", gift.id)}
+        />
+      ))}
+      {activePremiumGift && (
+        <GiftAnimation
+          key={`battle-premium-${activePremiumGift.id}`}
+          gift={{ ...activePremiumGift, presentationType: "overlay" }}
+          onComplete={() => finishGiftAnimation("overlay", activePremiumGift.id)}
+        />
+      )}
+      {activeEliteGift && (
+        <GiftAnimation
+          key={`battle-elite-${activeEliteGift.id}`}
+          gift={{ ...activeEliteGift, presentationType: "fullscreen" }}
+          onComplete={() => finishGiftAnimation("fullscreen", activeEliteGift.id)}
         />
       )}
 
