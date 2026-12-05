@@ -721,10 +721,10 @@ export default function LiveRoomPage() {
         setGiftQueue((previous) => {
           if (previous.some((item) => item.id === animation.id)) return previous;
           const next = [...previous, animation];
-          if (next.length <= 10) return next;
+          // Garder chaque cadeau confirmé en file; prioriser les plus chers sans supprimer les autres.
           const current = next[0];
-          const priority = next.slice(1).sort((a, b) => b.price - a.price).slice(0, 9);
-          return [current, ...priority];
+          const waiting = next.slice(1).sort((a, b) => b.price - a.price);
+          return [current, ...waiting];
         });
         const giftMessage: ChatMessage = {
           id: `gift-${giftRow.id}`,
