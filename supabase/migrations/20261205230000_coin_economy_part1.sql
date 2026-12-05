@@ -270,7 +270,10 @@ create table public.payment_limits (
   updated_at timestamptz not null default now()
 );
 insert into public.payment_limits (operator, max_transaction_fcfa, max_daily_fcfa)
-values ('TMONEY_TG', 2500000, 5000000), ('MOOV_TG', 2500000, 5000000);
+select op.operator, r.max_per_transaction_xof, r.max_per_day_xof
+from public.recharge_offers r
+cross join (values ('TMONEY_TG'::text), ('MOOV_TG'::text)) as op(operator)
+where r.id = true;
 
 -- DB-level validation prevents any API/client from creating an under-minimum or mispriced top-up.
 create or replace function public.moshi_validate_coin_topup()
