@@ -165,14 +165,7 @@ create table public.live_messages (
 
 create index idx_live_messages_stream on public.live_messages(stream_id);
 
--- Seed gifts
-insert into public.gifts (name, slug, coin_cost, icon) values
-  ('Golden Rose', 'golden-rose', 50, '🌹'),
-  ('Super Moshi Star', 'super-moshi-star', 200, '⭐'),
-  ('Diamond Heart', 'diamond-heart', 500, '💎'),
-  ('Crown of Glory', 'crown', 1000, '👑'),
-  ('Moshi Rocket', 'rocket', 300, '🚀'),
-  ('Fire Flame', 'fire', 100, '🔥');
+-- Legacy gift seed removed: the canonical 242-gift catalog is seeded by a later migration.
 
 -- Seed some categories
 insert into public.categories (name, slug) values
