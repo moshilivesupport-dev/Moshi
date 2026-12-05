@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
+import SellerBadge from "@/components/ui/SellerBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Grid3X3,
@@ -38,6 +39,7 @@ interface ProfileData {
   avatar_url: string | null;
   bio: string | null;
   role: string | null;
+  seller_status: string | null;
   is_verified: boolean;
 }
 
@@ -618,8 +620,7 @@ export default function ProfileView({
   const name = profile.full_name || profile.username || "Utilisateur";
   const handle = profile.username ? `@${profile.username}` : "";
 
-  const isVendeur =
-    profile.role === "vendeur" || profile.role === "seller";
+  const isVendeur = profile.seller_status === "approved";
 
   const isAdmin = profile.role === "admin";
   // Le rôle admin est vérifié côté serveur via admin_users : ne pas laisser
@@ -729,11 +730,7 @@ export default function ProfileView({
                 </span>
               )}
 
-              {isVendeur && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gradient-to-r from-[#FF8FB1] to-[#9D7BEA] text-white">
-                  Vendeur
-                </span>
-              )}
+              {isVendeur && <SellerBadge size="md" />}
             </div>
 
             <div className="mt-0.5">
