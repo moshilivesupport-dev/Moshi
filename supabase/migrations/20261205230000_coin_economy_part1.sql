@@ -6,6 +6,8 @@ begin;
 -- Preserve the current pack catalog so the rollback can restore it exactly.
 create table public.coin_packs_part1_backup as
 select * from public.coin_packs;
+create table public.gift_tier_fields_part1_backup as
+select id, coin_tier, animation_tier from public.gifts;
 
 -- Monetary columns used by the coin wallet/gift economy are integers.
 do $$
@@ -353,5 +355,6 @@ revoke insert, update, delete on public.gift_tiers from anon, authenticated;
 
 alter table public.payment_limits enable row level security;
 revoke all on public.payment_limits from public, anon, authenticated;
+grant select, insert, update, delete on public.payment_limits to service_role;
 
 commit;
