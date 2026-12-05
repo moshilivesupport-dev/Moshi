@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Check, ChevronDown, Loader2, ShieldCheck, Smartphone, X } from "lucide-react";
 
@@ -143,7 +144,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       <section role="dialog" aria-modal="true" aria-label="Recharger les coins Moshi" className={`${sheetClass} flex flex-col overflow-hidden bg-[#F7F5FC] text-[#17152D] shadow-[0_-20px_70px_rgba(14,8,35,.3)]`}>
         {!fullPage && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#C9C4D7]" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end-touchY.current > 65) closeSheet(); touchY.current=null; }} />}
         <div className="shrink-0 flex items-center justify-between px-4 py-2">
-          <span className="text-[15px] font-black">Recharger</span>
+          <div><span className="block text-[15px] font-black">Recharger</span><span className="block text-[10px] text-[#77748B]">Solde : {money(balance)} coins</span></div>
           {!offerVisible && <button onClick={closeSheet} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#24213E] shadow-sm"><X size={18}/></button> }
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
@@ -188,7 +189,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
         </div>
 
         <div className="shrink-0 border-t border-[#EAE6F0] bg-white px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3">
-          <button onClick={() => setTermsOpen((v) => !v)} className="mb-2 flex w-full items-center justify-between gap-2 text-left text-[10px] leading-relaxed text-[#77748B]"><span>En appuyant sur « Recharger », tu acceptes la <a href="/legal/virtual-items" onClick={(e) => e.stopPropagation()} className="font-bold text-violet-700 underline">Politique relative aux articles virtuels</a>.</span><ChevronDown size={15} className={termsOpen ? "rotate-180" : ""}/></button>
+          <button onClick={() => setTermsOpen((v) => !v)} className="mb-2 flex w-full items-center justify-between gap-2 text-left text-[10px] leading-relaxed text-[#77748B]"><span>En appuyant sur « Recharger », tu acceptes la <Link href="/legal/virtual-items" onClick={(e) => e.stopPropagation()} className="font-bold text-violet-700 underline">Politique relative aux articles virtuels</Link>.</span><ChevronDown size={15} className={termsOpen ? "rotate-180" : ""}/></button>
           {termsOpen && <p className="mb-3 max-h-20 overflow-y-auto text-[10px] leading-relaxed text-[#77748B]">Les coins achetés ne sont pas remboursables sauf obligation légale. Ils sont réservés à l’envoi de cadeaux virtuels sur Moshi et ne peuvent pas être échangés contre de l’argent. Les bonus promotionnels et cadeaux offerts expirent selon les durées affichées dans l’offre. Les conditions complètes doivent être validées juridiquement avant publication.</p>}
           <button disabled={!selected || loading || submitting} onClick={() => setPaymentOpen(true)} className={`flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white shadow-lg disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <CoinMark size={20}/>}Obtenir {money(totalCoins)} coins · {selected ? money(selected.price_fcfa) : "—"} FCFA</button>
         </div>
