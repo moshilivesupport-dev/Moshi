@@ -86,10 +86,12 @@ export async function POST(request: Request) {
     if (!operatorLimit) return errorResponse("Les limites de paiement de cet opérateur ne sont pas configurées.", 503);
     const maxTransaction = Number(operatorLimit.max_transaction_fcfa);
     const maxDaily = Number(operatorLimit.max_daily_fcfa);
-    if (!Number.isSafeInteger(amountXof) || amountXof < minimumFcfa || amountXof > maxTransaction ||
-        !Number.isSafeInteger(coins) || coins < minimumCoins || !Number.isSafeInteger(bonus) || bonus < 0 ||
-        amountXof !== storedPackPrice) {
+    if (!Number.isSafeInteger(amountXof) || !Number.isSafeInteger(coins) || !Number.isSafeInteger(bonus) || bonus < 0 || amountXof !== storedPackPrice) {
       return errorResponse("Ce pack possède un montant ou un nombre de coins invalide.", 409);
+    }
+    if (amountXof > maxTransaction) {
+      await logAttempt(admin, user.id, "transaction_limit_exceeded", undefined, { amount_xof: amountXof, max_transaction_fcfa: maxTransaction, operator });
+      return errorResponse("Le montant dépasse la limite par transaction. Effectue plusieurs recharges.", 400);
     }
 
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
