@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/supabase/roles";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type MediaCategory = "avatars" | "stories" | "products";
+type MediaCategory = "avatars" | "stories" | "products" | "seller-applications";
 
 interface R2ObjectBody {
   body: ReadableStream<Uint8Array>;
@@ -69,7 +69,8 @@ function isCategory(value: string): value is MediaCategory {
   return (
     value === "avatars" ||
     value === "stories" ||
-    value === "products"
+    value === "products" ||
+    value === "seller-applications"
   );
 }
 
@@ -93,7 +94,7 @@ function getExtension(file: File): string {
 }
 
 function isValidKey(key: string): boolean {
-  return /^(avatars|stories|products)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm|mov)$/i.test(
+  return /^(avatars|stories|products|seller-applications)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm|mov)$/i.test(
     key
   );
 }
@@ -243,7 +244,7 @@ export async function POST(request: NextRequest) {
       return jsonError("Une photo JPG, PNG ou WebP est nécessaire.");
     }
 
-    if (category === "products" && !isImage) {
+    if ((category === "products" || category === "seller-applications") && !isImage) {
       return jsonError("Une photo JPG, PNG ou WebP est nécessaire.");
     }
 
@@ -399,7 +400,7 @@ export async function DELETE(request: NextRequest) {
     const ownedCategories = [
       `avatars/${user.id}/`,
       `stories/${user.id}/`,
-      `products/${user.id}/`,
+      `products/${user.id}/`,\n      `seller-applications/${user.id}/`,
     ];
 
     if (!ownedCategories.some((prefix) => key.startsWith(prefix))) {
