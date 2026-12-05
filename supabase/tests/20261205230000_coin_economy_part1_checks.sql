@@ -19,8 +19,12 @@ begin
     raise exception 'ÉCHEC: 1 001 coins doit coûter 751 FCFA.';
   end if;
 
-  if (select count(*) from public.coin_packs where is_active) <> 9 then
-    raise exception 'ÉCHEC: il doit y avoir exactement 9 paquets actifs.';
+  if (select array_agg(coins order by coins) from public.coin_packs where is_active) <> array[1000,2000,5000,10000,20000,50000,100000,200000,500000]::bigint[] then
+    raise exception 'ÉCHEC: les 9 paquets actifs ne correspondent pas à la grille demandée.';
+  end if;
+  if not exists (select 1 from public.coin_packs where is_active and coins=1000 and tag='Populaire' and is_popular)
+     or not exists (select 1 from public.coin_packs where is_active and coins=50000 and tag='Meilleure valeur') then
+    raise exception 'ÉCHEC: les étiquettes des paquets ne sont pas correctes.';
   end if;
   if exists (
     select 1 from public.coin_packs
@@ -36,6 +40,9 @@ begin
   end if;
 
   if (select count(*) from public.gift_tiers) <> 3
+     or not exists (select 1 from public.gift_tiers where id='popular' and price_min=10 and price_max=5000 and type_animation='banner')
+     or not exists (select 1 from public.gift_tiers where id='premium' and price_min=5001 and price_max=50000 and type_animation='overlay')
+     or not exists (select 1 from public.gift_tiers where id='elite' and price_min=50001 and price_max=500000 and type_animation='fullscreen')
      or exists (select 1 from public.gifts where coin_tier is null or animation_tier is null)
      or exists (select 1 from (select price_min, lag(price_max) over (order by sort_order) as previous_max from public.gift_tiers) x where previous_max is not null and price_min <> previous_max + 1) then
     raise exception 'ÉCHEC: paliers cadeaux absents ou cadeaux non classés.';
