@@ -233,7 +233,7 @@ begin
     raise exception 'Prix cadeau invalide : % coins est hors des paliers configurés (10 à % coins).',
       new.price, coalesce(v_max, 0);
   end if;
-  new.coin_tier := v_tier.id;
+  new.coin_tier := case when v_tier.id = 'popular' then 'populaire' else v_tier.id end;
   new.animation_tier := v_tier.type_animation;
   return new;
 end;
@@ -261,7 +261,7 @@ where is_active = true
   and price in (10000,15000,20000,25000,30000,40000,75000,350000);
 
 update public.gifts g
-set coin_tier = t.id,
+set coin_tier = case when t.id = 'popular' then 'populaire' else t.id end,
     animation_tier = t.type_animation
 from public.gift_tiers t
 where g.is_active = true
