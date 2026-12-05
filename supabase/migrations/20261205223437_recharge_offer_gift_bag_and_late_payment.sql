@@ -180,6 +180,19 @@ begin
     confirmed_at=now(),updated_at=now()
   where id=v_topup.id;
 
+  insert into public.wallet_transactions(
+    wallet_id,user_id,type,amount,currency,status,reference,description,metadata
+  ) values (
+    v_wallet.id,v_topup.user_id,'coin_topup',v_topup.amount_xof,'XOF','completed',
+    'coin-topup:' || v_topup.id::text,
+    'Recharge de coins Moshi',
+    jsonb_build_object(
+      'coins',v_topup.coins,'pack_bonus',v_topup.bonus,'offer_bonus',v_topup.offer_bonus,
+      'operator',v_topup.operator,'merchant_transaction_id',v_topup.merchant_transaction_id,
+      'provider_transaction_id',p_provider_transaction_id
+    )
+  );
+
   if v_topup.is_first_topup then
     insert into public.recharge_offer_claims(user_id,topup_id) values(v_topup.user_id,v_topup.id)
     on conflict(user_id) do nothing;
