@@ -7,7 +7,7 @@ begin;
 create table public.coin_packs_part1_backup as
 select * from public.coin_packs;
 create table public.gift_tier_fields_part1_backup as
-select id, coin_tier, animation_tier from public.gifts;
+select id, price as original_price, coin_tier, animation_tier from public.gifts;
 
 -- Monetary columns used by the coin wallet/gift economy are integers.
 do $$
@@ -223,6 +223,22 @@ $$;
 create trigger gifts_derive_tier_from_price
 before insert or update of price on public.gifts
 for each row execute function public.moshi_assign_gift_tier();
+
+-- Apply the exact approved price mapping from the Part 1 proposal.
+-- Every gift keeps its identity and relative order; only its current price is updated.
+update public.gifts
+set price = case price
+  when 10000 then 6000
+  when 15000 then 8000
+  when 20000 then 10000
+  when 25000 then 15000
+  when 30000 then 20000
+  when 40000 then 30000
+  when 75000 then 80000
+  when 350000 then 300000
+  else price
+end
+where price in (10000,15000,20000,25000,30000,40000,75000,350000);
 
 update public.gifts g
 set coin_tier = t.name,
