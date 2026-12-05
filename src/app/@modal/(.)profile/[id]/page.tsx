@@ -18,7 +18,7 @@ export default async function InterceptedProfilePage({
   const { data: profile, error } = await supabase
     .from("profiles")
     .select(
-      "id, username, full_name, avatar_url, bio, role, is_verified"
+      "id, username, full_name, avatar_url, bio, role, seller_status, is_verified"
     )
     .eq("id", id)
     .maybeSingle();
