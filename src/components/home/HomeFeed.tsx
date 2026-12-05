@@ -20,7 +20,6 @@ import {
   Share2,
   Plus,
   Check,
-  BadgeCheck,
   Music2,
   ArrowLeft,
   Play,
@@ -30,6 +29,7 @@ import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 interface FeedItem {
   id: string;
@@ -1512,7 +1512,7 @@ export default function HomeFeed({
                 className="text-[17px] font-extrabold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] hover:underline"
               >
                 @{authorName}{" "}
-                {(author?.is_verified || author?.role === "admin") && <BadgeCheck size={15} className="inline text-sky-300" fill="currentColor"/>} 
+                {(author?.is_verified || author?.role === "admin") && <VerifiedBadge size={17} />} 
               </Link>
 
               {item.caption && (
