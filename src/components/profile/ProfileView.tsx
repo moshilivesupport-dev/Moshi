@@ -12,7 +12,6 @@ import {
   Play,
   Share2,
   Wallet,
-  Coins,
   Lock,
   Bookmark,
   Heart,
@@ -680,14 +679,6 @@ export default function ProfileView({
                   className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center"
                 >
                   <Wallet className="w-5 h-5 text-moshi-purple" />
-                </Link>
-                <Link
-                  href="/wallet/coins"
-                  aria-label="Recharger mes coins"
-                  title="Recharger mes coins"
-                  className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center"
-                >
-                  <Coins className="w-5 h-5 text-amber-500" />
                 </Link>
               </>
             )}
