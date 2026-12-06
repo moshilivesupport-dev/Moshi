@@ -142,6 +142,8 @@ jobs:
           check_api_status DELETE "/api/products/${TEST_PRODUCT_ID}" 401 ""
           check_api_status GET "/api/profile" 401 ""
           check_api_status POST "/api/coins/topup" 401 "{}"
+          check_api_status POST "/api/coins/topup/eligibility" 401 "{}"
+          check_api_status POST "/api/admin/coins/topups/refund" 401 "{}"
           check_api_status POST "/api/media" 401 "{}"
           check_api_status GET "/api/viral-ai/status" 401 ""
           check_api_status POST "/api/viral-ai/audit" 401 "{}"
