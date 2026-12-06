@@ -687,7 +687,7 @@ export default function LiveMatchPage() {
           if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id || seenGiftIds.has(giftRow.id)) return;
           seenGiftIds.add(giftRow.id);
           const [{ data: gift }, { data: sender }] = await Promise.all([
-            supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+            supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
             supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
           ]);
           if (!gift?.name) return;
@@ -702,6 +702,7 @@ export default function LiveMatchPage() {
             icon: gift.icon || "",
             iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
             animationUrl: gift.animation_url || null,
+            modelUrl: gift.model_url || null,
             animationType: presentation,
             senderAvatarUrl: sender?.avatar_url || null,
             updatedAt: Date.now(),
