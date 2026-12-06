@@ -98,7 +98,7 @@ export async function POST(request: Request) {
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: recent, error: recentError } = await admin.from("coin_topups")
       .select("amount_xof").eq("user_id", user.id).gte("created_at", since)
-      .in("status", ["pending", "paid", "failed", "expired", "cancelled"]);
+      .in("status", ["pending", "paid"]);
     if (recentError) throw recentError;
     const dailyTotal = (recent || []).reduce((sum, row) => sum + Number(row.amount_xof || 0), 0);
     if ((recent || []).length >= 10 || dailyTotal + amountXof > maxDaily) {
