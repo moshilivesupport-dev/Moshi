@@ -717,6 +717,27 @@ export default function LiveRoomPage() {
     };
   }, [id, supabase, userName, userAvatar]);
 
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    giftAnimationConfigRef.current = null;
+    setGiftAnimationConfig(null);
+    void supabase.from("gift_animation_config")
+      .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
+      .eq("id", true)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error || !data) {
+          console.error("Configuration des animations cadeaux indisponible :", error);
+          return;
+        }
+        const config = data as GiftAnimationConfig;
+        giftAnimationConfigRef.current = config;
+        setGiftAnimationConfig(config);
+      });
+    return () => { cancelled = true; };
+  }, [id, supabase]);
   // CADEAUX EN TEMPS RÉEL : seuls les INSERT reçus après l'abonnement déclenchent une animation.
   // Aucun chargement de l'historique live_gifts n'est effectué : pas de rejeu à l'arrivée.
   useEffect(() => {
