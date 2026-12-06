@@ -73,6 +73,7 @@ type MatchGiftAnimation = {
   icon: string;
   iconUrl: string;
   animationUrl: string | null;
+  modelUrl: string | null;
   animationType: "none" | "banner" | "overlay" | "fullscreen";
   senderAvatarUrl: string | null;
   updatedAt: number;
