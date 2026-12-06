@@ -4,6 +4,31 @@
 
 begin;
 
+create table if not exists public.wallet_coin_purchase_lots (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  topup_id uuid references public.coin_topups(id) on delete cascade,
+  coins_granted bigint not null check (coins_granted > 0),
+  coins_remaining bigint not null check (coins_remaining >= 0 and coins_remaining <= coins_granted),
+  created_at timestamptz not null default now(),
+  unique (topup_id)
+);
+create unique index if not exists wallet_coin_purchase_lots_legacy_user_uidx
+  on public.wallet_coin_purchase_lots(user_id) where topup_id is null;
+alter table public.wallet_coin_purchase_lots enable row level security;
+revoke all on public.wallet_coin_purchase_lots from public, anon, authenticated;
+grant all on public.wallet_coin_purchase_lots to service_role;
+
+insert into public.wallet_coin_purchase_lots(user_id, topup_id, coins_granted, coins_remaining)
+select w.user_id, null, w.purchased_coins_balance, w.purchased_coins_balance
+from public.wallets w
+where w.purchased_coins_balance > 0
+  and not exists (
+    select 1 from public.wallet_coin_purchase_lots l
+    where l.user_id = w.user_id and l.topup_id is null
+  )
+on conflict do nothing;
+
 create or replace function public.sync_wallet_coin_buckets()
 returns trigger
 language plpgsql
@@ -14,21 +39,27 @@ declare
   v_expired bigint := 0;
   v_spend bigint := 0;
   v_bonus_spend bigint := 0;
+  v_purchase_spend bigint := 0;
   v_remaining bigint := 0;
   v_lot public.wallet_coin_bonus_lots%rowtype;
+  v_purchase_lot public.wallet_coin_purchase_lots%rowtype;
   v_take bigint := 0;
 begin
   if new.coins_balance > old.coins_balance then
     if new.purchased_coins_balance = old.purchased_coins_balance
        and new.bonus_coins_balance = old.bonus_coins_balance then
       new.purchased_coins_balance := old.purchased_coins_balance + (new.coins_balance - old.coins_balance);
+      insert into public.wallet_coin_purchase_lots(user_id, topup_id, coins_granted, coins_remaining)
+      values (old.user_id, null, new.coins_balance - old.coins_balance, new.coins_balance - old.coins_balance)
+      on conflict (user_id) where topup_id is null
+      do update set
+        coins_granted = public.wallet_coin_purchase_lots.coins_granted + excluded.coins_granted,
+        coins_remaining = public.wallet_coin_purchase_lots.coins_remaining + excluded.coins_remaining;
     end if;
     return new;
   end if;
 
   if new.coins_balance < old.coins_balance then
-    -- Une opération serveur explicite (expiration/remboursement) fournit déjà
-    -- les trois nouveaux soldes cohérents : ne pas la recalculer comme une dépense.
     if new.purchased_coins_balance + new.bonus_coins_balance = new.coins_balance
        and (new.purchased_coins_balance <> old.purchased_coins_balance
          or new.bonus_coins_balance <> old.bonus_coins_balance) then
@@ -54,11 +85,7 @@ begin
 
     v_expired := least(v_expired, old.bonus_coins_balance);
     v_bonus_spend := least(greatest(old.bonus_coins_balance - v_expired, 0), v_spend);
-
-    if old.coins_balance < v_spend + v_expired
-       or old.purchased_coins_balance < (v_spend - v_bonus_spend) then
-      raise exception 'Solde disponible insuffisant après expiration des coins bonus.';
-    end if;
+    v_purchase_spend := v_spend - v_bonus_spend;
 
     v_remaining := v_bonus_spend;
     for v_lot in
@@ -77,20 +104,38 @@ begin
       where id = v_lot.id;
       v_remaining := v_remaining - v_take;
     end loop;
+    if v_remaining > 0 then raise exception 'Répartition des coins bonus incohérente.'; end if;
 
-    if v_remaining > 0 then
-      raise exception 'Répartition des coins bonus incohérente.';
+    v_remaining := v_purchase_spend;
+    for v_purchase_lot in
+      select *
+      from public.wallet_coin_purchase_lots
+      where user_id = old.user_id and coins_remaining > 0
+      order by created_at asc, id asc
+      for update
+    loop
+      exit when v_remaining <= 0;
+      v_take := least(v_purchase_lot.coins_remaining, v_remaining);
+      update public.wallet_coin_purchase_lots
+      set coins_remaining = coins_remaining - v_take
+      where id = v_purchase_lot.id;
+      v_remaining := v_remaining - v_take;
+    end loop;
+    if v_remaining > 0 then raise exception 'Répartition des coins achetés incohérente.'; end if;
+
+    if old.coins_balance < v_spend + v_expired
+       or old.purchased_coins_balance < v_purchase_spend then
+      raise exception 'Solde disponible insuffisant après expiration des coins bonus.';
     end if;
 
     new.coins_balance := new.coins_balance - v_expired;
     new.bonus_coins_balance := greatest(old.bonus_coins_balance - v_expired - v_bonus_spend, 0);
-    new.purchased_coins_balance := old.purchased_coins_balance - (v_spend - v_bonus_spend);
+    new.purchased_coins_balance := old.purchased_coins_balance - v_purchase_spend;
   end if;
 
   return new;
 end;
 $trigger$;
-
 revoke all on function public.sync_wallet_coin_buckets() from public, anon, authenticated;
 
 create or replace function public.expire_wallet_bonus_coins()
