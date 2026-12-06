@@ -93,7 +93,7 @@ export default function GiftPanel({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [tier, setTier] = useState("popular");
+  const [tier, setTier] = useState("populaire");
   const [selectedCategory, setSelectedCategory] = useState("tous");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
@@ -470,7 +470,7 @@ export default function GiftPanel({
             <div className="shrink-0 border-b border-white/10 px-3 py-2">
               <div className="grid grid-cols-4 gap-2">
                 {[
-                  { id: "popular", label: "🔥 Populaire" },
+                  { id: "populaire", label: "🔥 Populaire" },
                   { id: "premium", label: "💎 Premium" },
                   { id: "elite", label: "👑 Élite" },
                   { id: "all", label: "Tout" },
