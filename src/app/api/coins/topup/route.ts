@@ -130,13 +130,12 @@ export async function POST(request: Request) {
     const offerStartAt = Math.max(profileCreatedAt, configuredOfferStart);
     const offerStillValid = Boolean(offer?.is_active && offerStartAt > 0 && Date.now() <= offerStartAt + Number(offer.duration_days || 7) * 86400000);
     const payerPhoneHash = createHash("sha256").update(phone).digest("hex");
-    const { data: priorPhoneClaim, error: phoneClaimError } = await admin
-      .from("recharge_offer_phone_claims")
-      .select("phone_hash")
-      .eq("phone_hash", payerPhoneHash)
-      .maybeSingle();
-    if (phoneClaimError) throw phoneClaimError;
-    const isFirstTopup = firstTopup && offerStillValid && !priorPhoneClaim;
+    const [{ data: priorPhoneClaim, error: phoneClaimError }, { data: priorAccountClaim, error: accountClaimError }] = await Promise.all([
+      admin.from("recharge_offer_phone_claims").select("phone_hash").eq("phone_hash", payerPhoneHash).maybeSingle(),
+      admin.from("recharge_offer_claims").select("user_id").eq("user_id", user.id).maybeSingle(),
+    ]);
+    if (phoneClaimError || accountClaimError) throw phoneClaimError || accountClaimError;
+    const isFirstTopup = firstTopup && offerStillValid && !priorPhoneClaim && !priorAccountClaim;
     const offerBonus = isFirstTopup ? Math.min(Math.floor(coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
 
     reference = "MOSHIC" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
