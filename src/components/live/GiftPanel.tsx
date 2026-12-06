@@ -14,6 +14,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import CoinRechargeExperience from "@/components/wallet/CoinRechargeExperience";
+import Gift3DStage from "@/components/live/Gift3DStage";
 
 interface Gift {
   id: string;
@@ -539,7 +540,7 @@ export default function GiftPanel({
             {selectedGift && (
               <div className="shrink-0 border-t border-fuchsia-200/15 bg-[linear-gradient(110deg,rgba(217,70,239,.13),rgba(91,33,182,.16),rgba(14,165,233,.12))] px-3 py-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/20 p-1"><img src={selectedGift.iconUrl} alt={selectedGift.name} className="h-full w-full object-contain"/></div>
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/20 p-1">{selectedGift.modelUrl ? <Gift3DStage modelUrl={selectedGift.modelUrl} giftName={selectedGift.name} animationStyle={selectedGift.animationStyle} animationTier={getGiftTier(selectedGift)?.id} fallbackSrc={selectedGift.iconUrl} lazy /> : <img src={selectedGift.iconUrl} alt={selectedGift.name} className="h-full w-full object-contain"/>}</div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-extrabold text-white">{selectedGift.name}</p>
                     <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-amber-300"><MoshiCoin size={13}/>{(selectedGift.price * quantity).toLocaleString("fr-FR")} Coins</p>
