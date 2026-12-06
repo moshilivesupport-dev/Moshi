@@ -5,6 +5,17 @@
 
 begin;
 
+do $integer_amounts$
+begin
+  if not exists (select 1 from pg_constraint where conrelid='public.coin_packs'::regclass and conname='coin_packs_price_fcfa_integer_check') then
+    alter table public.coin_packs add constraint coin_packs_price_fcfa_integer_check check (price_fcfa = trunc(price_fcfa));
+  end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.gifts'::regclass and conname='gifts_price_integer_check') then
+    alter table public.gifts add constraint gifts_price_integer_check check (price = trunc(price));
+  end if;
+end;
+$integer_amounts$;
+
 alter table public.wallets
   add column if not exists coin_debt_balance bigint not null default 0
   check (coin_debt_balance >= 0);
