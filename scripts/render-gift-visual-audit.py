@@ -47,8 +47,16 @@ for category, group in sorted(groups.items()):
             if len(faces)>6000:
                 step=max(1,len(faces)//6000)
                 faces=faces[::step]
-            poly=Poly3DCollection(verts[faces], linewidths=0.08, edgecolors=(0.15,0.15,0.19,0.35))
-            poly.set_facecolor((0.72,0.57,0.83,0.95))
+            # Preserve the actual glTF material colors in the contact sheet.
+            face_colors=np.asarray(mesh.visual.face_colors) if hasattr(mesh.visual,"face_colors") else np.empty((0,4))
+            if len(face_colors)==len(mesh.faces):
+                if len(faces)!=len(mesh.faces):
+                    face_colors=face_colors[::max(1,len(mesh.faces)//len(faces))][:len(faces)]
+                face_colors=np.clip(face_colors.astype(float)/255.0,0,1)
+                face_colors[:,3]=np.maximum(face_colors[:,3],0.88)
+            else:
+                face_colors=(0.72,0.57,0.83,0.95)
+            poly=Poly3DCollection(verts[faces], linewidths=0.08, edgecolors=(0.12,0.10,0.16,0.38), facecolors=face_colors)
             ax.add_collection3d(poly)
             bounds=mesh.bounds
             center=bounds.mean(axis=0)
