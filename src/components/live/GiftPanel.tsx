@@ -9,7 +9,6 @@ import {
   Plus,
   Gift as GiftIcon,
   RefreshCw,
-  SlidersHorizontal,
   Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -436,7 +435,7 @@ export default function GiftPanel({
             role="dialog" aria-modal="true" aria-label="Cadeaux Moshi"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 260 }}
-            className="fixed inset-x-0 bottom-0 z-[70] flex h-[60dvh] max-h-[68dvh] min-h-[min(420px,60dvh)] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] shadow-[0_-18px_70px_rgba(0,0,0,.5)]"
+            className="fixed inset-x-0 bottom-0 z-[70] flex h-[76dvh] max-h-[82dvh] min-h-[min(520px,76dvh)] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] shadow-[0_-18px_70px_rgba(0,0,0,.5)]"
           >
             <div className="shrink-0 border-b border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(217,70,239,.13),transparent_48%),radial-gradient(ellipse_at_top_right,rgba(59,130,246,.12),transparent_48%)] px-4 pb-3 pt-2" onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => closeBySwipe(event.changedTouches[0]?.clientY ?? 0)}>
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/20" />
