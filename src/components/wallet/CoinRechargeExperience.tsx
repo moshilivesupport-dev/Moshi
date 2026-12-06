@@ -250,12 +250,11 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
               {packs.map((pack) => {
                 const isSelected = selectedId === pack.id;
                 const firstOfferBonus = offerVisible ? Math.min(Math.floor(pack.coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
-                const bonus = pack.bonus + firstOfferBonus;
-                const pct = pack.coins ? Math.floor((bonus / pack.coins) * 100) : 0;
+                const totalBonus = pack.bonus + firstOfferBonus;
                 return <button key={pack.id} onClick={() => { setSelectedId(pack.id); setCustomSelected(false); }} aria-pressed={isSelected} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${isSelected ? "border-violet-400 bg-[#F2EDFF] shadow-[0_0_0_1px_rgba(139,92,246,.25)]" : "border-[#EEEAF4] bg-white"}`}>
                   <CoinMark size={32}/>
-                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-black">{money(pack.coins)} coins</span>{bonus>0 && <span className={`mt-1 inline-flex rounded-full ${COIN_GRADIENT} px-2 py-0.5 text-[9px] font-black text-white`}>+{pct}% offerts</span>}{(pack.tag || (pack.is_popular ? "Populaire" : null)) && <span className="ml-1 inline-flex rounded-full bg-[#FFF2D3] px-2 py-0.5 text-[9px] font-black text-[#95621A]">{pack.tag || "Populaire"}</span>}</span>
-                  <span className="shrink-0 text-right text-[13px] font-black">{money(pack.price_fcfa)}<span className="block text-[9px] font-semibold text-[#8B879B]">FCFA</span><span className="block text-[9px] font-medium text-[#77748B]">{money(pack.coins)} + {money(bonus)} = {money(pack.coins + bonus)}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-black">{money(pack.coins)} coins</span>{firstOfferBonus>0 && <span className={`mt-1 inline-flex rounded-full ${COIN_GRADIENT} px-2 py-0.5 text-[9px] font-black text-white`}>+{Number(offer?.bonus_percent || 0)} % · {money(firstOfferBonus)} coins bonus</span>}{pack.bonus>0 && <span className="ml-1 inline-flex rounded-full bg-[#F2EDFF] px-2 py-0.5 text-[9px] font-bold text-violet-700">+{money(pack.bonus)} bonus pack</span>}{(pack.tag || (pack.is_popular ? "Populaire" : null)) && <span className="ml-1 inline-flex rounded-full bg-[#FFF2D3] px-2 py-0.5 text-[9px] font-black text-[#95621A]">{pack.tag || "Populaire"}</span>}</span>
+                  <span className="shrink-0 text-right text-[13px] font-black">{money(pack.price_fcfa)}<span className="block text-[9px] font-semibold text-[#8B879B]">FCFA</span><span className="block text-[9px] font-medium text-[#77748B]">{money(pack.coins)} + {money(totalBonus)} = {money(pack.coins + totalBonus)}</span></span>
                   {isSelected && <span className="absolute sr-only">Sélectionné</span>}
                 </button>;
               })}
