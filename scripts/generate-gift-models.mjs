@@ -179,7 +179,7 @@ function build(gift,index) {
  let signature=2166136261;
  for (const ch of gift.slug) signature=Math.imul(signature ^ ch.charCodeAt(0),16777619)>>>0;
  const detailTypes=["star","torus","sphere","cone","box","cylinder"];
- const detailCount=3+(signature%3);
+ const detailCount=0;
  for(let d=0;d<detailCount;d++){
   signature=(Math.imul(signature ^ (d+1),16777619)>>>0);
   const angle=(signature%10000)/10000*Math.PI*2;
@@ -193,7 +193,7 @@ function build(gift,index) {
   else if(type==="cylinder") add(type,x,height,z,size*.7,size*1.8,size*.7,(signature>>>12)%4);
   else add(type,x,height,z,size,size*(type==="star"?1.35:1),size*.72,(signature>>>12)%4);
  }
- add("cylinder",0,-1.25,0,.42,.035,.42,3);
+ // No generic display pedestal: keep the gift silhouette unobstructed.
  const bin=[],views=[],accessors=[],meshes=[],nodes=[];let offset=0;
  for(let i=0;i<parts.length;i++){
   const part=parts[i],g=geometry(part.t,index+i),pb=Buffer.alloc(g.p.length*4),ib=Buffer.alloc(g.ix.length*2);
