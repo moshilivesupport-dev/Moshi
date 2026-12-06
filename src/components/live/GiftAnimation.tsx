@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Volume2, VolumeX } from "lucide-react";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
+import Gift3DStage from "@/components/live/Gift3DStage";
 
 interface GiftAnimationProps {
   gift: {
@@ -11,6 +12,7 @@ interface GiftAnimationProps {
     icon?: string | null;
     iconUrl?: string | null;
     animationUrl?: string | null;
+    modelUrl?: string | null;
     animationType?: "none" | "banner" | "overlay" | "fullscreen" | null;
     presentationType?: "banner" | "overlay" | "fullscreen";
     name: string;
@@ -214,7 +216,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
                 <span className="text-xs font-extrabold">{gift.senderName}</span>
               </div>
-              <motion.img src={image} alt={gift.name} className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.4)]" animate={reducedMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: 2, ease: "easeInOut" }} />
+              {gift.modelUrl ? <div className="relative z-10 h-52 w-52"><Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} reducedMotion={reducedMotion} /></div> : <motion.img src={image} alt={gift.name} className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.4)]" animate={reducedMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: 2, ease: "easeInOut" }} />}
               <p className="relative z-10 mt-2 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Cadeau Moshi Élite</p>
               <p className="relative z-10 mt-1 max-w-full break-words text-[clamp(14px,4vw,20px)] font-black">{gift.senderName} a envoyé {gift.name}</p>
               {Number(gift.quantity || 1) > 1 && <p className="relative z-10 mt-1 text-sm font-black text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</p>}
@@ -239,7 +241,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-[10px] font-black">{senderInitial}</span>}
                 <span className="text-[11px] font-bold text-white/80">{gift.senderName}</span>
               </div>
-              <motion.img src={image} alt={gift.name} className="relative z-10 h-32 w-32 object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" animate={reducedMotion ? undefined : { y: [0, -10, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 2.1, repeat: 1 }} />
+              {gift.modelUrl ? <div className="relative z-10 h-36 w-36"><Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} reducedMotion={reducedMotion} /></div> : <motion.img src={image} alt={gift.name} className="relative z-10 h-32 w-32 object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" animate={reducedMotion ? undefined : { y: [0, -10, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 2.1, repeat: 1 }} />}
               <p className="relative z-10 mt-1 text-sm font-extrabold">{gift.name}</p>
               {Number(gift.quantity || 1) > 1 && <p className="relative z-10 text-xs font-black text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</p>}
             </motion.div>
