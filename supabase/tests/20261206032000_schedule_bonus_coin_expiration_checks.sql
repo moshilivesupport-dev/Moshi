@@ -15,4 +15,3 @@ begin
     raise exception 'La fonction d’expiration ne doit pas être accessible aux clients.';
   end if;
 end $$;
-select public.expire_wallet_bonus_coins() as expired_coins_processed;
