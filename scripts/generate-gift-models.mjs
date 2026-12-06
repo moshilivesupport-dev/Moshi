@@ -42,15 +42,15 @@ function geometry(type, seed) {
   [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].forEach(a=>v(...a));
   [0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,2,3,7,2,7,6,0,4,7,0,7,3,1,2,6,1,6,5].forEach(n=>ix.push(n));
  } else if(type==="sphere"){
-  const s=12+seed%5,r=8+seed%3;
+  const s=32+seed%9,r=24+seed%7;
   for(let y=0;y<=r;y++)for(let x=0;x<=s;x++){const a=Math.PI*y/r,b=2*Math.PI*x/s;v(Math.sin(a)*Math.cos(b),Math.cos(a),Math.sin(a)*Math.sin(b));}
   for(let y=0;y<r;y++)for(let x=0;x<s;x++){const a=y*(s+1)+x,b=a+s+1;ix.push(a,b,a+1,a+1,b,b+1);}
  } else if(type==="cylinder"||type==="cone"){
-  const s=18;for(let y=0;y<2;y++)for(let x=0;x<s;x++){const a=2*Math.PI*x/s,k=type==="cone"&&y?0.02:1;v(k*Math.cos(a),y?1:-1,k*Math.sin(a));}
+  const s=36;for(let y=0;y<2;y++)for(let x=0;x<s;x++){const a=2*Math.PI*x/s,k=type==="cone"&&y?0.02:1;v(k*Math.cos(a),y?1:-1,k*Math.sin(a));}
   for(let x=0;x<s;x++){const n=(x+1)%s;ix.push(x,n,s+x,n,s+n,s+x);}
   v(0,-1,0);v(0,1,0);for(let x=0;x<s;x++){const n=(x+1)%s;ix.push(2*s,x,n,2*s+1,s+n,s+x);}
  } else if(type==="torus"){
-  const s=24,t=8;for(let x=0;x<=s;x++)for(let y=0;y<=t;y++){const a=2*Math.PI*x/s,b=2*Math.PI*y/t;v((.72+.2*Math.cos(b))*Math.cos(a),.2*Math.sin(b),(.72+.2*Math.cos(b))*Math.sin(a));}
+  const s=48,t=18;for(let x=0;x<=s;x++)for(let y=0;y<=t;y++){const a=2*Math.PI*x/s,b=2*Math.PI*y/t;v((.72+.2*Math.cos(b))*Math.cos(a),.2*Math.sin(b),(.72+.2*Math.cos(b))*Math.sin(a));}
   for(let x=0;x<s;x++)for(let y=0;y<t;y++){const a=x*(t+1)+y,b=a+t+1;ix.push(a,b,a+1,a+1,b,b+1);}
  } else if(type==="heart"||type==="star"){
   const n=type==="heart"?32:10;
@@ -132,18 +132,25 @@ function build(gift,index) {
  for(let i=0;i<parts.length;i++){
   const part=parts[i],g=geometry(part.t,index+i),pb=Buffer.alloc(g.p.length*4),ib=Buffer.alloc(g.ix.length*2);
   g.p.forEach((v,j)=>pb.writeFloatLE(v,j*4));g.ix.forEach((v,j)=>ib.writeUInt16LE(v,j*2));
+  const normalValues=new Float32Array(g.p.length);
+  for(let q=0;q<g.ix.length;q+=3){const ia=g.ix[q],ibx=g.ix[q+1],ic=g.ix[q+2],ax=g.p[ia*3],ay=g.p[ia*3+1],az=g.p[ia*3+2];const ux=g.p[ibx*3]-ax,uy=g.p[ibx*3+1]-ay,uz=g.p[ibx*3+2]-az,vx=g.p[ic*3]-ax,vy=g.p[ic*3+1]-ay,vz=g.p[ic*3+2]-az;const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;for(const id of [ia,ibx,ic]){normalValues[id*3]+=nx;normalValues[id*3+1]+=ny;normalValues[id*3+2]+=nz;}}
+  for(let q=0;q<normalValues.length;q+=3){const len=Math.hypot(normalValues[q],normalValues[q+1],normalValues[q+2])||1;normalValues[q]/=len;normalValues[q+1]/=len;normalValues[q+2]/=len;}
+  const nb=Buffer.alloc(normalValues.length*4);normalValues.forEach((v,j)=>nb.writeFloatLE(v,j*4));
   while(offset%4){bin.push(0);offset++;}const po=offset;for(const b of pb)bin.push(b);offset+=pb.length;
   const pvi=views.push({buffer:0,byteOffset:po,byteLength:pb.length,target:34962})-1;
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let j=0;j<g.p.length;j+=3)for(let q=0;q<3;q++){min[q]=Math.min(min[q],g.p[j+q]);max[q]=Math.max(max[q],g.p[j+q]);}
   const pai=accessors.push({bufferView:pvi,componentType:5126,count:g.p.length/3,type:"VEC3",min,max})-1;
+  while(offset%4){bin.push(0);offset++;}const no=offset;for(const b of nb)bin.push(b);offset+=nb.length;
+  const nvi=views.push({buffer:0,byteOffset:no,byteLength:nb.length,target:34962})-1;
+  const nai=accessors.push({bufferView:nvi,componentType:5126,count:g.p.length/3,type:"VEC3"})-1;
   while(offset%4){bin.push(0);offset++;}const io=offset;for(const b of ib)bin.push(b);offset+=ib.length;
   const ivi=views.push({buffer:0,byteOffset:io,byteLength:ib.length,target:34963})-1;
   const iai=accessors.push({bufferView:ivi,componentType:5123,count:g.ix.length,type:"SCALAR"})-1;
-  meshes.push({name:gift.name+"-"+(i+1),primitives:[{attributes:{POSITION:pai},indices:iai,material:part.m,mode:4}]});
+  meshes.push({name:gift.name+"-"+(i+1),primitives:[{attributes:{POSITION:pai,NORMAL:nai},indices:iai,material:part.m,mode:4}]});
   nodes.push({name:gift.name+"-"+(i+1),mesh:i,translation:part.p,scale:part.s});
  }
- const doc={asset:{version:"2.0",generator:"Moshi Gift Atelier"},scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes,meshes,
-  materials:c.map((color,i)=>({name:gift.category+"-pbr-"+i,pbrMetallicRoughness:{baseColorFactor:color,metallicFactor:i===0?.55:.22,roughnessFactor:i===3?.32:.48}})),
+ const doc={asset:{version:"2.0",generator:"Moshi Gift Atelier PBR v2"},scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes,meshes,
+  materials:c.map((color,i)=>({name:gift.category+"-pbr-"+i,pbrMetallicRoughness:{baseColorFactor:color,metallicFactor:i===0?.72:i===2?.86:.28,roughnessFactor:i===3?.2:i===2?.24:.42},emissiveFactor:i===2?[.08,.055,.16]:i===3?[.035,.055,.09]:[0,0,0]})),
   buffers:[{byteLength:bin.length,uri:"data:application/octet-stream;base64,"+Buffer.from(bin).toString("base64")}],bufferViews:views,accessors};
  return JSON.stringify(doc);
 }
