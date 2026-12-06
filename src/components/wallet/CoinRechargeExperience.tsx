@@ -75,7 +75,21 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const offerStart = activeOffer?.offer_starts_at ? new Date(activeOffer.offer_starts_at).getTime() : profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const startAt = Math.max(offerStart, profile?.created_at ? new Date(profile.created_at).getTime() : 0);
     const end = startAt && activeOffer ? startAt + Number(activeOffer.duration_days || 7) * 86400000 : 0;
-    const visible = Boolean(activeOffer?.is_active && !(prior || []).length && end > Date.now());
+    let phoneEligible = true;
+    if (profile?.phone) {
+      try {
+        const eligibilityResponse = await fetch("/api/coins/topup/eligibility", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: profile.phone }),
+        });
+        const eligibility = await eligibilityResponse.json();
+        phoneEligible = Boolean(eligibilityResponse.ok && eligibility.eligible);
+      } catch {
+        phoneEligible = false;
+      }
+    }
+    const visible = Boolean(activeOffer?.is_active && !(prior || []).length && end > Date.now() && phoneEligible);
     setOffer(activeOffer);
     setOfferVisible(visible);
     setOfferEndsAt(visible ? end : null);
@@ -175,6 +189,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Impossible de préparer le paiement.");
       if (result.reference) { setReference(result.reference); setPaymentStatus("pending"); }
+      if (Number(result.offer_bonus || 0) <= 0) setOfferVisible(false);
       if (result.payment_url) window.location.assign(result.payment_url);
       else setPaymentOpen(false);
     } catch (e) { setError(e instanceof Error ? e.message : "Erreur pendant le paiement."); }
@@ -270,7 +285,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
             <button onClick={() => setOperator("MOOV_TG")} className={`rounded-xl border p-3 text-sm font-bold ${operator==="MOOV_TG"?"border-violet-400 bg-violet-50 text-violet-800":"border-gray-200"}`}>Moov Money</button>
           </div>
           <label className="mb-2 block text-xs font-bold text-[#4B4760]">Numéro de téléphone</label>
-          <div className="flex items-center gap-2 rounded-xl border border-[#E8E3F0] px-3 py-3"><Smartphone size={17} className="text-violet-600"/><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" type="tel" placeholder="+228 90 00 00 00" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></div>
+          <div className="flex items-center gap-2 rounded-xl border border-[#E8E3F0] px-3 py-3"><Smartphone size={17} className="text-violet-600"/><input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={async () => { if (!phone.trim()) return; try { const response = await fetch("/api/coins/topup/eligibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) }); const result = await response.json(); if (response.ok) { setOfferVisible(Boolean(result.eligible)); setOfferEndsAt(result.eligible && result.offerEndsAt ? Number(result.offerEndsAt) : null); } } catch { setOfferVisible(false); setOfferEndsAt(null); } }} inputMode="tel" type="tel" placeholder="+228 90 00 00 00" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></div>
           {error && <p className="mt-3 rounded-lg bg-violet-50 p-2 text-xs text-violet-700">{error}</p>}
           <button disabled={submitting || !phone.trim() || (!selected && !customSelected)} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {money(payablePrice)} FCFA</button>
         </div>
