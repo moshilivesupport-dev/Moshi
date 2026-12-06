@@ -57,7 +57,7 @@ for category, group in sorted(groups.items()):
                 face_colors[:,3]=np.maximum(face_colors[:,3],0.88)
             else:
                 face_colors=(0.72,0.57,0.83,0.95)
-            poly=Poly3DCollection(verts[faces], linewidths=0.08, edgecolors=(0.12,0.10,0.16,0.38), facecolors=face_colors)
+            poly=Poly3DCollection(verts[faces], linewidths=0, edgecolors="none", facecolors=face_colors)
             ax.add_collection3d(poly)
             bounds=np.array([verts.min(axis=0), verts.max(axis=0)])
             center=bounds.mean(axis=0)
