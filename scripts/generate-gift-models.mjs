@@ -193,7 +193,7 @@ function build(gift,index) {
   else if(type==="cylinder") add(type,x,height,z,size*.7,size*1.8,size*.7,(signature>>>12)%4);
   else add(type,x,height,z,size,size*(type==="star"?1.35:1),size*.72,(signature>>>12)%4);
  }
- add("cylinder",0,-1.25,0,.9,.12,.9,3);
+ add("cylinder",0,-1.25,0,.42,.035,.42,3);
  const bin=[],views=[],accessors=[],meshes=[],nodes=[];let offset=0;
  for(let i=0;i<parts.length;i++){
   const part=parts[i],g=geometry(part.t,index+i),pb=Buffer.alloc(g.p.length*4),ib=Buffer.alloc(g.ix.length*2);
