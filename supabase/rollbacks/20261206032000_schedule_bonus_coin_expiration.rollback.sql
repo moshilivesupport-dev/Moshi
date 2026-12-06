@@ -15,6 +15,7 @@ $unschedule$;
 
 drop function if exists public.expire_wallet_bonus_coins();
 drop table if exists public.wallet_coin_purchase_lots;
+alter table public.wallet_coin_bonus_lots drop column if exists coins_expired;
 
 -- Restaurer la version du déclencheur installée par 20261206031000.
 create or replace function public.sync_wallet_coin_buckets()
