@@ -226,7 +226,14 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               {!reducedMotion && <div className="pointer-events-none absolute inset-0 z-0">{Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 37) % 96}%`, top: `${(index * 23) % 90}%` }} animate={{ y: [0, -30, 8], opacity: [0, 1, 0], scale: [0.5, 1.5, 0.3] }} transition={{ duration: 1.5 + (index % 4) * 0.2, repeat: 2, delay: (index % 8) * 0.08 }} />)}</div>}
             </motion.div>
           ) : isPremium ? (
-            <motion.div initial={reducedMotion ? false : { y: 40, scale: 0.75, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: "spring", stiffness: 150, damping: 17 }} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
+            <>
+              <motion.div initial={reducedMotion ? false : { x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -40, opacity: 0 }} className="absolute left-2 top-3 z-20 flex max-w-[min(86vw,340px)] items-center gap-2 rounded-full border border-white/15 bg-black/55 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
+                {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
+                <span className="min-w-0 break-words text-[clamp(9px,2.8vw,11px)] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
+                <img src={image} alt="" className="h-9 w-9 shrink-0 object-contain" />
+                {Number(gift.quantity || 1) > 1 && <span className="shrink-0 text-xs font-black tabular-nums text-amber-200">×{gift.quantity}</span>}
+              </motion.div>
+              <motion.div initial={reducedMotion ? false : { y: 40, scale: 0.75, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: "spring", stiffness: 150, damping: 17 }} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
               {!reducedMotion && Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 31) % 96}%`, top: `${(index * 19) % 88}%` }} animate={{ y: [0, -24, 8], opacity: [0, 1, 0] }} transition={{ duration: 1.3 + (index % 4) * 0.15, repeat: 1, delay: (index % 6) * 0.08 }} />)}
               <div className="relative z-10 mb-2 flex items-center gap-2">
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-[10px] font-black">{senderInitial}</span>}
@@ -236,6 +243,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               <p className="relative z-10 mt-1 text-sm font-extrabold">{gift.name}</p>
               {Number(gift.quantity || 1) > 1 && <p className="relative z-10 text-xs font-black text-amber-200">×{gift.quantity}</p>}
             </motion.div>
+            </>
           ) : (
             <motion.div initial={{ x: -45, opacity: 0, scale: 0.94 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: -65, opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }} className="flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
               {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
