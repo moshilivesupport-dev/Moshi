@@ -108,6 +108,72 @@ function build(gift,index) {
   else if(/piano|studio|platine/.test(n)){add("box",0,0,0,1,.42,.7,0);add("box",0,.48,0,.92,.08,.62,1);for(let i=0;i<7;i++)add("box",-.75+i*.25,.62,.3,.09,.12,.28,3);}
   else {add("cylinder",0,0,0,.38,.75,.38,0);add("torus",0,.78,0,.42,.42,.16,1);add("cylinder",0,-.8,0,.08,.25,.08,2);add("box",0,-1,0,.42,.08,.3,2);}break;
  }
+ // Individual object features make models recognizable instead of using one generic shape per theme.
+ const slug=gift.slug;
+ if(gift.category==="animaux"){
+  if(/poisson|dauphin|requin|baleine|koi/.test(slug)){add("sphere",0,.12,.5,.34,.2,.42,1);add("star",0,.05,-.88,.42,.3,.12,2);add("cone",-.28,.05,-.42,.18,.35,.12,2);}
+  if(/aigle|perroquet|phenix|papillon/.test(slug)){add("sphere",-.62,.45,-.1,.52,.2,.16,1);add("sphere",.62,.45,-.1,.52,.2,.16,1);}
+  if(/elephant/.test(slug)){add("cylinder",0,-.08,.72,.13,.55,.13,0);add("sphere",-.42,.55,.28,.3,.38,.12,1);add("sphere",.42,.55,.28,.3,.38,.12,1);}
+  if(/lion|tigre/.test(slug)){for(let q=0;q<12;q++){const a=q*Math.PI/6;add("cone",Math.cos(a)*.48,.62+Math.sin(a)*.48,.02,.1,.24,.1,2);}}
+  if(/dragon|griffon/.test(slug)){add("cone",-.38,.7,-.5,.24,.65,.14,2);add("cone",.38,.7,-.5,.24,.65,.14,2);add("sphere",-.62,-.35,-.3,.42,.15,.15,1);add("sphere",.62,-.35,-.3,.42,.15,.15,1);}
+ }
+ if(gift.category==="vehicules"){
+  add("box",0,.42,.52,.42,.18,.07,2);add("box",0,.42,-.52,.42,.18,.07,2);
+  for(const x of [-.55,.55]){add("sphere",x,.18,.55,.12,.08,.06,3);add("sphere",x,.18,-.55,.12,.08,.06,3);}
+  if(/velo|scooter|moto|kart/.test(slug)){add("torus",-.72,-.3,0,.32,.32,.1,3);add("torus",.72,-.3,0,.32,.32,.1,3);}
+  if(/helicoptere/.test(slug)){add("cylinder",0,1.1,0,.07,.18,.07,2);add("box",0,1.25,0,1.3,.035,.06,3);}
+  if(/jet|avion/.test(slug)){add("cone",0,.05,-1.3,.2,.55,.2,2);add("box",0,.08,.15,1.3,.08,.4,1);}
+  if(/yacht/.test(slug)){add("cone",0,-.1,-1.1,.8,.28,.5,0);add("cylinder",0,.55,0,.06,.8,.06,2);}
+  if(/vaisseau/.test(slug)){add("cone",0,.15,-1.2,.5,.8,.5,2);for(let q=0;q<4;q++){const a=q*Math.PI/2;add("cylinder",Math.cos(a)*.8,-.15,Math.sin(a)*.8,.13,.35,.13,3);}}
+ }
+ if(gift.category==="nourriture"){
+  if(/fraise/.test(slug)){for(let q=0;q<9;q++){const a=q*2.4;orb(Math.cos(a)*.28,.08+q%3*.12,Math.sin(a)*.28,.045,3);}add("cone",0,.58,0,.2,.22,.2,2);}
+  if(/cupcake|gateau|anniversaire/.test(slug)){for(let q=0;q<8;q++){const a=q*Math.PI/4;orb(Math.cos(a)*.42,.55,Math.sin(a)*.42,.13,1);}add("cylinder",0,.78,0,.08,.2,.08,2);}
+  if(/sushi/.test(slug)){for(let q=0;q<5;q++){const a=q*Math.PI*2/5;add("sphere",Math.cos(a)*.58,.12,Math.sin(a)*.58,.24,.18,.28,1);}}
+  if(/fontaine|chocolat/.test(slug)){add("cylinder",0,.62,0,.13,.75,.13,2);add("torus",0,.2,0,.55,.55,.12,1);add("torus",0,-.2,0,.72,.72,.12,1);}
+ }
+ if(gift.category==="maisons"){
+  for(const x of [-.48,.48])for(const y of [.18,.58]){add("box",x,y,.82,.17,.16,.035,3);add("box",x,y,.86,.025,.18,.02,2);add("box",x,y,.86,.18,.025,.02,2);}
+  if(/chateau|palais|royaume|empire/.test(slug)){for(const x of [-.8,0,.8]){add("cylinder",x,.98,-.2,.12,.82,.12,2);add("cone",x,1.58,-.2,.22,.34,.22,1);}}
+  if(/piscine|ile/.test(slug)){add("box",0,-.62,1,1.1,.08,.42,3);add("torus",0,-.48,1,.75,.25,.06,2);}
+ }
+ if(gift.category==="amour"){
+  if(/bague/.test(slug)){add("torus",0,-.15,0,.56,.56,.16,1);add("star",0,.48,0,.3,.3,.16,2);}
+  if(/rose|bouquet/.test(slug)){for(let q=0;q<5;q++){const a=q*Math.PI*2/5;add("cylinder",Math.cos(a)*.25,-.25,Math.sin(a)*.25,.035,.72,.035,2);add("sphere",Math.cos(a)*.25,.3,Math.sin(a)*.25,.16,.13,.13,1);}}
+  if(/fleche/.test(slug)){add("cylinder",0,.2,-.4,.045,1.25,.045,2);add("cone",0,.95,-.4,.2,.34,.2,1);}
+  if(/nounours/.test(slug)){add("sphere",-.42,.85,.1,.24,.25,.2,1);add("sphere",.42,.85,.1,.24,.25,.2,1);}
+ }
+ if(gift.category==="fin_annee"){
+  if(/flocon/.test(slug)){for(let q=0;q<6;q++){const a=q*Math.PI/3;add("box",Math.cos(a)*.38,.35,Math.sin(a)*.38,.055,.48,.055,3);}}
+  if(/boule/.test(slug)){add("torus",0,.82,0,.16,.16,.07,2);add("cylinder",0,.66,0,.12,.12,.12,2);}
+  if(/traineau/.test(slug)){add("box",0,-.55,0,1.15,.18,.52,1);add("torus",-.55,-.78,0,.48,.18,.08,2);add("torus",.55,-.78,0,.48,.18,.08,2);}
+  if(/bonhomme/.test(slug)){orb(0,.72,0,.5,3);orb(0,-.08,0,.68,3);add("cone",0,.76,.48,.12,.35,.12,1);}
+ }
+ if(gift.category==="ceremonies"){
+  if(/ballon/.test(slug)){add("cone",0,-.45,0,.08,.25,.08,2);add("cylinder",0,-.78,0,.018,.5,.018,3);}
+  if(/trophee|medaille/.test(slug)){add("torus",0,.7,0,.42,.42,.12,2);add("box",-.34,.42,0,.12,.52,.08,1);add("box",.34,.42,0,.12,.52,.08,1);}
+  if(/tapis/.test(slug)){add("box",0,-.8,0,.8,.06,1.2,1);}
+  if(/concert|festival|stade/.test(slug)){for(let x of [-.8,-.4,0,.4,.8])add("box",x,-.25,-.55,.12,.95,.1,2);add("torus",0,.65,-.55,.95,.25,.08,3);}
+ }
+ if(gift.category==="nature"){
+  if(/fleur|marguerite|tulipe|hibiscus|tournesol|lotus/.test(slug)){add("cylinder",0,-.45,0,.055,.95,.055,2);for(let q=0;q<8;q++){const a=q*Math.PI/4;add("sphere",Math.cos(a)*.34,.48,Math.sin(a)*.34,.22,.12,.18,1);}orb(0,.5,0,.2,0);}
+  if(/cascade|lac|ocean/.test(slug)){add("box",0,-.55,0,1.05,.08,.75,3);for(let q=0;q<4;q++)add("torus",0,-.35+q*.16,.4,.5+q*.08,.12,.04,2);}
+  if(/arc-en-ciel/.test(slug)){for(let q=0;q<5;q++)add("torus",0,.2,0,.95-q*.12,.85-q*.12,.06,q%3);}
+ }
+ if(gift.category==="fantaisie"){
+  if(/potion/.test(slug)){add("cylinder",0,.35,0,.38,.62,.38,1);add("cylinder",0,1.02,0,.16,.22,.16,2);add("torus",0,1.17,0,.2,.2,.08,3);}
+  if(/griffon|dragon/.test(slug)){add("sphere",-.62,.35,-.15,.5,.16,.4,1);add("sphere",.62,.35,-.15,.5,.16,.4,1);}
+  if(/phare/.test(slug)){add("cylinder",0,.4,0,.24,1.1,.24,3);add("cone",0,1.22,0,.32,.24,.32,2);add("torus",0,1.38,0,.48,.12,.08,1);}
+  if(/cite|temple/.test(slug)){for(let x of [-.72,-.24,.24,.72]){add("cylinder",x,.15,0,.1,.95,.1,3);add("cone",x,.8,0,.2,.3,.2,2);}}
+  if(/supernova|galaxie|univers/.test(slug)){for(let q=0;q<3;q++)add("torus",0,.25,0,.85-q*.2,.5-q*.12,.06,q);}
+ }
+ if(gift.category==="musique"){
+  if(/guitare|violon|saxophone/.test(slug)){add("cylinder",0,.95,.15,.035,.95,.035,2);for(let q=0;q<4;q++)add("cylinder",-.12+q*.08,.95,.2,.009,.95,.009,3);}
+  if(/piano/.test(slug)){for(let q=0;q<7;q++)add("box",-.72+q*.24,.7,.38,.07,.12,.24,3);add("box",0,.9,-.35,.8,.06,.08,2);}
+  if(/batterie|tambour/.test(slug)){for(let q=0;q<3;q++){const a=q*Math.PI*2/3;add("cylinder",Math.cos(a)*.55,.2,Math.sin(a)*.55,.3,.28,.3,1);}}
+  if(/microphone/.test(slug)){add("sphere",0,1.12,0,.18,.3,.18,3);add("cylinder",0,.55,0,.08,.65,.08,2);}
+  if(/platine|dj/.test(slug)){add("torus",-.4,.65,.1,.38,.38,.06,3);add("torus",.4,.65,.1,.38,.38,.06,3);}
+ }
  // A deterministic per-gift signature adds distinct silhouette details instead of
  // relying only on the shared category archetype. It never changes catalog data.
  let signature=2166136261;
