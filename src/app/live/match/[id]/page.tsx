@@ -627,6 +627,24 @@ export default function LiveMatchPage() {
   }, [id, supabase]);
 
   useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    giftAnimationConfigRef.current = null;
+    setGiftAnimationConfig(null);
+    void supabase.from("gift_animation_config")
+      .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
+      .eq("id", true)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error || !data) { console.error("Configuration des animations cadeaux indisponible :", error); return; }
+        const config = data as MatchGiftAnimationConfig;
+        giftAnimationConfigRef.current = config;
+        setGiftAnimationConfig(config);
+      });
+    return () => { cancelled = true; };
+  }, [id, supabase]);
+  useEffect(() => {
     void loadLive();
     void loadDonors();
 
