@@ -157,10 +157,35 @@ def make_animal(slug, mats):
         sphere("Bird head",(0,.06,1.58),(.36,.34,.38),body)
         sphere("Wing left",(-.58,-.02,1.02),(.42,.16,.52),accent)
         sphere("Wing right",(.58,-.02,1.02),(.42,.16,.52),accent)
-        cone("Beak",(0,.42,1.52),.16,.42,accent,24).rotation_euler[0]=math.pi/2
-        cone("Crest",(0,0,1.98),.14,.35,light)
-        rod("Leg left",(-.2,0,.48),(-.2,0,.12),.055,dark)
-        rod("Leg right",(.2,0,.48),(.2,0,.12),.055,dark)
+        if "flamant" in slug:
+            rod("Flamingo long neck",(0,.18,1.35),(0,.3,2.12),.105,body)
+            sphere("Flamingo head",(0,.3,2.16),(.2,.22,.2),body)
+            cone("Flamingo hooked beak",(0,.52,2.12),.09,.3,dark,24)
+            for x in (-.18,.18):
+                rod("Flamingo long leg",(x,0,.48),(x,-.02,.05),.035,dark)
+                rod("Flamingo foot",(x,-.02,.05),(x,.2,.05),.03,dark)
+        elif "paon" in slug:
+            for i in range(9):
+                a=math.pi*(i/8)
+                x=math.cos(a)*.9
+                z=1.0+math.sin(a)*1.05
+                rod("Peacock tail shaft",(0,-.12,.75),(x,-.12,z),.035,accent)
+                sphere("Peacock eye feather",(x,-.14,z),(.14,.06,.2),light)
+                sphere("Peacock feather jewel",(x,-.205,z),(.07,.035,.1),dark)
+            cone("Peacock beak",(0,.42,1.52),.13,.35,accent,24).rotation_euler[0]=math.pi/2
+        elif "perroquet" in slug:
+            cone("Parrot curved upper beak",(0,.45,1.5),.2,.38,dark,24).rotation_euler[0]=math.pi/2
+            cone("Parrot lower beak",(0,.43,1.34),.12,.22,light,24).rotation_euler[0]=math.pi/2
+            for i in range(4):
+                sphere("Parrot tail feather",(-.24+i*.16,-.04,.25),(.07,.09,.48),accent)
+        else:
+            cone("Eagle hooked beak",(0,.45,1.5),.18,.42,dark,24).rotation_euler[0]=math.pi/2
+            for x in (-.25,.25):
+                sphere("Bird brow",(x,.36,1.72),(.18,.08,.08),light)
+        if "flamant" not in slug:
+            cone("Crest",(0,0,1.98),.14,.35,light)
+            rod("Leg left",(-.2,0,.48),(-.2,0,.12),.055,dark)
+            rod("Leg right",(.2,0,.48),(.2,0,.12),.055,dark)
         eye_pair(1.62,.35,.16,light,dark)
     else:
         sphere("Animal torso",(0,0,.9),(.78,.46,.48),body)
@@ -168,7 +193,29 @@ def make_animal(slug, mats):
         for x in (-.48,.48):
             for y in (-.22,.25):
                 rod("Leg",(x,y,.72),(x,y,.12),.13,accent)
-        if "lapin" in slug:
+        if "panda" in slug:
+            for x in (-.22,.22):
+                sphere("Panda black eye patch",(x,.69,1.53),(.16,.055,.19),dark)
+                sphere("Panda eye",(x,.75,1.55),(.055,.035,.065),light)
+            sphere("Panda nose",(0,.78,1.28),(.09,.05,.07),dark)
+            sphere("Panda shoulder patch left",(-.55,.1,.95),(.2,.12,.25),dark)
+            sphere("Panda shoulder patch right",(.55,.1,.95),(.2,.12,.25),dark)
+        elif "chat" in slug:
+            cone("Cat ear left",(-.25,.35,1.83),.16,.48,accent)
+            cone("Cat ear right",(.25,.35,1.83),.16,.48,accent)
+            for x in (-.16,.16):
+                sphere("Cat eye",(x,.72,1.5),(.055,.035,.075),dark)
+            for z in (1.22,1.3):
+                rod("Cat whisker left",(-.18,.72,z),(-.62,.72,z+.05),.012,light)
+                rod("Cat whisker right",(.18,.72,z),(.62,.72,z+.05),.012,light)
+            rod("Cat tail",(.65,-.05,.95),(1.0,-.05,1.5),.07,accent)
+        elif "chiot" in slug or "chien" in slug:
+            sphere("Puppy floppy ear left",(-.42,.28,1.42),(.22,.16,.38),accent)
+            sphere("Puppy floppy ear right",(.42,.28,1.42),(.22,.16,.38),accent)
+            sphere("Puppy muzzle",(0,.72,1.28),(.28,.18,.2),light)
+            sphere("Puppy nose",(0,.87,1.32),(.09,.06,.08),dark)
+            rod("Puppy wagging tail",(.65,-.05,.98),(1.0,-.05,1.45),.09,accent)
+        elif "lapin" in slug:
             sphere("Long ear left",(-.22,.34,2.0),(.14,.17,.52),accent)
             sphere("Long ear right",(.22,.34,2.0),(.14,.17,.52),accent)
         elif "elephant" in slug:
@@ -702,8 +749,45 @@ def build_gift(gift):
             for x in (-.72,.72):
                 for y in (-.32,.32):
                     cylinder("DJ control knob",(x,y,.79),.07,.09,mats[3])
+        elif any(token in name for token in ("scene", "concert", "festival", "orchestre", "tournee", "stade", "superstar", "legende", "enregistrement")):
+            # Stage gifts are intentionally different architectural miniatures.
+            cube("Stage deck",(0,0,.28),(2.0,1.25,.22),mats[2],.08)
+            if "scene" in name or "stade" in name:
+                for x in (-.82,-.42,0,.42,.82):
+                    cylinder("Stage truss column",(x,0,.92),.055,1.15,mats[2])
+                cube("Stage overhead truss",(0,0,1.55),(2.0,.12,.12),mats[1],.04)
+                for x in (-.68,-.22,.22,.68):
+                    cylinder("Moving head spotlight",(x,-.08,1.38),.13,.18,mats[3])
+                cube("LED backdrop",(0,.48,1.0),(1.55,.08,.72),mats[0],.05)
+            elif "concert" in name or "festival" in name:
+                cube("Festival LED wall",(0,.45,1.0),(1.65,.1,.95),mats[0],.06)
+                for x in (-.72,.72):
+                    cylinder("Line array speaker",(x,-.25,1.05),.22,.82,mats[3])
+                for x in (-.55,-.18,.18,.55):
+                    cone("Concert beam",(x,-.05,1.75),.18,.72,mats[1])
+            elif "orchestre" in name:
+                for row in range(2):
+                    for i in range(4):
+                        x=(i-1.5)*.42
+                        z=.65+row*.34
+                        sphere("Orchestra instrument body",(x,.18+row*.18,z),(.15,.13,.2),mats[(i+row)%4])
+                        rod("Orchestra instrument neck",(x,.18+row*.18,z+.12),(x,.18+row*.18,z+.48),.025,mats[2])
+                cube("Conductor podium",(0,-.42,.48),(.42,.34,.42),mats[1],.06)
+            elif "tournee" in name:
+                cube("Tour bus body",(0,0,.85),(1.75,.68,.85),mats[0],.16)
+                for x in (-.62,-.2,.22,.64):
+                    cube("Tour bus window",(x,-.35,1.02),(.28,.035,.28),mats[3],.03)
+                for x in (-.55,.55):
+                    torus("Tour bus wheel",(x,-.05,.3),.18,.07,mats[2],(math.pi/2,0,0))
+            else:
+                cylinder("Music hall pedestal",(0,0,.24),.72,.28,mats[2])
+                cube("Recording console",(0,0,.72),(1.5,.62,.35),mats[0],.08)
+                for x in (-.52,.52):
+                    cylinder("Studio monitor",(x,.1,1.12),.18,.42,mats[3])
+                for x in (-.32,-.1,.1,.32):
+                    cube("Studio fader",(x,-.34,.93),(.045,.22,.025),mats[1],.01)
         else:
-            # Fallback is a stage-worthy music object, not an emoji-like token.
+            # Distinct sculptural award rather than reusing the scene-stage archetype.
             cylinder("Music award pedestal",(0,0,.22),.58,.3,mats[2])
             torus("Music award ring",(0,0,1.0),.55,.12,mats[1])
             sphere("Music award center",(0,0,1.0),(.3,.18,.3),mats[0])
