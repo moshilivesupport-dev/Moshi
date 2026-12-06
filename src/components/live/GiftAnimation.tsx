@@ -87,7 +87,13 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   const type = gift?.presentationType || gift?.animationType || "banner";
   const elite = type === "fullscreen";
   const premium = type === "overlay";
-  const duration = elite ? 6500 : premium ? 2600 : 5000;
+  const defaultDuration = elite ? 6500 : premium ? 2600 : 5000;
+  const minimumDuration = elite ? 4000 : premium ? 2000 : 3500;
+  const maximumDuration = elite ? 8000 : premium ? 3000 : 6000;
+  const requestedDuration = Number(gift?.animationDurationMs);
+  const duration = Number.isFinite(requestedDuration) && requestedDuration > 0
+    ? Math.min(maximumDuration, Math.max(minimumDuration, requestedDuration))
+    : defaultDuration;
   const key = String(gift?.id || gift?.name || "gift") + "-" + String(gift?.updatedAt || 0);
 
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
