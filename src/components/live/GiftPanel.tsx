@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import CoinRechargeExperience from "@/components/wallet/CoinRechargeExperience";
+import Gift3DStage from "@/components/live/Gift3DStage";
 
 interface Gift {
   id: string;
@@ -521,7 +522,28 @@ export default function GiftPanel({
                           setSelectedGift(gift); setQuantity(1); setComboReady(false);
                         }} aria-pressed={selected} className="flex w-full min-w-0 flex-col items-center gap-1">
                           <motion.span animate={selected ? { rotate: [0, 4, -4, 0], scale: [1, 1.05, 1] } : { rotate: 0, scale: 1 }} transition={selected ? { duration: comboWindowMs / 1000, repeat: Infinity, ease: "easeInOut" } : { duration: comboPressMs / 1000 }} className="flex h-[64px] w-full items-center justify-center">
-                            <img src={gift.iconUrl} alt={gift.name} loading="lazy" decoding="async" draggable={false} className="h-[60px] w-[60px] object-contain drop-shadow-[0_5px_8px_rgba(0,0,0,.28)]" />
+                            {gift.modelUrl ? (
+                              <Gift3DStage
+                                modelUrl={gift.modelUrl}
+                                giftName={gift.name}
+                                animationStyle={gift.animationStyle}
+                                animationTier={gift.animationTier}
+                                reducedMotion
+                                lazy
+                                fallbackSrc={gift.iconUrl}
+                                fallbackIcon={gift.icon || "🎁"}
+                              />
+                            ) : (
+                              <img
+                                src={gift.iconUrl}
+                                alt={gift.name}
+                                loading="lazy"
+                                decoding="async"
+                                draggable={false}
+                                onError={(event) => { event.currentTarget.style.display = "none"; }}
+                                className="h-[60px] w-[60px] object-contain drop-shadow-[0_5px_8px_rgba(0,0,0,.28)]"
+                              />
+                            )}
                           </motion.span>
                           <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
                           {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
