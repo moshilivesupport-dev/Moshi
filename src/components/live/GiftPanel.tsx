@@ -105,7 +105,8 @@ export default function GiftPanel({
   const [bagNow, setBagNow] = useState(Date.now());
   const previouslyAvailableBagIds = useRef<Set<string>>(new Set());
   const [rechargeOpen, setRechargeOpen] = useState(false);
-  const [rechargeRequiredCoins, setRechargeRequiredCoins] = useState(1000);
+  const [rechargeRequiredCoins, setRechargeRequiredCoins] = useState(0);
+  const [minimumCoinPurchase, setMinimumCoinPurchase] = useState(0);
   const [liveBalance, setLiveBalance] = useState(balance);
 
   const loadGifts = useCallback(async () => {
@@ -123,20 +124,33 @@ export default function GiftPanel({
       .from("gift_tiers")
       .select("id,name,price_min,price_max,type_animation,sort_order")
       .order("sort_order", { ascending: true });
+    const { data: economyConfig, error: economyError } = await supabase
+      .from("coin_economy_config")
+      .select("min_purchase_coins")
+      .eq("id", true)
+      .maybeSingle();
     const { data: animationConfig, error: animationConfigError } = await supabase
       .from("gift_animation_config")
       .select("combo_window_ms,combo_press_ms")
       .eq("id", true)
       .maybeSingle();
 
-    if (error || tierError) {
+    if (error || tierError || economyError || !economyConfig) {
       console.error("Chargement cadeaux:", error || tierError);
       setGifts([]);
       setGiftTiers([]);
-      setLoadError((error || tierError || animationConfigError)?.message || "Configuration des cadeaux indisponible.");
+      setLoadError((error || tierError || economyError || animationConfigError)?.message || "Configuration des cadeaux ou du portefeuille indisponible.");
       setLoading(false);
       return;
     }
+
+    const minimumCoins = Number(economyConfig.min_purchase_coins);
+    if (!Number.isSafeInteger(minimumCoins) || minimumCoins < 1) {
+      setLoadError("Le minimum de recharge des coins n’est pas configuré.");
+      setLoading(false);
+      return;
+    }
+    setMinimumCoinPurchase(minimumCoins);
 
     const normalizedTiers: GiftTier[] = (tierRows || []).map((item) => ({
       id: item.id === "popular" ? "populaire" : String(item.id),
@@ -360,7 +374,7 @@ export default function GiftPanel({
     maxQuantity >= quantity &&
     totalPrice <= safeBalance;
   const missingCoins = Math.max(0, totalPrice - safeBalance);
-  const requiredRechargeCoins = Math.max(1000, missingCoins);
+  const requiredRechargeCoins = Math.max(minimumCoinPurchase, missingCoins);
 
   const handleSend = async (keepOpen = false) => {
     if (!selectedGift || !canAfford || sending) return;
@@ -427,7 +441,7 @@ export default function GiftPanel({
                 <div className="min-w-0">
                   <h2 className="text-[17px] font-extrabold leading-tight text-white">Cadeaux Moshi</h2>
                   <p className="mt-0.5 text-[11px] text-white/45">Fais plaisir à ton créateur préféré</p>
-                  <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : 1000); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
+                  <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : minimumCoinPurchase); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
                 </div>
                 <button type="button" onClick={handleClose} disabled={sending} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-90"><X size={19} /></button>
               </div>
