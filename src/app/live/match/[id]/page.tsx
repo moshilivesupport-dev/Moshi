@@ -757,13 +757,23 @@ export default function LiveMatchPage() {
               recentBannerCombosRef.current.set(comboKey, { id: comboId, quantity: comboQuantity, updatedAt: now });
             }
           } else if (presentation === "overlay") {
+            if (pendingCount + 1 < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
+            }
             if (pendingCount < animationConfig.max_pending_animations) {
               giftQueueCountRef.current += 1;
               setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
             }
-          } else if (pendingCount < animationConfig.max_pending_animations) {
-            giftQueueCountRef.current += 1;
-            setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+          } else {
+            if (pendingCount + 1 < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
+            }
+            if (pendingCount < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+            }
           }
         }
       )
