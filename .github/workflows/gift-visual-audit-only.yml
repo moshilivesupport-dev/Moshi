@@ -23,23 +23,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y blender python3-pip libegl1 libgl1 libgl1-mesa-dri libglx-mesa0
           python -m pip install --disable-pip-version-check pillow
-      - name: Install NumPy into Blender's embedded Python
+      - name: Install NumPy for Blender's Python runtime
         run: |
-          BLENDER_PY="$(find /usr/lib/blender -type f -path '*/bin/python3*' -executable | head -n 1)"
-          if [ -z "$BLENDER_PY" ]; then
-            echo "Blender embedded Python interpreter not found"
-            exit 1
-          fi
-          echo "Using Blender Python: $BLENDER_PY"
-          "$BLENDER_PY" -m ensurepip --upgrade
-          "$BLENDER_PY" -m pip install --disable-pip-version-check --no-cache-dir numpy
-          "$BLENDER_PY" -c "import numpy; print('Blender NumPy:', numpy.__version__)"
+          python -m pip install --disable-pip-version-check --no-cache-dir numpy
+          python -c "import numpy; print('NumPy:', numpy.__version__)"
+          echo "BLENDER_PYTHONPATH=$(python -m site --user-site)" >> "$GITHUB_ENV"
       - name: Confirm catalog is exactly 242 GLTF files
         run: |
           count=$(find public/gifts/models -maxdepth 1 -type f -name '*.gltf' | wc -l)
           echo "Found $count GLTF models"
           test "$count" -eq 242
       - name: Render all 242 models with Blender
+        env:
+          PYTHONPATH: ${{ env.BLENDER_PYTHONPATH }}
         run: blender --background --python scripts/render-gift-visual-audit-blender.py
       - name: Build category contact sheets
         run: python scripts/render-gift-visual-audit.py
