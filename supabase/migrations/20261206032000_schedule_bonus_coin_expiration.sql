@@ -4,6 +4,9 @@
 
 begin;
 
+alter table public.wallet_coin_bonus_lots
+  add column if not exists coins_expired bigint not null default 0 check (coins_expired >= 0);
+
 create table if not exists public.wallet_coin_purchase_lots (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -77,7 +80,8 @@ begin
       and expires_at <= now();
 
     update public.wallet_coin_bonus_lots
-    set coins_remaining = 0
+    set coins_expired = coins_expired + coins_remaining,
+        coins_remaining = 0
     where user_id = old.user_id
       and coins_remaining > 0
       and expires_at is not null
@@ -173,7 +177,8 @@ begin
 
     if v_expired > 0 then
       update public.wallet_coin_bonus_lots
-      set coins_remaining = 0
+      set coins_expired = coins_expired + coins_remaining,
+          coins_remaining = 0
       where user_id = v_wallet.user_id
         and coins_remaining > 0
         and expires_at is not null
