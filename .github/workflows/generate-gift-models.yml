@@ -45,10 +45,17 @@ jobs:
           const errors=[];
           for (const file of files) {
             const doc=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
-            if(doc.asset?.version!=='2.0'||!doc.meshes?.length||!doc.materials?.length||!doc.buffers?.[0]?.uri?.startsWith('data:')) errors.push(file);
+            if(doc.asset?.version!=='2.0'||!doc.meshes?.length||!doc.materials?.length||!doc.buffers?.[0]?.uri) errors.push(file);
             const uri=doc.buffers?.[0]?.uri||'';
-            const encoded=uri.split(',')[1]||'';
-            const bytes=Buffer.from(encoded,'base64').length;
+            let bytes=0;
+            if(uri.startsWith('data:')) {
+              const encoded=uri.split(',')[1]||'';
+              bytes=Buffer.from(encoded,'base64').length;
+            } else {
+              const binaryPath=path.join(dir,uri);
+              if(!fs.existsSync(binaryPath)) errors.push(file+':missing-buffer:'+uri);
+              else bytes=fs.statSync(binaryPath).size;
+            }
             if(bytes!==doc.buffers[0].byteLength) errors.push(file+':buffer-length');
           }
           if(errors.length) throw new Error(errors.join(', '));
