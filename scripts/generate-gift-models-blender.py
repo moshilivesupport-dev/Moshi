@@ -227,6 +227,78 @@ def make_vehicle(slug, mats):
         for x in (-.55,.55):
             cube("Window",(x,-.34,1.22),(.32,.035,.22),metal,.02)
         rod("Mast",(-.3,0,1.45),(-.3,0,2.25),.035,metal)
+    elif "voiture-compacte" in slug:
+        # Compact hatchback: short rear, upright cabin, small wheels and a visible hatch.
+        cube("Hatchback lower shell",(0,0,.72),(1.95,1.02,.48),body,.2)
+        cube("Hatchback cabin",(-.12,0,1.12),(1.08,.86,.58),glass,.18)
+        cube("Hatchback rear hatch",(-.83,0,1.02),(.12,.84,.5),metal,.06)
+        for x in (-.62,.62):
+            for y in (-.54,.54):
+                wheel("Compact alloy wheel",x,y,.48,.29,rubber,metal)
+        cube("Compact front bumper",(1.0,0,.56),(.16,.96,.14),metal,.06)
+        for y in (-.34,.34):
+            sphere("Compact LED headlamp",(1.02,y,.82),(.1,.1,.08),glass)
+    elif "sportive-rose" in slug:
+        # Low two-seat coupe with a long bonnet and sculpted side intakes.
+        cube("Rose coupe floor",(0,0,.56),(2.55,1.16,.24),metal,.12)
+        cube("Rose coupe bonnet",(.62,0,.68),(1.2,1.12,.28),body,.22)
+        sphere("Rose coupe rear haunch",(-.78,0,.72),(.62,.62,.34),body)
+        cube("Rose coupe cockpit",(-.12,0,1.0),(.92,.84,.42),glass,.22)
+        for x in (-.82,.82):
+            for y in (-.61,.61):
+                wheel("Rose forged wheel",x,y,.46,.34,rubber,metal)
+        for y in (-.48,.48):
+            cube("Rose side intake",(-.18,y,.68),(.52,.035,.2),metal,.05)
+            sphere("Rose headlamp",(1.22,y,.78),(.18,.1,.07),glass)
+        cube("Rose front splitter",(1.32,0,.42),(.42,1.32,.06),metal,.025)
+        cube("Rose rear spoiler",(-1.08,0,1.18),(.12,1.38,.1),metal,.035)
+        for y in (-.48,.48):
+            rod("Rose spoiler support",(-1.08,y,.82),(-1.08,y,1.15),.035,metal)
+    elif "cabriolet" in slug:
+        # Open-top luxury roadster: no closed cabin, with a raked windscreen and seats.
+        cube("Cabriolet sculpted body",(0,0,.62),(2.5,1.14,.38),body,.22)
+        cube("Cabriolet bonnet",(.68,0,.82),(.95,1.08,.22),metal,.18)
+        for x in (-.82,.82):
+            for y in (-.61,.61):
+                wheel("Cabriolet chrome wheel",x,y,.46,.34,rubber,metal)
+        for y in (-.38,.38):
+            rod("Cabriolet windscreen pillar",(.42,y,.86),(.12,y,1.42),.045,metal)
+        cube("Cabriolet windscreen",(.16,0,1.18),(.08,.82,.48),glass,.06)
+        for y in (-.25,.25):
+            cube("Cabriolet leather seat",(-.35,y,.98),(.34,.32,.42),rubber,.12)
+            cube("Cabriolet headrest",(-.38,y,1.24),(.28,.28,.16),metal,.08)
+        cube("Cabriolet rear deck",(-.88,0,.88),(.42,.94,.16),body,.1)
+    elif "supercar-bleue" in slug:
+        # Wedge-shaped supercar with a low canopy, pronounced splitter and rear diffuser.
+        cube("Blue supercar chassis",(0,0,.58),(2.7,1.22,.28),body,.18)
+        cube("Blue supercar wedge nose",(.82,0,.68),(1.05,1.18,.24),body,.18)
+        cube("Blue panoramic canopy",(-.12,0,.98),(.92,.9,.42),glass,.22)
+        for x in (-.86,.86):
+            for y in (-.64,.64):
+                wheel("Blue forged turbine wheel",x,y,.44,.35,rubber,metal)
+                cylinder("Blue wheel center",(x,y-.02,.44),.13,.08,metal)
+        for y in (-.5,.5):
+            cube("Blue side blade",(-.22,y,.68),(.7,.05,.12),metal,.04)
+            sphere("Blue laser headlamp",(1.26,y,.72),(.18,.08,.06),glass)
+        cube("Blue front splitter",(1.42,0,.42),(.36,1.42,.06),metal,.02)
+        cube("Blue rear diffuser",(-1.4,0,.4),(.28,1.05,.12),metal,.04)
+        cube("Blue rear wing",(-1.1,0,1.12),(.1,1.5,.1),metal,.025)
+    elif "voiture-de-course" in slug:
+        # Purpose-built track racer: wide fenders, exposed aero and racing wing.
+        cube("Race car tub",(0,0,.56),(2.65,1.18,.3),body,.12)
+        cube("Race car nose",(.92,0,.62),(.88,1.12,.24),body,.18)
+        cube("Race car cockpit",(-.12,0,.94),(.72,.82,.34),glass,.16)
+        for x in (-.88,.88):
+            for y in (-.68,.68):
+                wheel("Race slick tire",x,y,.42,.37,rubber,metal)
+                torus("Race tire sidewall",(x,y,.42),.34,.035,metal,(0,math.pi/2,0))
+        cube("Race front splitter",(1.4,0,.38),(.38,1.48,.07),metal,.02)
+        cube("Race rear wing",(-1.18,0,1.22),(.12,1.62,.12),metal,.025)
+        for y in (-.55,.55):
+            rod("Race wing mount",(-1.18,y,.72),(-1.18,y,1.18),.035,metal)
+            cube("Race fender flare",(x if False else -.78,y,.68),(.5,.08,.28),body,.08)
+        for x in (-.2,.2):
+            cylinder("Race exhaust",( -1.34,x,.58),.07,.18,metal).rotation_euler[1]=math.pi/2
     else:
         cube("Car lower body",(0,0,.72),(2.45,1.08,.48),body,.16)
         cube("Car cabin",(-.1,0,1.12),(1.25,.88,.52),glass,.14)
@@ -262,20 +334,19 @@ def make_vehicle(slug, mats):
         cube("Roof rack",(0,0,1.85),(1.45,1.12,.08),metal,.04)
         for x in (-.55,-.18,.18,.55):
             cylinder("Roof auxiliary lamp",(x,-.5,1.9),.075,.08,glass)
-    elif "cabriolet" in slug or "sportive" in slug or "hypercar" in slug or "supercar" in slug or "course" in slug:
-        cube("Low aerodynamic monocoque",(0,0,.62),(2.75,1.2,.34),body,.22)
-        cube("Sculpted cockpit",(-.12,0,.98),(1.05,.88,.38),glass,.18)
-        cube("Front splitter",(1.42,0,.43),(.34,1.35,.07),metal,.025)
-        cube("Rear diffuser",(-1.42,0,.42),(.28,1.2,.1),metal,.03)
-        for y in (-.44,.44):
-            cube("Side air intake",(-.38,y,.68),(.62,.035,.18),metal,.04)
-            sphere("LED headlamp",(1.28,y,.78),(.16,.09,.07),glass)
-        if "course" in slug or "hypercar" in slug:
-            cube("Rear racing wing",(-1.12,0,1.28),(.12,1.45,.12),metal,.035)
+    elif "voiture-compacte" in slug or "sportive-rose" in slug or "cabriolet" in slug or "supercar-bleue" in slug or "voiture-de-course" in slug:
+        # These five cars now have independent body plans above; only add restrained
+        # model-specific finishing details here rather than a second generic shell.
+        if "sportive-rose" in slug:
+            for y in (-.42,.42):
+                cube("Rose racing stripe",(.1,y,.83),(.9,.018,.025),glass,.01)
+        elif "supercar-bleue" in slug:
+            for y in (-.28,.28):
+                cube("Blue bonnet accent",(.78,y,.82),(.52,.025,.025),glass,.01)
+        elif "voiture-de-course" in slug:
+            cube("Race number panel",(-.1,-.43,1.13),(.28,.025,.18),glass,.02)
             for y in (-.48,.48):
-                rod("Rear wing support",(-1.12,y,.78),(-1.12,y,1.24),.035,metal)
-        if "cabriolet" in slug:
-            cube("Convertible rear deck",(-.7,0,.95),(.58,.86,.13),body,.06)
+                cube("Race side sponsor panel",(-.25,y,.72),(.45,.025,.12),metal,.02)
     elif "voiture-en-or" in slug:
         cube("Gold grand touring body",(0,0,.72),(2.8,1.22,.48),body,.18)
         cube("Gold panoramic cabin",(-.1,0,1.12),(1.35,.94,.5),metal,.16)
