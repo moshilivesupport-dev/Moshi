@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import {
@@ -342,28 +342,18 @@ export default function GiftPanel({
 
   useEffect(() => {
     if (!isOpen) return;
+    // Précharger uniquement les icônes statiques de la gamme visible.
+    // Les animations lourdes restent chargées au moment de leur lecture dans le LIVE.
     const preloaded: HTMLImageElement[] = [];
-    const animationHints: HTMLLinkElement[] = [];
     filteredGifts.forEach((gift) => {
-      if (gift.iconUrl) {
-        const image = new window.Image();
-        image.decoding = "async";
-        image.src = gift.iconUrl;
-        preloaded.push(image);
-      }
-      if (gift.animationUrl) {
-        const link = document.createElement("link");
-        link.rel = "prefetch";
-        link.as = "fetch";
-        link.href = gift.animationUrl;
-        link.crossOrigin = "anonymous";
-        document.head.appendChild(link);
-        animationHints.push(link);
-      }
+      if (!gift.iconUrl) return;
+      const image = new window.Image();
+      image.decoding = "async";
+      image.src = gift.iconUrl;
+      preloaded.push(image);
     });
     return () => {
       preloaded.forEach((image) => { image.src = ""; });
-      animationHints.forEach((link) => link.remove());
     };
   }, [isOpen, filteredGifts]);
 
@@ -588,10 +578,11 @@ export default function GiftPanel({
 }
 
 function MoshiCoin({ size = 15 }: { size?: number }) {
+  const gradientId = "moshi-coin-gold-" + useId().replace(/:/g, "");
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
-      <defs><linearGradient id="moshi-coin-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFF1A8" /><stop offset=".48" stopColor="#F7BE42" /><stop offset="1" stopColor="#B96B16" /></linearGradient></defs>
-      <circle cx="12" cy="12" r="10" fill="url(#moshi-coin-gold)" stroke="#FFE8A0" strokeWidth="1.2" />
+      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFF1A8" /><stop offset=".48" stopColor="#F7BE42" /><stop offset="1" stopColor="#B96B16" /></linearGradient></defs>
+      <circle cx="12" cy="12" r="10" fill={"url(#" + gradientId + ")"} stroke="#FFE8A0" strokeWidth="1.2" />
       <circle cx="12" cy="12" r="7" fill="none" stroke="#9B5B17" strokeOpacity=".7" strokeWidth="1" />
       <path d="M7 16V8l5 5 5-5v8" fill="none" stroke="#8C4D12" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M7.2 8.1Q10 4.8 14.2 6.4" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.4" strokeLinecap="round" />
