@@ -377,7 +377,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.083",
+			"name":"Sphere.095",
 			"primitives":[
 				{
 					"attributes":{
@@ -391,7 +391,7 @@
 			]
 		},
 		{
-			"name":"Sphere.084",
+			"name":"Sphere.096",
 			"primitives":[
 				{
 					"attributes":{
@@ -405,7 +405,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.020",
+			"name":"Cylinder.029",
 			"primitives":[
 				{
 					"attributes":{
@@ -419,7 +419,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.021",
+			"name":"Cylinder.030",
 			"primitives":[
 				{
 					"attributes":{
@@ -433,7 +433,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.022",
+			"name":"Cylinder.031",
 			"primitives":[
 				{
 					"attributes":{
@@ -447,7 +447,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.023",
+			"name":"Cylinder.032",
 			"primitives":[
 				{
 					"attributes":{
@@ -461,7 +461,7 @@
 			]
 		},
 		{
-			"name":"Cone.007",
+			"name":"Cone.009",
 			"primitives":[
 				{
 					"attributes":{
@@ -475,7 +475,7 @@
 			]
 		},
 		{
-			"name":"Cone.008",
+			"name":"Cone.010",
 			"primitives":[
 				{
 					"attributes":{
@@ -489,7 +489,7 @@
 			]
 		},
 		{
-			"name":"Cone.009",
+			"name":"Cone.011",
 			"primitives":[
 				{
 					"attributes":{
@@ -503,7 +503,7 @@
 			]
 		},
 		{
-			"name":"Cone.010",
+			"name":"Cone.012",
 			"primitives":[
 				{
 					"attributes":{
@@ -517,7 +517,7 @@
 			]
 		},
 		{
-			"name":"Cone.011",
+			"name":"Cone.013",
 			"primitives":[
 				{
 					"attributes":{
@@ -531,7 +531,7 @@
 			]
 		},
 		{
-			"name":"Cone.012",
+			"name":"Cone.014",
 			"primitives":[
 				{
 					"attributes":{
@@ -545,7 +545,7 @@
 			]
 		},
 		{
-			"name":"Cone.013",
+			"name":"Cone.015",
 			"primitives":[
 				{
 					"attributes":{
@@ -559,7 +559,7 @@
 			]
 		},
 		{
-			"name":"Cone.014",
+			"name":"Cone.016",
 			"primitives":[
 				{
 					"attributes":{
@@ -573,7 +573,7 @@
 			]
 		},
 		{
-			"name":"Cone.015",
+			"name":"Cone.017",
 			"primitives":[
 				{
 					"attributes":{
@@ -587,7 +587,7 @@
 			]
 		},
 		{
-			"name":"Cone.016",
+			"name":"Cone.018",
 			"primitives":[
 				{
 					"attributes":{
@@ -601,7 +601,7 @@
 			]
 		},
 		{
-			"name":"Cone.017",
+			"name":"Cone.019",
 			"primitives":[
 				{
 					"attributes":{
@@ -615,7 +615,7 @@
 			]
 		},
 		{
-			"name":"Cone.018",
+			"name":"Cone.020",
 			"primitives":[
 				{
 					"attributes":{
@@ -629,7 +629,7 @@
 			]
 		},
 		{
-			"name":"Sphere.085",
+			"name":"Sphere.097",
 			"primitives":[
 				{
 					"attributes":{
@@ -643,7 +643,7 @@
 			]
 		},
 		{
-			"name":"Sphere.086",
+			"name":"Sphere.098",
 			"primitives":[
 				{
 					"attributes":{
@@ -657,7 +657,7 @@
 			]
 		},
 		{
-			"name":"Sphere.087",
+			"name":"Sphere.099",
 			"primitives":[
 				{
 					"attributes":{
@@ -671,7 +671,7 @@
 			]
 		},
 		{
-			"name":"Sphere.088",
+			"name":"Sphere.100",
 			"primitives":[
 				{
 					"attributes":{
@@ -679,35 +679,35 @@
 						"NORMAL":71,
 						"TEXCOORD_0":72
 					},
-					"indices":73,
+					"indices":61,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.089",
+			"name":"Sphere.101",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":74,
-						"NORMAL":75,
-						"TEXCOORD_0":76
+						"POSITION":73,
+						"NORMAL":74,
+						"TEXCOORD_0":75
 					},
-					"indices":77,
+					"indices":61,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.090",
+			"name":"Sphere.102",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":78,
-						"NORMAL":79,
-						"TEXCOORD_0":80
+						"POSITION":76,
+						"NORMAL":77,
+						"TEXCOORD_0":78
 					},
-					"indices":81,
+					"indices":65,
 					"material":3
 				}
 			]
@@ -1374,12 +1374,6 @@
 		},
 		{
 			"bufferView":73,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":74,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1392,28 +1386,22 @@
 				-1,
 				-1
 			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":74,
+			"componentType":5126,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":75,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":76,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":77,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":78,
+			"bufferView":76,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1429,22 +1417,16 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":79,
+			"bufferView":77,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":80,
+			"bufferView":78,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":81,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -1888,62 +1870,44 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
+			"byteLength":9876,
 			"byteOffset":265936,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":274768,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":284644,
+			"byteOffset":275812,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":294520,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":301104,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":309936,
+			"byteOffset":285688,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":319812,
+			"byteOffset":292272,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":302148,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":329688,
+			"byteOffset":312024,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":336272,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":345104,
+			"byteLength":318608,
 			"uri":"animaux-10-tigre-blanc.bin"
 		}
 	]

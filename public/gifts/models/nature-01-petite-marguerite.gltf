@@ -210,7 +210,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.412",
+			"name":"Cylinder.430",
 			"primitives":[
 				{
 					"attributes":{
@@ -224,7 +224,7 @@
 			]
 		},
 		{
-			"name":"Sphere.575",
+			"name":"Sphere.607",
 			"primitives":[
 				{
 					"attributes":{
@@ -238,7 +238,7 @@
 			]
 		},
 		{
-			"name":"Sphere.576",
+			"name":"Sphere.608",
 			"primitives":[
 				{
 					"attributes":{
@@ -252,7 +252,7 @@
 			]
 		},
 		{
-			"name":"Sphere.577",
+			"name":"Sphere.609",
 			"primitives":[
 				{
 					"attributes":{
@@ -266,7 +266,7 @@
 			]
 		},
 		{
-			"name":"Sphere.578",
+			"name":"Sphere.610",
 			"primitives":[
 				{
 					"attributes":{
@@ -280,7 +280,7 @@
 			]
 		},
 		{
-			"name":"Sphere.579",
+			"name":"Sphere.611",
 			"primitives":[
 				{
 					"attributes":{
@@ -294,7 +294,7 @@
 			]
 		},
 		{
-			"name":"Sphere.580",
+			"name":"Sphere.612",
 			"primitives":[
 				{
 					"attributes":{
@@ -308,7 +308,7 @@
 			]
 		},
 		{
-			"name":"Sphere.581",
+			"name":"Sphere.613",
 			"primitives":[
 				{
 					"attributes":{
@@ -322,7 +322,7 @@
 			]
 		},
 		{
-			"name":"Sphere.582",
+			"name":"Sphere.614",
 			"primitives":[
 				{
 					"attributes":{
@@ -336,7 +336,7 @@
 			]
 		},
 		{
-			"name":"Sphere.583",
+			"name":"Sphere.615",
 			"primitives":[
 				{
 					"attributes":{
@@ -344,7 +344,7 @@
 						"NORMAL":37,
 						"TEXCOORD_0":38
 					},
-					"indices":19,
+					"indices":35,
 					"material":2
 				}
 			]

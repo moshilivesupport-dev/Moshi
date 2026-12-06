@@ -273,7 +273,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.721",
+			"name":"Sphere.753",
 			"primitives":[
 				{
 					"attributes":{
@@ -287,7 +287,7 @@
 			]
 		},
 		{
-			"name":"Sphere.722",
+			"name":"Sphere.754",
 			"primitives":[
 				{
 					"attributes":{
@@ -343,7 +343,7 @@
 			]
 		},
 		{
-			"name":"Sphere.723",
+			"name":"Sphere.755",
 			"primitives":[
 				{
 					"attributes":{
@@ -357,7 +357,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.457",
+			"name":"Cylinder.475",
 			"primitives":[
 				{
 					"attributes":{
@@ -371,7 +371,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.458",
+			"name":"Cylinder.476",
 			"primitives":[
 				{
 					"attributes":{
@@ -385,7 +385,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.459",
+			"name":"Cylinder.477",
 			"primitives":[
 				{
 					"attributes":{
@@ -399,7 +399,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.460",
+			"name":"Cylinder.478",
 			"primitives":[
 				{
 					"attributes":{
@@ -413,7 +413,7 @@
 			]
 		},
 		{
-			"name":"Sphere.724",
+			"name":"Sphere.756",
 			"primitives":[
 				{
 					"attributes":{
@@ -427,7 +427,7 @@
 			]
 		},
 		{
-			"name":"Sphere.725",
+			"name":"Sphere.757",
 			"primitives":[
 				{
 					"attributes":{
@@ -435,19 +435,19 @@
 						"NORMAL":42,
 						"TEXCOORD_0":43
 					},
-					"indices":44,
+					"indices":40,
 					"material":1
 				}
 			]
 		},
 		{
-			"name":"Cylinder.461",
+			"name":"Cylinder.479",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":45,
-						"NORMAL":46,
-						"TEXCOORD_0":47
+						"POSITION":44,
+						"NORMAL":45,
+						"TEXCOORD_0":46
 					},
 					"indices":27,
 					"material":3
@@ -842,12 +842,6 @@
 		},
 		{
 			"bufferView":44,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":45,
 			"componentType":5126,
 			"count":98,
 			"max":[
@@ -863,13 +857,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":46,
+			"bufferView":45,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":47,
+			"bufferView":46,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC2"
@@ -1142,32 +1136,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":211680,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":220512,
+			"byteOffset":211680,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":221688,
+			"byteOffset":212856,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":784,
-			"byteOffset":222864,
+			"byteOffset":214032,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":223648,
+			"byteLength":214816,
 			"uri":"musique-09-violon-magique.bin"
 		}
 	]

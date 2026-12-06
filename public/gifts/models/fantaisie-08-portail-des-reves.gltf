@@ -111,7 +111,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Torus.275",
+			"name":"Torus.267",
 			"primitives":[
 				{
 					"attributes":{
@@ -125,7 +125,7 @@
 			]
 		},
 		{
-			"name":"Torus.276",
+			"name":"Torus.268",
 			"primitives":[
 				{
 					"attributes":{
@@ -139,7 +139,7 @@
 			]
 		},
 		{
-			"name":"Sphere.749",
+			"name":"Sphere.779",
 			"primitives":[
 				{
 					"attributes":{

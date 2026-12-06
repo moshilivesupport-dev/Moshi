@@ -114,7 +114,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.316",
+			"name":"Cylinder.334",
 			"primitives":[
 				{
 					"attributes":{
@@ -128,7 +128,7 @@
 			]
 		},
 		{
-			"name":"Cone.203",
+			"name":"Cone.205",
 			"primitives":[
 				{
 					"attributes":{
@@ -142,7 +142,7 @@
 			]
 		},
 		{
-			"name":"Cone.204",
+			"name":"Cone.206",
 			"primitives":[
 				{
 					"attributes":{
@@ -156,7 +156,7 @@
 			]
 		},
 		{
-			"name":"Cone.205",
+			"name":"Cone.207",
 			"primitives":[
 				{
 					"attributes":{
@@ -170,7 +170,7 @@
 			]
 		},
 		{
-			"name":"Sphere.555",
+			"name":"Sphere.587",
 			"primitives":[
 				{
 					"attributes":{

@@ -233,7 +233,7 @@
 			]
 		},
 		{
-			"name":"Cone.060",
+			"name":"Cone.062",
 			"primitives":[
 				{
 					"attributes":{
@@ -247,7 +247,7 @@
 			]
 		},
 		{
-			"name":"Sphere.189",
+			"name":"Sphere.221",
 			"primitives":[
 				{
 					"attributes":{
@@ -261,7 +261,7 @@
 			]
 		},
 		{
-			"name":"Cone.061",
+			"name":"Cone.063",
 			"primitives":[
 				{
 					"attributes":{
@@ -275,7 +275,7 @@
 			]
 		},
 		{
-			"name":"Sphere.190",
+			"name":"Sphere.222",
 			"primitives":[
 				{
 					"attributes":{
@@ -289,7 +289,7 @@
 			]
 		},
 		{
-			"name":"Cone.062",
+			"name":"Cone.064",
 			"primitives":[
 				{
 					"attributes":{
@@ -303,7 +303,7 @@
 			]
 		},
 		{
-			"name":"Sphere.191",
+			"name":"Sphere.223",
 			"primitives":[
 				{
 					"attributes":{
@@ -317,7 +317,7 @@
 			]
 		},
 		{
-			"name":"Cone.063",
+			"name":"Cone.065",
 			"primitives":[
 				{
 					"attributes":{
@@ -331,7 +331,7 @@
 			]
 		},
 		{
-			"name":"Sphere.192",
+			"name":"Sphere.224",
 			"primitives":[
 				{
 					"attributes":{
@@ -345,7 +345,7 @@
 			]
 		},
 		{
-			"name":"Cone.064",
+			"name":"Cone.066",
 			"primitives":[
 				{
 					"attributes":{
@@ -359,7 +359,7 @@
 			]
 		},
 		{
-			"name":"Sphere.193",
+			"name":"Sphere.225",
 			"primitives":[
 				{
 					"attributes":{
@@ -373,7 +373,7 @@
 			]
 		},
 		{
-			"name":"Sphere.194",
+			"name":"Sphere.226",
 			"primitives":[
 				{
 					"attributes":{

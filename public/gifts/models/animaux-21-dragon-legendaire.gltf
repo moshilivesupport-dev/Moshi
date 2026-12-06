@@ -307,7 +307,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.143",
+			"name":"Sphere.175",
 			"primitives":[
 				{
 					"attributes":{
@@ -321,7 +321,7 @@
 			]
 		},
 		{
-			"name":"Sphere.144",
+			"name":"Sphere.176",
 			"primitives":[
 				{
 					"attributes":{
@@ -335,7 +335,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.041",
+			"name":"Cylinder.059",
 			"primitives":[
 				{
 					"attributes":{
@@ -349,7 +349,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.042",
+			"name":"Cylinder.060",
 			"primitives":[
 				{
 					"attributes":{
@@ -363,7 +363,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.043",
+			"name":"Cylinder.061",
 			"primitives":[
 				{
 					"attributes":{
@@ -377,7 +377,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.044",
+			"name":"Cylinder.062",
 			"primitives":[
 				{
 					"attributes":{
@@ -391,7 +391,7 @@
 			]
 		},
 		{
-			"name":"Sphere.145",
+			"name":"Sphere.177",
 			"primitives":[
 				{
 					"attributes":{
@@ -405,7 +405,7 @@
 			]
 		},
 		{
-			"name":"Sphere.146",
+			"name":"Sphere.178",
 			"primitives":[
 				{
 					"attributes":{
@@ -419,7 +419,7 @@
 			]
 		},
 		{
-			"name":"Cone.036",
+			"name":"Cone.038",
 			"primitives":[
 				{
 					"attributes":{
@@ -433,7 +433,7 @@
 			]
 		},
 		{
-			"name":"Cone.037",
+			"name":"Cone.039",
 			"primitives":[
 				{
 					"attributes":{
@@ -447,7 +447,7 @@
 			]
 		},
 		{
-			"name":"Sphere.147",
+			"name":"Sphere.179",
 			"primitives":[
 				{
 					"attributes":{
@@ -461,7 +461,7 @@
 			]
 		},
 		{
-			"name":"Sphere.148",
+			"name":"Sphere.180",
 			"primitives":[
 				{
 					"attributes":{
@@ -475,7 +475,7 @@
 			]
 		},
 		{
-			"name":"Sphere.149",
+			"name":"Sphere.181",
 			"primitives":[
 				{
 					"attributes":{
@@ -489,7 +489,7 @@
 			]
 		},
 		{
-			"name":"Sphere.150",
+			"name":"Sphere.182",
 			"primitives":[
 				{
 					"attributes":{
@@ -497,35 +497,35 @@
 						"NORMAL":49,
 						"TEXCOORD_0":50
 					},
-					"indices":51,
+					"indices":3,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.151",
+			"name":"Sphere.183",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":52,
-						"NORMAL":53,
-						"TEXCOORD_0":54
+						"POSITION":51,
+						"NORMAL":52,
+						"TEXCOORD_0":53
 					},
-					"indices":7,
+					"indices":28,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.152",
+			"name":"Sphere.184",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":55,
-						"NORMAL":56,
-						"TEXCOORD_0":57
+						"POSITION":54,
+						"NORMAL":55,
+						"TEXCOORD_0":56
 					},
-					"indices":58,
+					"indices":57,
 					"material":2
 				}
 			]
@@ -980,12 +980,6 @@
 		},
 		{
 			"bufferView":51,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":52,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -998,22 +992,22 @@
 				-1,
 				-1
 			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":52,
+			"componentType":5126,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":53,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":54,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":55,
+			"bufferView":54,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1029,19 +1023,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":56,
+			"bufferView":55,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":57,
+			"bufferView":56,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":58,
+			"bufferView":57,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1356,56 +1350,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
+			"byteLength":9876,
 			"byteOffset":294672,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":303504,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":313380,
+			"byteOffset":304548,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":323256,
+			"byteOffset":314424,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":329840,
+			"byteOffset":321008,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":339716,
+			"byteOffset":330884,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":349592,
+			"byteOffset":340760,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":356176,
+			"byteOffset":347344,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":365008,
+			"byteLength":356176,
 			"uri":"animaux-21-dragon-legendaire.bin"
 		}
 	]

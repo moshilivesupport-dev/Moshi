@@ -101,7 +101,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.533",
+			"name":"Sphere.565",
 			"primitives":[
 				{
 					"attributes":{
@@ -115,7 +115,7 @@
 			]
 		},
 		{
-			"name":"Sphere.534",
+			"name":"Sphere.566",
 			"primitives":[
 				{
 					"attributes":{
@@ -123,21 +123,21 @@
 						"NORMAL":5,
 						"TEXCOORD_0":6
 					},
-					"indices":3,
+					"indices":7,
 					"material":0
 				}
 			]
 		},
 		{
-			"name":"Cone.191",
+			"name":"Cone.193",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":7,
-						"NORMAL":8,
-						"TEXCOORD_0":9
+						"POSITION":8,
+						"NORMAL":9,
+						"TEXCOORD_0":10
 					},
-					"indices":10,
+					"indices":11,
 					"material":0
 				}
 			]
@@ -147,11 +147,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":11,
-						"NORMAL":12,
-						"TEXCOORD_0":13
+						"POSITION":12,
+						"NORMAL":13,
+						"TEXCOORD_0":14
 					},
-					"indices":14,
+					"indices":15,
 					"material":1
 				}
 			]
@@ -222,6 +222,12 @@
 		},
 		{
 			"bufferView":7,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
 			"componentType":5126,
 			"count":194,
 			"max":[
@@ -237,25 +243,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":8,
+			"bufferView":9,
 			"componentType":5126,
 			"count":194,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":10,
 			"componentType":5126,
 			"count":194,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":10,
+			"bufferView":11,
 			"componentType":5123,
 			"count":564,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":11,
+			"bufferView":12,
 			"componentType":5126,
 			"count":833,
 			"max":[
@@ -271,19 +277,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":12,
+			"bufferView":13,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":13,
+			"bufferView":14,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":14,
+			"bufferView":15,
 			"componentType":5123,
 			"count":4608,
 			"type":"SCALAR"
@@ -334,56 +340,62 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":2328,
+			"byteLength":8832,
 			"byteOffset":61504,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":2328,
+			"byteOffset":70336,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2328,
-			"byteOffset":63832,
+			"byteOffset":72664,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1552,
-			"byteOffset":66160,
+			"byteOffset":74992,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1128,
-			"byteOffset":67712,
+			"byteOffset":76544,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":68840,
+			"byteOffset":77672,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":78836,
+			"byteOffset":87668,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6664,
-			"byteOffset":88832,
+			"byteOffset":97664,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9216,
-			"byteOffset":95496,
+			"byteOffset":104328,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":104712,
+			"byteLength":113544,
 			"uri":"amour-13-couple-magique.bin"
 		}
 	]

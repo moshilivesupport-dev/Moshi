@@ -21,7 +21,12 @@
 				10,
 				11,
 				12,
-				13
+				13,
+				14,
+				15,
+				16,
+				17,
+				18
 			]
 		}
 	],
@@ -116,34 +121,104 @@
 		},
 		{
 			"mesh":6,
-			"name":"Ear left",
+			"name":"Panda black eye patch",
 			"scale":[
 				0.1599999964237213,
-				0.25999999046325684,
-				0.1599999964237213
+				0.1899999976158142,
+				0.054999999701976776
 			],
 			"translation":[
-				-0.2800000011920929,
-				1.8200000524520874,
-				-0.3499999940395355
+				-0.2199999988079071,
+				1.5299999713897705,
+				-0.6899999976158142
 			]
 		},
 		{
 			"mesh":7,
-			"name":"Ear right",
+			"name":"Panda eye",
 			"scale":[
-				0.1599999964237213,
-				0.25999999046325684,
-				0.1599999964237213
+				0.054999999701976776,
+				0.06499999761581421,
+				0.03500000014901161
 			],
 			"translation":[
-				0.2800000011920929,
-				1.8200000524520874,
-				-0.3499999940395355
+				-0.2199999988079071,
+				1.5499999523162842,
+				-0.75
 			]
 		},
 		{
 			"mesh":8,
+			"name":"Panda black eye patch.001",
+			"scale":[
+				0.1599999964237213,
+				0.1899999976158142,
+				0.054999999701976776
+			],
+			"translation":[
+				0.2199999988079071,
+				1.5299999713897705,
+				-0.6899999976158142
+			]
+		},
+		{
+			"mesh":9,
+			"name":"Panda eye.001",
+			"scale":[
+				0.054999999701976776,
+				0.06499999761581421,
+				0.03500000014901161
+			],
+			"translation":[
+				0.2199999988079071,
+				1.5499999523162842,
+				-0.75
+			]
+		},
+		{
+			"mesh":10,
+			"name":"Panda nose",
+			"scale":[
+				0.09000000357627869,
+				0.07000000029802322,
+				0.05000000074505806
+			],
+			"translation":[
+				0,
+				1.2799999713897705,
+				-0.7799999713897705
+			]
+		},
+		{
+			"mesh":11,
+			"name":"Panda shoulder patch left",
+			"scale":[
+				0.20000000298023224,
+				0.25,
+				0.11999999731779099
+			],
+			"translation":[
+				-0.550000011920929,
+				0.949999988079071,
+				-0.10000000149011612
+			]
+		},
+		{
+			"mesh":12,
+			"name":"Panda shoulder patch right",
+			"scale":[
+				0.20000000298023224,
+				0.25,
+				0.11999999731779099
+			],
+			"translation":[
+				0.550000011920929,
+				0.949999988079071,
+				-0.10000000149011612
+			]
+		},
+		{
+			"mesh":13,
 			"name":"Muzzle",
 			"scale":[
 				0.23999999463558197,
@@ -157,7 +232,7 @@
 			]
 		},
 		{
-			"mesh":9,
+			"mesh":14,
 			"name":"Eye left",
 			"scale":[
 				0.09000000357627869,
@@ -171,7 +246,7 @@
 			]
 		},
 		{
-			"mesh":10,
+			"mesh":15,
 			"name":"Eye right",
 			"scale":[
 				0.09000000357627869,
@@ -185,7 +260,7 @@
 			]
 		},
 		{
-			"mesh":11,
+			"mesh":16,
 			"name":"Pupil left",
 			"scale":[
 				0.03999999910593033,
@@ -199,7 +274,7 @@
 			]
 		},
 		{
-			"mesh":12,
+			"mesh":17,
 			"name":"Pupil right",
 			"scale":[
 				0.03999999910593033,
@@ -213,7 +288,7 @@
 			]
 		},
 		{
-			"mesh":13,
+			"mesh":18,
 			"name":"Nose",
 			"scale":[
 				0.07999999821186066,
@@ -258,20 +333,6 @@
 		},
 		{
 			"doubleSided":true,
-			"name":"animaux-05-panda-adorable-mat-3",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.23999999463558197,
-					0.5600000023841858,
-					0.7599999904632568,
-					1
-				],
-				"metallicFactor":0.2800000011920929,
-				"roughnessFactor":0.3400000035762787
-			}
-		},
-		{
-			"doubleSided":true,
 			"name":"animaux-05-panda-adorable-mat-2",
 			"pbrMetallicRoughness":{
 				"baseColorFactor":[
@@ -283,11 +344,25 @@
 				"metallicFactor":0.7200000286102295,
 				"roughnessFactor":0.2199999988079071
 			}
+		},
+		{
+			"doubleSided":true,
+			"name":"animaux-05-panda-adorable-mat-3",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.23999999463558197,
+					0.5600000023841858,
+					0.7599999904632568,
+					1
+				],
+				"metallicFactor":0.2800000011920929,
+				"roughnessFactor":0.3400000035762787
+			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"Sphere.038",
+			"name":"Sphere.044",
 			"primitives":[
 				{
 					"attributes":{
@@ -301,7 +376,7 @@
 			]
 		},
 		{
-			"name":"Sphere.039",
+			"name":"Sphere.045",
 			"primitives":[
 				{
 					"attributes":{
@@ -315,7 +390,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.014",
+			"name":"Cylinder.020",
 			"primitives":[
 				{
 					"attributes":{
@@ -329,7 +404,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.015",
+			"name":"Cylinder.021",
 			"primitives":[
 				{
 					"attributes":{
@@ -343,7 +418,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.016",
+			"name":"Cylinder.022",
 			"primitives":[
 				{
 					"attributes":{
@@ -357,7 +432,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.017",
+			"name":"Cylinder.023",
 			"primitives":[
 				{
 					"attributes":{
@@ -371,7 +446,7 @@
 			]
 		},
 		{
-			"name":"Sphere.040",
+			"name":"Sphere.046",
 			"primitives":[
 				{
 					"attributes":{
@@ -380,12 +455,12 @@
 						"TEXCOORD_0":23
 					},
 					"indices":24,
-					"material":1
+					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.041",
+			"name":"Sphere.047",
 			"primitives":[
 				{
 					"attributes":{
@@ -394,12 +469,12 @@
 						"TEXCOORD_0":27
 					},
 					"indices":28,
-					"material":1
+					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.042",
+			"name":"Sphere.048",
 			"primitives":[
 				{
 					"attributes":{
@@ -413,7 +488,7 @@
 			]
 		},
 		{
-			"name":"Sphere.043",
+			"name":"Sphere.049",
 			"primitives":[
 				{
 					"attributes":{
@@ -422,12 +497,12 @@
 						"TEXCOORD_0":35
 					},
 					"indices":36,
-					"material":2
+					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.044",
+			"name":"Sphere.050",
 			"primitives":[
 				{
 					"attributes":{
@@ -441,7 +516,7 @@
 			]
 		},
 		{
-			"name":"Sphere.045",
+			"name":"Sphere.051",
 			"primitives":[
 				{
 					"attributes":{
@@ -450,12 +525,12 @@
 						"TEXCOORD_0":43
 					},
 					"indices":44,
-					"material":3
+					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.046",
+			"name":"Sphere.052",
 			"primitives":[
 				{
 					"attributes":{
@@ -463,22 +538,92 @@
 						"NORMAL":46,
 						"TEXCOORD_0":47
 					},
-					"indices":3,
+					"indices":48,
+					"material":2
+				}
+			]
+		},
+		{
+			"name":"Sphere.053",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":49,
+						"NORMAL":50,
+						"TEXCOORD_0":51
+					},
+					"indices":28,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.047",
+			"name":"Sphere.054",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":48,
-						"NORMAL":49,
-						"TEXCOORD_0":50
+						"POSITION":52,
+						"NORMAL":53,
+						"TEXCOORD_0":54
 					},
-					"indices":51,
+					"indices":55,
 					"material":3
+				}
+			]
+		},
+		{
+			"name":"Sphere.055",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":56,
+						"NORMAL":57,
+						"TEXCOORD_0":58
+					},
+					"indices":59,
+					"material":3
+				}
+			]
+		},
+		{
+			"name":"Sphere.056",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":60,
+						"NORMAL":61,
+						"TEXCOORD_0":62
+					},
+					"indices":63,
+					"material":2
+				}
+			]
+		},
+		{
+			"name":"Sphere.057",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":64,
+						"NORMAL":65,
+						"TEXCOORD_0":66
+					},
+					"indices":67,
+					"material":2
+				}
+			]
+		},
+		{
+			"name":"Sphere.058",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":68,
+						"NORMAL":69,
+						"TEXCOORD_0":70
+					},
+					"indices":71,
+					"material":2
 				}
 			]
 		}
@@ -904,6 +1049,12 @@
 		},
 		{
 			"bufferView":48,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":49,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -919,19 +1070,183 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":49,
+			"bufferView":50,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":50,
+			"bufferView":51,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":51,
+			"bufferView":52,
+			"componentType":5126,
+			"count":823,
+			"max":[
+				0.9999997019767761,
+				1,
+				0.9999993443489075
+			],
+			"min":[
+				-0.9999990463256836,
+				-1,
+				-1
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":53,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":54,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":55,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":56,
+			"componentType":5126,
+			"count":823,
+			"max":[
+				0.9999997019767761,
+				1,
+				0.9999993443489075
+			],
+			"min":[
+				-0.9999990463256836,
+				-1,
+				-1
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":57,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":58,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":59,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":60,
+			"componentType":5126,
+			"count":823,
+			"max":[
+				0.9999997019767761,
+				1,
+				0.9999993443489075
+			],
+			"min":[
+				-0.9999990463256836,
+				-1,
+				-1
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":61,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":62,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":63,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":64,
+			"componentType":5126,
+			"count":823,
+			"max":[
+				0.9999997019767761,
+				1,
+				0.9999993443489075
+			],
+			"min":[
+				-0.9999990463256836,
+				-1,
+				-1
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":65,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":66,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":67,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":68,
+			"componentType":5126,
+			"count":823,
+			"max":[
+				0.9999997019767761,
+				1,
+				0.9999993443489075
+			],
+			"min":[
+				-0.9999990463256836,
+				-1,
+				-1
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":69,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":70,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":71,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1228,32 +1543,152 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
+			"byteLength":8832,
 			"byteOffset":320776,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":329608,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":330652,
+			"byteOffset":339484,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":340528,
+			"byteOffset":349360,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":355944,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":365820,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":375696,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":347112,
+			"byteOffset":382280,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":391112,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":400988,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":410864,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":417448,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":426280,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":436156,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":446032,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":452616,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":461448,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":471324,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":481200,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":487784,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":496616,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":506492,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":516368,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":522952,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":355944,
+			"byteLength":531784,
 			"uri":"animaux-05-panda-adorable.bin"
 		}
 	]

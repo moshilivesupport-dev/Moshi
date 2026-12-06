@@ -339,7 +339,7 @@
 			]
 		},
 		{
-			"name":"Cone.055",
+			"name":"Cone.057",
 			"primitives":[
 				{
 					"attributes":{
@@ -353,7 +353,7 @@
 			]
 		},
 		{
-			"name":"Sphere.183",
+			"name":"Sphere.215",
 			"primitives":[
 				{
 					"attributes":{
@@ -367,7 +367,7 @@
 			]
 		},
 		{
-			"name":"Cone.056",
+			"name":"Cone.058",
 			"primitives":[
 				{
 					"attributes":{
@@ -381,7 +381,7 @@
 			]
 		},
 		{
-			"name":"Sphere.184",
+			"name":"Sphere.216",
 			"primitives":[
 				{
 					"attributes":{
@@ -395,7 +395,7 @@
 			]
 		},
 		{
-			"name":"Cone.057",
+			"name":"Cone.059",
 			"primitives":[
 				{
 					"attributes":{
@@ -409,7 +409,7 @@
 			]
 		},
 		{
-			"name":"Sphere.185",
+			"name":"Sphere.217",
 			"primitives":[
 				{
 					"attributes":{
@@ -423,7 +423,7 @@
 			]
 		},
 		{
-			"name":"Cone.058",
+			"name":"Cone.060",
 			"primitives":[
 				{
 					"attributes":{
@@ -437,7 +437,7 @@
 			]
 		},
 		{
-			"name":"Sphere.186",
+			"name":"Sphere.218",
 			"primitives":[
 				{
 					"attributes":{
@@ -451,7 +451,7 @@
 			]
 		},
 		{
-			"name":"Cone.059",
+			"name":"Cone.061",
 			"primitives":[
 				{
 					"attributes":{
@@ -465,7 +465,7 @@
 			]
 		},
 		{
-			"name":"Sphere.187",
+			"name":"Sphere.219",
 			"primitives":[
 				{
 					"attributes":{
@@ -473,21 +473,21 @@
 						"NORMAL":51,
 						"TEXCOORD_0":52
 					},
-					"indices":32,
+					"indices":53,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.188",
+			"name":"Sphere.220",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":53,
-						"NORMAL":54,
-						"TEXCOORD_0":55
+						"POSITION":54,
+						"NORMAL":55,
+						"TEXCOORD_0":56
 					},
-					"indices":56,
+					"indices":57,
 					"material":2
 				}
 			]
@@ -964,6 +964,12 @@
 		},
 		{
 			"bufferView":53,
+			"componentType":5123,
+			"count":3312,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":54,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -979,19 +985,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":54,
+			"bufferView":55,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":55,
+			"bufferView":56,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":56,
+			"bufferView":57,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1318,32 +1324,38 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
+			"byteLength":6624,
 			"byteOffset":214712,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":221336,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":224588,
+			"byteOffset":231212,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":234464,
+			"byteOffset":241088,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":241048,
+			"byteOffset":247672,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":249880,
+			"byteLength":256504,
 			"uri":"royal-06-trone-moshi.bin"
 		}
 	]

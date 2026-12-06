@@ -224,7 +224,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.048",
+			"name":"Sphere.059",
 			"primitives":[
 				{
 					"attributes":{
@@ -238,7 +238,7 @@
 			]
 		},
 		{
-			"name":"Sphere.049",
+			"name":"Sphere.060",
 			"primitives":[
 				{
 					"attributes":{
@@ -252,7 +252,7 @@
 			]
 		},
 		{
-			"name":"Cone.002",
+			"name":"Cone.005",
 			"primitives":[
 				{
 					"attributes":{
@@ -266,7 +266,7 @@
 			]
 		},
 		{
-			"name":"Sphere.050",
+			"name":"Sphere.061",
 			"primitives":[
 				{
 					"attributes":{
@@ -280,7 +280,7 @@
 			]
 		},
 		{
-			"name":"Sphere.051",
+			"name":"Sphere.062",
 			"primitives":[
 				{
 					"attributes":{
@@ -294,7 +294,7 @@
 			]
 		},
 		{
-			"name":"Sphere.052",
+			"name":"Sphere.063",
 			"primitives":[
 				{
 					"attributes":{
@@ -308,7 +308,7 @@
 			]
 		},
 		{
-			"name":"Sphere.053",
+			"name":"Sphere.064",
 			"primitives":[
 				{
 					"attributes":{
@@ -322,7 +322,7 @@
 			]
 		},
 		{
-			"name":"Sphere.054",
+			"name":"Sphere.065",
 			"primitives":[
 				{
 					"attributes":{
@@ -336,7 +336,7 @@
 			]
 		},
 		{
-			"name":"Sphere.055",
+			"name":"Sphere.066",
 			"primitives":[
 				{
 					"attributes":{
@@ -344,13 +344,13 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":19,
+					"indices":15,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.056",
+			"name":"Sphere.067",
 			"primitives":[
 				{
 					"attributes":{

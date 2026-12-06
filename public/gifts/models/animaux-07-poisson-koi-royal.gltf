@@ -224,7 +224,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.057",
+			"name":"Sphere.068",
 			"primitives":[
 				{
 					"attributes":{
@@ -238,7 +238,7 @@
 			]
 		},
 		{
-			"name":"Sphere.058",
+			"name":"Sphere.069",
 			"primitives":[
 				{
 					"attributes":{
@@ -252,7 +252,7 @@
 			]
 		},
 		{
-			"name":"Cone.003",
+			"name":"Cone.006",
 			"primitives":[
 				{
 					"attributes":{
@@ -266,7 +266,7 @@
 			]
 		},
 		{
-			"name":"Sphere.059",
+			"name":"Sphere.070",
 			"primitives":[
 				{
 					"attributes":{
@@ -280,7 +280,7 @@
 			]
 		},
 		{
-			"name":"Sphere.060",
+			"name":"Sphere.071",
 			"primitives":[
 				{
 					"attributes":{
@@ -294,7 +294,7 @@
 			]
 		},
 		{
-			"name":"Sphere.061",
+			"name":"Sphere.072",
 			"primitives":[
 				{
 					"attributes":{
@@ -308,7 +308,7 @@
 			]
 		},
 		{
-			"name":"Sphere.062",
+			"name":"Sphere.073",
 			"primitives":[
 				{
 					"attributes":{
@@ -322,7 +322,7 @@
 			]
 		},
 		{
-			"name":"Sphere.063",
+			"name":"Sphere.074",
 			"primitives":[
 				{
 					"attributes":{
@@ -336,7 +336,7 @@
 			]
 		},
 		{
-			"name":"Sphere.064",
+			"name":"Sphere.075",
 			"primitives":[
 				{
 					"attributes":{
@@ -344,21 +344,21 @@
 						"NORMAL":33,
 						"TEXCOORD_0":34
 					},
-					"indices":35,
+					"indices":15,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.065",
+			"name":"Sphere.076",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":36,
-						"NORMAL":37,
-						"TEXCOORD_0":38
+						"POSITION":35,
+						"NORMAL":36,
+						"TEXCOORD_0":37
 					},
-					"indices":39,
+					"indices":38,
 					"material":3
 				}
 			]
@@ -667,12 +667,6 @@
 		},
 		{
 			"bufferView":35,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -688,19 +682,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":38,
+			"bufferView":37,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":39,
+			"bufferView":38,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -919,38 +913,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":273160,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":281992,
+			"byteOffset":273160,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":291868,
+			"byteOffset":283036,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":301744,
+			"byteOffset":292912,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":308328,
+			"byteOffset":299496,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":317160,
+			"byteLength":308328,
 			"uri":"animaux-07-poisson-koi-royal.bin"
 		}
 	]

@@ -243,7 +243,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.452",
+			"name":"Cylinder.470",
 			"primitives":[
 				{
 					"attributes":{
@@ -257,7 +257,7 @@
 			]
 		},
 		{
-			"name":"Sphere.715",
+			"name":"Sphere.747",
 			"primitives":[
 				{
 					"attributes":{
@@ -271,7 +271,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.453",
+			"name":"Cylinder.471",
 			"primitives":[
 				{
 					"attributes":{
@@ -285,7 +285,7 @@
 			]
 		},
 		{
-			"name":"Sphere.716",
+			"name":"Sphere.748",
 			"primitives":[
 				{
 					"attributes":{
@@ -299,7 +299,7 @@
 			]
 		},
 		{
-			"name":"Sphere.717",
+			"name":"Sphere.749",
 			"primitives":[
 				{
 					"attributes":{
@@ -307,13 +307,13 @@
 						"NORMAL":16,
 						"TEXCOORD_0":17
 					},
-					"indices":7,
+					"indices":14,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.718",
+			"name":"Sphere.750",
 			"primitives":[
 				{
 					"attributes":{
@@ -327,7 +327,7 @@
 			]
 		},
 		{
-			"name":"Sphere.719",
+			"name":"Sphere.751",
 			"primitives":[
 				{
 					"attributes":{
@@ -335,33 +335,33 @@
 						"NORMAL":23,
 						"TEXCOORD_0":24
 					},
-					"indices":7,
+					"indices":25,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.720",
+			"name":"Sphere.752",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":25,
-						"NORMAL":26,
-						"TEXCOORD_0":27
+						"POSITION":26,
+						"NORMAL":27,
+						"TEXCOORD_0":28
 					},
-					"indices":28,
+					"indices":29,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Cylinder.454",
+			"name":"Cylinder.472",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":29,
-						"NORMAL":30,
-						"TEXCOORD_0":31
+						"POSITION":30,
+						"NORMAL":31,
+						"TEXCOORD_0":32
 					},
 					"indices":3,
 					"material":1
@@ -369,13 +369,13 @@
 			]
 		},
 		{
-			"name":"Cylinder.455",
+			"name":"Cylinder.473",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":32,
-						"NORMAL":33,
-						"TEXCOORD_0":34
+						"POSITION":33,
+						"NORMAL":34,
+						"TEXCOORD_0":35
 					},
 					"indices":3,
 					"material":1
@@ -383,13 +383,13 @@
 			]
 		},
 		{
-			"name":"Cylinder.456",
+			"name":"Cylinder.474",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":35,
-						"NORMAL":36,
-						"TEXCOORD_0":37
+						"POSITION":36,
+						"NORMAL":37,
+						"TEXCOORD_0":38
 					},
 					"indices":3,
 					"material":1
@@ -620,6 +620,12 @@
 		},
 		{
 			"bufferView":25,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":26,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -635,25 +641,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":26,
+			"bufferView":27,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":27,
+			"bufferView":28,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":28,
+			"bufferView":29,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":29,
+			"bufferView":30,
 			"componentType":5126,
 			"count":98,
 			"max":[
@@ -669,19 +675,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":30,
+			"bufferView":31,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":31,
+			"bufferView":32,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":32,
+			"bufferView":33,
 			"componentType":5126,
 			"count":98,
 			"max":[
@@ -697,19 +703,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":33,
+			"bufferView":34,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":34,
+			"bufferView":35,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":35,
+			"bufferView":36,
 			"componentType":5126,
 			"count":98,
 			"max":[
@@ -725,13 +731,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":36,
+			"bufferView":37,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":38,
 			"componentType":5126,
 			"count":98,
 			"type":"VEC2"
@@ -890,86 +896,92 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
+			"byteLength":8832,
 			"byteOffset":165000,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":173832,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":174876,
+			"byteOffset":183708,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":184752,
+			"byteOffset":193584,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":191336,
+			"byteOffset":200168,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":200168,
+			"byteOffset":209000,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":201344,
+			"byteOffset":210176,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":784,
-			"byteOffset":202520,
+			"byteOffset":211352,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":203304,
+			"byteOffset":212136,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":204480,
+			"byteOffset":213312,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":784,
-			"byteOffset":205656,
+			"byteOffset":214488,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":206440,
+			"byteOffset":215272,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1176,
-			"byteOffset":207616,
+			"byteOffset":216448,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":784,
-			"byteOffset":208792,
+			"byteOffset":217624,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":209576,
+			"byteLength":218408,
 			"uri":"musique-08-saxophone-dore.bin"
 		}
 	]

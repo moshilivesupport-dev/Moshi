@@ -198,7 +198,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.251",
+			"name":"Cylinder.269",
 			"primitives":[
 				{
 					"attributes":{
@@ -212,7 +212,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.252",
+			"name":"Cylinder.270",
 			"primitives":[
 				{
 					"attributes":{
@@ -226,7 +226,7 @@
 			]
 		},
 		{
-			"name":"Sphere.321",
+			"name":"Sphere.353",
 			"primitives":[
 				{
 					"attributes":{
@@ -240,7 +240,7 @@
 			]
 		},
 		{
-			"name":"Sphere.322",
+			"name":"Sphere.354",
 			"primitives":[
 				{
 					"attributes":{
@@ -254,7 +254,7 @@
 			]
 		},
 		{
-			"name":"Sphere.323",
+			"name":"Sphere.355",
 			"primitives":[
 				{
 					"attributes":{
@@ -268,7 +268,7 @@
 			]
 		},
 		{
-			"name":"Sphere.324",
+			"name":"Sphere.356",
 			"primitives":[
 				{
 					"attributes":{
@@ -282,7 +282,7 @@
 			]
 		},
 		{
-			"name":"Sphere.325",
+			"name":"Sphere.357",
 			"primitives":[
 				{
 					"attributes":{
@@ -296,7 +296,7 @@
 			]
 		},
 		{
-			"name":"Sphere.326",
+			"name":"Sphere.358",
 			"primitives":[
 				{
 					"attributes":{
@@ -304,21 +304,21 @@
 						"NORMAL":28,
 						"TEXCOORD_0":29
 					},
-					"indices":30,
+					"indices":14,
 					"material":3
 				}
 			]
 		},
 		{
-			"name":"Sphere.327",
+			"name":"Sphere.359",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":31,
-						"NORMAL":32,
-						"TEXCOORD_0":33
+						"POSITION":30,
+						"NORMAL":31,
+						"TEXCOORD_0":32
 					},
-					"indices":34,
+					"indices":33,
 					"material":3
 				}
 			]
@@ -587,12 +587,6 @@
 		},
 		{
 			"bufferView":30,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":31,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -608,19 +602,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":32,
+			"bufferView":31,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":33,
+			"bufferView":32,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":34,
+			"bufferView":33,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -809,38 +803,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":231848,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":240680,
+			"byteOffset":231848,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":250556,
+			"byteOffset":241724,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":260432,
+			"byteOffset":251600,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":267016,
+			"byteOffset":258184,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":275848,
+			"byteLength":267016,
 			"uri":"nourriture-02-sucette.bin"
 		}
 	]

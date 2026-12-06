@@ -198,7 +198,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.266",
+			"name":"Cylinder.284",
 			"primitives":[
 				{
 					"attributes":{
@@ -212,7 +212,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.267",
+			"name":"Cylinder.285",
 			"primitives":[
 				{
 					"attributes":{
@@ -226,7 +226,7 @@
 			]
 		},
 		{
-			"name":"Sphere.389",
+			"name":"Sphere.421",
 			"primitives":[
 				{
 					"attributes":{
@@ -240,7 +240,7 @@
 			]
 		},
 		{
-			"name":"Sphere.390",
+			"name":"Sphere.422",
 			"primitives":[
 				{
 					"attributes":{
@@ -254,7 +254,7 @@
 			]
 		},
 		{
-			"name":"Sphere.391",
+			"name":"Sphere.423",
 			"primitives":[
 				{
 					"attributes":{
@@ -268,7 +268,7 @@
 			]
 		},
 		{
-			"name":"Sphere.392",
+			"name":"Sphere.424",
 			"primitives":[
 				{
 					"attributes":{
@@ -282,7 +282,7 @@
 			]
 		},
 		{
-			"name":"Sphere.393",
+			"name":"Sphere.425",
 			"primitives":[
 				{
 					"attributes":{
@@ -296,7 +296,7 @@
 			]
 		},
 		{
-			"name":"Sphere.394",
+			"name":"Sphere.426",
 			"primitives":[
 				{
 					"attributes":{
@@ -310,7 +310,7 @@
 			]
 		},
 		{
-			"name":"Sphere.395",
+			"name":"Sphere.427",
 			"primitives":[
 				{
 					"attributes":{
@@ -318,7 +318,7 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":10,
+					"indices":34,
 					"material":3
 				}
 			]
@@ -618,6 +618,12 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":34,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -824,11 +830,17 @@
 			"byteLength":6584,
 			"byteOffset":260432,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":267016,
+			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":267016,
+			"byteLength":275848,
 			"uri":"nourriture-11-gateau-d-anniversaire.bin"
 		}
 	]

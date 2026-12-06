@@ -229,7 +229,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.262",
+			"name":"Cylinder.280",
 			"primitives":[
 				{
 					"attributes":{
@@ -243,7 +243,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.263",
+			"name":"Cylinder.281",
 			"primitives":[
 				{
 					"attributes":{
@@ -257,7 +257,7 @@
 			]
 		},
 		{
-			"name":"Sphere.367",
+			"name":"Sphere.399",
 			"primitives":[
 				{
 					"attributes":{
@@ -271,7 +271,7 @@
 			]
 		},
 		{
-			"name":"Sphere.368",
+			"name":"Sphere.400",
 			"primitives":[
 				{
 					"attributes":{
@@ -285,7 +285,7 @@
 			]
 		},
 		{
-			"name":"Sphere.369",
+			"name":"Sphere.401",
 			"primitives":[
 				{
 					"attributes":{
@@ -299,7 +299,7 @@
 			]
 		},
 		{
-			"name":"Sphere.370",
+			"name":"Sphere.402",
 			"primitives":[
 				{
 					"attributes":{
@@ -313,7 +313,7 @@
 			]
 		},
 		{
-			"name":"Sphere.371",
+			"name":"Sphere.403",
 			"primitives":[
 				{
 					"attributes":{
@@ -327,7 +327,7 @@
 			]
 		},
 		{
-			"name":"Sphere.372",
+			"name":"Sphere.404",
 			"primitives":[
 				{
 					"attributes":{
@@ -341,7 +341,7 @@
 			]
 		},
 		{
-			"name":"Sphere.373",
+			"name":"Sphere.405",
 			"primitives":[
 				{
 					"attributes":{
@@ -355,7 +355,7 @@
 			]
 		},
 		{
-			"name":"Sphere.374",
+			"name":"Sphere.406",
 			"primitives":[
 				{
 					"attributes":{
@@ -363,35 +363,35 @@
 						"NORMAL":36,
 						"TEXCOORD_0":37
 					},
-					"indices":38,
+					"indices":14,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.375",
+			"name":"Sphere.407",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":39,
-						"NORMAL":40,
-						"TEXCOORD_0":41
+						"POSITION":38,
+						"NORMAL":39,
+						"TEXCOORD_0":40
 					},
-					"indices":42,
+					"indices":41,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.376",
+			"name":"Sphere.408",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":43,
-						"NORMAL":44,
-						"TEXCOORD_0":45
+						"POSITION":42,
+						"NORMAL":43,
+						"TEXCOORD_0":44
 					},
-					"indices":26,
+					"indices":14,
 					"material":2
 				}
 			]
@@ -728,12 +728,6 @@
 		},
 		{
 			"bufferView":38,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":39,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -746,28 +740,28 @@
 				-1,
 				-1
 			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":39,
+			"componentType":5126,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":40,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":41,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":42,
+			"bufferView":41,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":43,
+			"bufferView":42,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -783,13 +777,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":44,
+			"bufferView":43,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":45,
+			"bufferView":44,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
@@ -1026,56 +1020,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
+			"byteLength":9876,
 			"byteOffset":302184,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":311016,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":320892,
+			"byteOffset":312060,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":330768,
+			"byteOffset":321936,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":337352,
+			"byteOffset":328520,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":346184,
+			"byteOffset":337352,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":356060,
+			"byteOffset":347228,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":365936,
+			"byteOffset":357104,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":372520,
+			"byteLength":363688,
 			"uri":"nourriture-08-pizza-royale.bin"
 		}
 	]

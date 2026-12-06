@@ -175,7 +175,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.558",
+			"name":"Sphere.590",
 			"primitives":[
 				{
 					"attributes":{
@@ -189,7 +189,7 @@
 			]
 		},
 		{
-			"name":"Sphere.559",
+			"name":"Sphere.591",
 			"primitives":[
 				{
 					"attributes":{
@@ -203,7 +203,7 @@
 			]
 		},
 		{
-			"name":"Cone.212",
+			"name":"Cone.214",
 			"primitives":[
 				{
 					"attributes":{
@@ -217,7 +217,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.337",
+			"name":"Cylinder.355",
 			"primitives":[
 				{
 					"attributes":{
@@ -231,7 +231,7 @@
 			]
 		},
 		{
-			"name":"Sphere.560",
+			"name":"Sphere.592",
 			"primitives":[
 				{
 					"attributes":{
@@ -245,7 +245,7 @@
 			]
 		},
 		{
-			"name":"Sphere.561",
+			"name":"Sphere.593",
 			"primitives":[
 				{
 					"attributes":{
@@ -259,7 +259,7 @@
 			]
 		},
 		{
-			"name":"Sphere.562",
+			"name":"Sphere.594",
 			"primitives":[
 				{
 					"attributes":{
@@ -267,21 +267,21 @@
 						"NORMAL":25,
 						"TEXCOORD_0":26
 					},
-					"indices":27,
+					"indices":19,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.563",
+			"name":"Sphere.595",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":28,
-						"NORMAL":29,
-						"TEXCOORD_0":30
+						"POSITION":27,
+						"NORMAL":28,
+						"TEXCOORD_0":29
 					},
-					"indices":31,
+					"indices":19,
 					"material":2
 				}
 			]
@@ -522,12 +522,6 @@
 		},
 		{
 			"bufferView":27,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":28,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -543,22 +537,16 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":29,
+			"bufferView":28,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":30,
+			"bufferView":29,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":31,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -726,38 +714,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":188656,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":197488,
+			"byteOffset":188656,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":207364,
+			"byteOffset":198532,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":217240,
+			"byteOffset":208408,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":223824,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":232656,
+			"byteLength":214992,
 			"uri":"fin_annee-07-bonhomme-de-neige.bin"
 		}
 	]

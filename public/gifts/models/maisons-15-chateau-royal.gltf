@@ -233,7 +233,7 @@
 			]
 		},
 		{
-			"name":"Cone.161",
+			"name":"Cone.163",
 			"primitives":[
 				{
 					"attributes":{
@@ -317,7 +317,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.292",
+			"name":"Cylinder.310",
 			"primitives":[
 				{
 					"attributes":{
@@ -331,7 +331,7 @@
 			]
 		},
 		{
-			"name":"Cone.162",
+			"name":"Cone.164",
 			"primitives":[
 				{
 					"attributes":{
@@ -345,7 +345,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.293",
+			"name":"Cylinder.311",
 			"primitives":[
 				{
 					"attributes":{
@@ -359,7 +359,7 @@
 			]
 		},
 		{
-			"name":"Cone.163",
+			"name":"Cone.165",
 			"primitives":[
 				{
 					"attributes":{

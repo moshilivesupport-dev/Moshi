@@ -120,7 +120,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cone.239",
+			"name":"Cone.241",
 			"primitives":[
 				{
 					"attributes":{
@@ -134,7 +134,7 @@
 			]
 		},
 		{
-			"name":"Cone.240",
+			"name":"Cone.242",
 			"primitives":[
 				{
 					"attributes":{
@@ -148,7 +148,7 @@
 			]
 		},
 		{
-			"name":"Cone.241",
+			"name":"Cone.243",
 			"primitives":[
 				{
 					"attributes":{
@@ -162,7 +162,7 @@
 			]
 		},
 		{
-			"name":"Cone.242",
+			"name":"Cone.244",
 			"primitives":[
 				{
 					"attributes":{
