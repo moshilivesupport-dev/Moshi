@@ -15,7 +15,7 @@ function errorResponse(message: string, status = 400) {
 }
 
 function splitName(value: string | null | undefined) {
-  const parts = String(value || "Client Moshi").trim().split(/\\s+/).filter(Boolean);
+  const parts = String(value || "Client Moshi").trim().split(/\s+/).filter(Boolean);
   return {
     firstName: ((parts[0] || "Client").length < 2 ? "Client" : parts[0]).slice(0, 255),
     lastName: ((parts.slice(1).join(" ") || "Moshi").length < 2 ? "Moshi" : parts.slice(1).join(" ")).slice(0, 255),
