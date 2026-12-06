@@ -167,7 +167,8 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   const price = Number(gift?.price || 0);
   const type = gift?.presentationType || gift?.animationType || "none";
   const configuredDuration = Number(gift?.animationDurationMs || 0);
-  const duration = Number.isFinite(configuredDuration) && configuredDuration > 0 ? configuredDuration : 0;
+  const fallbackDuration = type === "fullscreen" ? 6000 : type === "overlay" ? 2600 : 3000;
+  const duration = Number.isFinite(configuredDuration) && configuredDuration > 0 ? Math.min(configuredDuration, 8000) : fallbackDuration;
 
   useEffect(() => {
     if (!gift) return;
@@ -214,7 +215,14 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
           data-gift-animation-style={gift.animationStyle || gift.animationTier || "standard"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={reducedMotion
+            ? { opacity: 0 }
+            : isElite
+              ? { opacity: 0, scale: 0.92, y: -22 }
+              : isPremium
+                ? { opacity: 0, scale: 0.94, y: 28 }
+                : { opacity: 0, x: entranceSide * -46, scale: 0.94 }}
+          transition={{ duration: reducedMotion ? 0.16 : 0.34, ease: "easeInOut" }}
           className={isElite
             ? "pointer-events-none fixed inset-0 z-[95] flex items-center justify-center bg-black/55 backdrop-blur-[2px]"
             : isPremium
