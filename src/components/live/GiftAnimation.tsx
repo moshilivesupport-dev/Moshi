@@ -49,7 +49,8 @@ declare global {
   }
 }
 
-function GiftLottie({ url }: { url: string }) {
+function GiftLottie({ url, fallback }: { url: string; fallback: string }) {
+  const [failed, setFailed] = useState(false);
   const host = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     let player: LottiePlayer | null = null;
@@ -61,7 +62,7 @@ function GiftLottie({ url }: { url: string }) {
         .then((animationData) => {
           if (!cancelled && window.lottie && host.current) player = window.lottie.loadAnimation({ container: host.current, renderer: "svg", loop: false, autoplay: true, animationData });
         })
-        .catch(() => undefined);
+        .catch(() => { if (!cancelled) setFailed(true); });
     };
     if (window.lottie) start();
     else {
@@ -77,6 +78,7 @@ function GiftLottie({ url }: { url: string }) {
     }
     return () => { cancelled = true; player?.destroy(); host.current?.replaceChildren(); };
   }, [url]);
+  if (failed) return <GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain" />;
   return <div ref={host} aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto h-full w-full" />;
 }
 
@@ -86,7 +88,7 @@ function GiftVisual({ gift, reducedMotion, elite }: { gift: NonNullable<GiftAnim
   const fallback = gift.iconUrl || ("/api/gifts/icons/" + (gift.id || "gift"));
   if (reducedMotion) return <GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain" />;
   if (elite && gift.modelUrl) return <Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} animationStyle={gift.animationStyle} animationTier="fullscreen" fallbackSrc={fallback} />;
-  if (url && video) return <video src={url} autoPlay muted playsInline className="h-full w-full object-contain" />;
+  if (url && video) return <video src={url} autoPlay muted playsInline onError={(event) => { event.currentTarget.style.display = "none"; const fallbackImage = document.createElement("img"); fallbackImage.src = fallback; fallbackImage.className = "h-full w-full object-contain"; fallbackImage.alt = ""; event.currentTarget.parentElement?.appendChild(fallbackImage); }} className="h-full w-full object-contain" />;
   if (url) return <GiftLottie url={url} />;
   return <motion.div className="h-full w-full" animate={{ y: [0, -14, 0], scale: [0.92, 1.08, 0.92], filter: ["drop-shadow(0 0 8px rgba(236,72,153,.2))", "drop-shadow(0 0 28px rgba(168,85,247,.8))", "drop-shadow(0 0 12px rgba(59,130,246,.3))"] }} transition={{ duration: 1.8, repeat: 2, ease: "easeInOut" }}><GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.38)]" /></motion.div>;
 }
