@@ -50,6 +50,14 @@ export async function POST(request: Request) {
       }, { status: 409 });
     }
 
+    const { data: topupRecord, error: topupLookupError } = await admin
+      .from("coin_topups")
+      .select("id,user_id")
+      .eq("merchant_transaction_id", merchantTransactionId)
+      .maybeSingle();
+    if (topupLookupError) throw topupLookupError;
+    if (!topupRecord) return NextResponse.json({ success: false, error: "Recharge introuvable." }, { status: 404 });
+
     const { data: result, error: refundError } = await admin.rpc("reverse_coin_topup", {
       p_merchant_transaction_id: merchantTransactionId,
       p_refund_reference: refundReference,
@@ -58,6 +66,21 @@ export async function POST(request: Request) {
     if (refundError) {
       console.error("Moshi coin refund reversal:", refundError);
       return NextResponse.json({ success: false, error: refundError.message || "Impossible d’enregistrer le remboursement." }, { status: 409 });
+    }
+
+    if (!Boolean((result as Record<string, unknown> | null)?.already_refunded)) {
+      const recovered = Number((result as Record<string, unknown> | null)?.coins_recovered || 0);
+      const debt = Number((result as Record<string, unknown> | null)?.coins_debt_created || 0);
+      await admin.from("notifications").insert({
+        user_id: topupRecord.user_id,
+        title: "Remboursement de recharge enregistré",
+        body: "Le remboursement de ta recharge a été confirmé. " +
+          recovered.toLocaleString("fr-FR") + " coins restants ont été retirés." +
+          (debt > 0 ? " " + debt.toLocaleString("fr-FR") + " coins déjà utilisés seront régularisés sur tes prochaines recharges." : ""),
+        type: "coin_topup_refund",
+        data: { topup_id: topupRecord.id, coins_recovered: recovered, coins_debt_created: debt },
+        target_url: "/wallet/coins",
+      });
     }
 
     await admin.from("admin_activity_logs").insert({
