@@ -139,7 +139,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
 
   useEffect(() => {
     try {
-      setSoundEnabled(window.localStorage.getItem("moshi-gift-sound") === "on");
+      setSoundEnabled(window.localStorage.getItem("moshi-gift-sound") !== "off");
       const saved = Number(window.localStorage.getItem("moshi-gift-volume"));
       if (Number.isFinite(saved) && saved >= 0 && saved <= 1) setSoundVolume(saved);
     } catch { setSoundEnabled(false); }
