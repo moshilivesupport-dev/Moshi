@@ -66,6 +66,8 @@ type MatchGiftAnimationConfig = {
   max_visible_fullscreen: number;
 };
 
+const DEFAULT_MATCH_GIFT_CONFIG: MatchGiftAnimationConfig = { combo_window_ms: 5000, max_pending_animations: 10, max_visible_banners: 3, max_visible_overlays: 1, max_visible_fullscreen: 1 };
+
 type MatchGiftAnimation = {
   id: string;
   giftId: string;
@@ -316,8 +318,8 @@ export default function LiveMatchPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<MatchGiftAnimation[]>([]);
-  const [giftAnimationConfig, setGiftAnimationConfig] = useState<MatchGiftAnimationConfig | null>(null);
-  const giftAnimationConfigRef = useRef<MatchGiftAnimationConfig | null>(null);
+  const [giftAnimationConfig, setGiftAnimationConfig] = useState<MatchGiftAnimationConfig>(DEFAULT_MATCH_GIFT_CONFIG);
+  const giftAnimationConfigRef = useRef<MatchGiftAnimationConfig>(DEFAULT_MATCH_GIFT_CONFIG);
   const giftQueueCountRef = useRef(0);
   const activeBannerIdsRef = useRef(new Set<string>());
   const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
@@ -631,8 +633,8 @@ export default function LiveMatchPage() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    giftAnimationConfigRef.current = null;
-    setGiftAnimationConfig(null);
+    giftAnimationConfigRef.current = DEFAULT_MATCH_GIFT_CONFIG;
+    setGiftAnimationConfig(DEFAULT_MATCH_GIFT_CONFIG);
     void supabase.from("gift_animation_config")
       .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
       .eq("id", true)
@@ -755,9 +757,11 @@ export default function LiveMatchPage() {
               recentBannerCombosRef.current.set(comboKey, { id: comboId, quantity: comboQuantity, updatedAt: now });
             }
           } else if (presentation === "overlay") {
-            giftQueueCountRef.current += 1;
-            setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
-          } else {
+            if (pendingCount < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+            }
+          } else if (pendingCount < animationConfig.max_pending_animations) {
             giftQueueCountRef.current += 1;
             setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
           }
