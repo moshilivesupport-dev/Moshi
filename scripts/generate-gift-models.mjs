@@ -116,7 +116,7 @@ function build(gift,index) {
 }
 const output=path.join(root,"public/gifts/models");fs.mkdirSync(output,{recursive:true});
 let made=0,skipped=0;
-for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.name)){skipped++;continue;}
+for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.name)){continue;}
  const file=path.join(output,gift.slug+".gltf");if(fs.existsSync(file)){skipped++;continue;}
  fs.writeFileSync(file,build(gift,i+11));made++;
 }
