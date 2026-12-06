@@ -8,6 +8,7 @@ import { Check, ChevronDown, Loader2, ShieldCheck, Smartphone, X } from "lucide-
 
 type Pack = { id: string; name: string; coins: number; bonus: number; price_fcfa: number; tag: string | null; is_popular: boolean; sort_order: number };
 type Offer = { is_active: boolean; bonus_percent: number; bonus_max_coins: number; gift_count: number; gift_release_hours: number; gift_validity_days: number; duration_days: number; offer_starts_at: string | null };
+type Economy = { coin_value_numerator: number; coin_value_denominator: number; min_purchase_coins: number };
 type Props = { isOpen?: boolean; onClose?: () => void; initialGiftPrice?: number; onSuccess?: (balance: number) => void; fullPage?: boolean };
 
 const money = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
@@ -24,6 +25,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const processedPaidReferenceRef = useRef<string | null>(null);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [offer, setOffer] = useState<Offer | null>(null);
+  const [economy, setEconomy] = useState<Economy | null>(null);
   const [offerVisible, setOfferVisible] = useState(false);
   const [offerEndsAt, setOfferEndsAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState("");
@@ -47,15 +49,17 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/auth/login"); return; }
-    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }] = await Promise.all([
+    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }] = await Promise.all([
       supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,tag,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
       supabase.from("profiles").select("phone,created_at").eq("id", user.id).maybeSingle(),
       supabase.from("wallets").select("coins_balance").eq("user_id", user.id).maybeSingle(),
       supabase.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       supabase.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,gift_count,gift_release_hours,gift_validity_days,duration_days,offer_starts_at").eq("id", true).maybeSingle(),
+      supabase.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_coins").eq("id", true).maybeSingle(),
     ]);
     const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), tag: p.tag || null, is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
     setPacks(list);
+    setEconomy(economyRow ? { coin_value_numerator: Number(economyRow.coin_value_numerator), coin_value_denominator: Number(economyRow.coin_value_denominator), min_purchase_coins: Number(economyRow.min_purchase_coins) } : null);
     setBalance(Number(wallet?.coins_balance || 0));
     setPhone(profile?.phone || "");
     const activeOffer = offerRow as Offer | null;
@@ -68,7 +72,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setOfferEndsAt(visible ? end : null);
     setSelectedId((current) => {
       const minimumForGift = initialGiftPrice > 0
-        ? list.find((p) => p.coins + p.bonus + (visible ? Math.min(Math.floor(p.coins * Number(activeOffer?.bonus_percent || 0) / 100), Number(activeOffer?.bonus_max_coins || 10000)) : 0) >= initialGiftPrice)?.id
+        ? list.find((p) => p.coins + p.bonus + (visible ? Math.min(Math.floor(p.coins * Number(activeOffer?.bonus_percent || 0) / 100), Number(activeOffer?.bonus_max_coins || 0)) : 0) >= initialGiftPrice)?.id
         : undefined;
       if (initialGiftPrice > 0) { setCustomSelected(false); return minimumForGift || list.find((p) => p.is_popular)?.id || list[0]?.id || ""; }
       return current || list.find((p) => p.is_popular)?.id || list[0]?.id || "";
@@ -92,10 +96,12 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   }, [offerEndsAt]);
 
   const selected = packs.find((p) => p.id === selectedId) || null;
-  const firstBonus = offerVisible && selected ? Math.min(Math.floor(selected.coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 10000)) : 0;
-  const customPrice = Math.ceil(Math.max(1000, Math.floor(customCoins)) * 3 / 4);
-  const customBonus = offerVisible ? Math.min(Math.floor(Math.max(1000, Math.floor(customCoins)) * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 10000)) : 0;
-  const customTotal = Math.max(1000, Math.floor(customCoins)) + customBonus;
+  const minimumCoins = Number(economy?.min_purchase_coins || 1000);
+  const safeCustomCoins = Math.max(minimumCoins, Math.floor(customCoins));
+  const firstBonus = offerVisible && selected ? Math.min(Math.floor(selected.coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
+  const customPrice = Math.ceil(safeCustomCoins * Number(economy?.coin_value_numerator || 750) / Number(economy?.coin_value_denominator || 1000));
+  const customBonus = offerVisible ? Math.min(Math.floor(safeCustomCoins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
+  const customTotal = safeCustomCoins + customBonus;
   const totalCoins = customSelected ? customTotal : selected ? selected.coins + selected.bonus + firstBonus : 0;
   const payablePrice = customSelected ? customPrice : selected?.price_fcfa || 0;
 
@@ -135,7 +141,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     if ((!selected && !customSelected) || submitting || !phone.trim()) return;
     setSubmitting(true); setError("");
     try {
-      const response = await fetch("/api/coins/topup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customSelected ? { customCoins: Math.max(1000, Math.floor(customCoins)), phone, operator } : { packId: selected?.id, phone, operator }) });
+      const response = await fetch("/api/coins/topup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customSelected ? { customCoins: safeCustomCoins, phone, operator } : { packId: selected?.id, phone, operator }) });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Impossible de préparer le paiement.");
       if (result.reference) { setReference(result.reference); setPaymentStatus("pending"); }
@@ -182,7 +188,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           ) : <div className={`rounded-[20px] ${COIN_GRADIENT} px-4 py-3 text-white`}><h1 className="text-lg font-black">Obtenir des coins</h1></div>}
 
           {offerVisible && <section className="mt-3 rounded-[22px] bg-white p-4 shadow-[0_5px_22px_rgba(28,20,58,.07)]">
-            <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF5D9]"><CoinMark size={27}/></div><div><p className="text-sm font-extrabold">+{Number(offer?.bonus_percent || 0)} % de coins bonus</p><p className="text-[11px] text-[#77748B]">Reçois des coins en plus sur ta première recharge.</p><p className="text-[9px] text-[#9994A8]">Bonus plafonné à {money(Number(offer?.bonus_max_coins || 10000))} coins.</p></div></div>
+            <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF5D9]"><CoinMark size={27}/></div><div><p className="text-sm font-extrabold">+{Number(offer?.bonus_percent || 0)} % de coins bonus</p><p className="text-[11px] text-[#77748B]">Reçois des coins en plus sur ta première recharge.</p><p className="text-[9px] text-[#9994A8]">Bonus plafonné à {money(Number(offer?.bonus_max_coins || 0))} coins.</p></div></div>
             <div className="my-2 h-px bg-[#F0EDF5]"/>
             <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4EFFF]"><GiftIllustration/></div><div><p className="text-sm font-extrabold">Un cadeau offert dans ton sac</p><p className="text-[11px] text-[#77748B]">{Number(offer?.gift_count || 0)} petits cadeaux Moshi : le 1er tout de suite, les autres après {Number(offer?.gift_release_hours || 24)} h. Chacun est valable {Number(offer?.gift_validity_days || 7)} jours.</p></div></div>
             <div className="my-2 h-px bg-[#F0EDF5]"/>
@@ -206,8 +212,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
               })}
               <button type="button" onClick={() => setCustomSelected(true)} aria-pressed={customSelected} className={`mt-2 w-full rounded-2xl border p-3 text-left transition ${customSelected ? "border-violet-400 bg-[#F2EDFF] shadow-[0_0_0_1px_rgba(139,92,246,.25)]" : "border-[#EEEAF4] bg-white"}`}>
                 <div className="flex items-center justify-between gap-3"><span className="text-sm font-extrabold">Autre montant</span><span className="text-xs font-black text-[#514A73]">{money(customPrice)} FCFA</span></div>
-                <div className="mt-2 flex items-center gap-2"><input aria-label="Nombre de coins personnalisé" type="number" inputMode="numeric" min={1000} step={1} value={customCoins} onChange={(event) => { const next = Number(event.target.value); setCustomCoins(Number.isFinite(next) ? Math.max(1000, Math.floor(next)) : 1000); setCustomSelected(true); }} onClick={() => setCustomSelected(true)} className="min-w-0 flex-1 rounded-xl border border-[#E8E3F0] bg-white px-3 py-2 text-sm font-bold outline-none focus:border-violet-400"/><span className="text-xs font-bold text-[#77748B]">coins</span></div>
-                <p className="mt-1 text-[10px] text-[#77748B]">Minimum 1 000 coins · Tu recevras {money(customTotal)} coins{customBonus > 0 ? ` dont ${money(customBonus)} bonus` : ""}.</p>
+                <div className="mt-2 flex items-center gap-2"><input aria-label="Nombre de coins personnalisé" type="number" inputMode="numeric" min={minimumCoins} step={1} value={customCoins} onChange={(event) => { const next = Number(event.target.value); setCustomCoins(Number.isFinite(next) ? Math.max(minimumCoins, Math.floor(next)) : 1000); setCustomSelected(true); }} onClick={() => setCustomSelected(true)} className="min-w-0 flex-1 rounded-xl border border-[#E8E3F0] bg-white px-3 py-2 text-sm font-bold outline-none focus:border-violet-400"/><span className="text-xs font-bold text-[#77748B]">coins</span></div>
+                <p className="mt-1 text-[10px] text-[#77748B]">Minimum {money(minimumCoins)} coins · Tu recevras {money(customTotal)} coins{customBonus > 0 ? ` dont ${money(customBonus)} bonus` : ""}.</p>
               </button>
             </div>}
           </section>
