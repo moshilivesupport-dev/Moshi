@@ -457,12 +457,19 @@ def build_gift(gift):
 with open(MANIFEST,"r",encoding="utf-8") as handle:
     catalog=json.load(handle)
 generated=0
-for gift in catalog:
-    if gift["name"] in SPECIAL:
-        continue
-    clear_scene()
-    build_gift(gift)
-    generated+=1
-    if generated%25==0:
-        print("Blender gift models:",generated,"/ 233",flush=True)
+try:
+    for gift in catalog:
+        if gift["name"] in SPECIAL:
+            continue
+        clear_scene()
+        build_gift(gift)
+        generated+=1
+        if generated%25==0:
+            print("Blender gift models:",generated,"/ 233",flush=True)
+except Exception as exc:
+    print("FATAL Blender gift generation error:",repr(exc),flush=True)
+    sys.exit(1)
+if generated != 233:
+    print("FATAL expected 233 Blender models, got",generated,flush=True)
+    sys.exit(1)
 print("Blender 3D catalog complete:",generated,"generated; 9 handcrafted assets preserved.")
