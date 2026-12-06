@@ -170,7 +170,9 @@ export default function LiveRoomPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<GiftAnimationItem[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<GiftAnimationItem[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<GiftAnimationItem[]>([]);
-  const giftEffectsCountRef = useRef(0);
+  const giftQueueCountRef = useRef(0);
+  const activeBannerIdsRef = useRef(new Set<string>());
+  const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
   const [mediaControls, setMediaControls] =
     useState<LiveMediaControls | null>(null);
 
@@ -198,11 +200,12 @@ export default function LiveRoomPage() {
     live?.mode === "vendeur" || live?.live_mode === "vendeur";
 
   const finishGiftAnimation = useCallback((type: "banner" | "overlay" | "fullscreen", giftId: string) => {
+    giftQueueCountRef.current = Math.max(0, giftQueueCountRef.current - 1);
     if (type === "banner") {
+      activeBannerIdsRef.current.delete(giftId);
       setGiftBannerQueue((previous) => previous.filter((item) => item.id !== giftId));
       return;
     }
-    giftEffectsCountRef.current = Math.max(0, giftEffectsCountRef.current - 1);
     if (type === "overlay") setGiftPremiumQueue((previous) => previous.filter((item) => item.id !== giftId));
     else setGiftEliteQueue((previous) => previous.filter((item) => item.id !== giftId));
   }, []);
@@ -704,35 +707,45 @@ export default function LiveRoomPage() {
     };
   }, [id, supabase, userName, userAvatar]);
 
-  // CADEAUX EN TEMPS RÉEL : la base est la seule source de vérité.
+  // CADEAUX EN TEMPS RÉEL : seuls les INSERT reçus après l'abonnement déclenchent une animation.
+  // Aucun chargement de l'historique live_gifts n'est effectué : pas de rejeu à l'arrivée.
   useEffect(() => {
     if (!id) return;
     const seenGiftIds = new Set<string>();
     const channel = supabase
-      .channel(`live-gifts-db-${id}`)
+      .channel(\`live-gifts-db-\${id}\`)
       .on("postgres_changes", {
         event: "INSERT",
         schema: "public",
         table: "live_gifts",
-        filter: `live_id=eq.${id}`,
+        filter: \`live_id=eq.\${id}\`,
       }, async ({ new: row }) => {
         const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon,icon_url,animation_url,animation_type,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
+
+        const { data: tier } = await supabase
+          .from("gift_tiers")
+          .select("type_animation")
+          .lte("price_min", Number(gift.price))
+          .gte("price_max", Number(gift.price))
+          .maybeSingle();
+        const presentation = tier?.type_animation;
+        const validPresentation = presentation === "banner" || presentation === "overlay" || presentation === "fullscreen";
         const senderName = sender?.full_name || sender?.username || "Un spectateur";
         const animation: GiftAnimationItem = {
           id: giftRow.id,
           giftId: giftRow.gift_id,
           senderId: giftRow.sender_id,
           icon: gift.icon || "",
-          iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
+          iconUrl: gift.icon_url || \`/api/gifts/icons/\${giftRow.gift_id}\`,
           animationUrl: gift.animation_url || null,
-          animationType: gift.animation_type || (Number(gift.price || 0) <= 100 ? "banner" : Number(gift.price || 0) <= 1000 ? "overlay" : "fullscreen"),
+          animationType: validPresentation ? presentation : "none",
           senderAvatarUrl: sender?.avatar_url || null,
           updatedAt: Date.now(),
           name: gift.name,
@@ -741,39 +754,48 @@ export default function LiveRoomPage() {
           price: Number(gift.price || 0),
           category: gift.category || "fantaisie",
           animationTier: gift.animation_tier || null,
-          animationDurationMs: Number(gift.animation_duration_ms || 5200),
+          animationDurationMs: Number(gift.animation_duration_ms || 0),
           soundKey: gift.sound_key || null,
           animationStyle: gift.animation_style || null,
         };
-        const now = Date.now();
-        const bannerItem: GiftAnimationItem = { ...animation, presentationType: "banner" };
-        setGiftBannerQueue((previous) => {
-          if (previous.some((item) => item.id === animation.id)) return previous;
-          const comboIndex = animation.price <= 100
-            ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
-            : -1;
-          if (comboIndex >= 0) {
-            return previous.map((item, index) => index === comboIndex
-              ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
-              : item);
-          }
-          return [...previous, bannerItem];
-        });
 
-        if (animation.price > 100 && animation.price <= 1000) {
-          // En surcharge, on conserve la bannière et on saute seulement l'effet premium.
-          if (giftEffectsCountRef.current < 10) {
-            giftEffectsCountRef.current += 1;
+        if (validPresentation) {
+          const now = Date.now();
+          const pendingCount = giftQueueCountRef.current;
+
+          if (presentation === "banner") {
+            const comboKey = \`\${giftRow.sender_id}:\${giftRow.gift_id}\`;
+            const recent = recentBannerCombosRef.current.get(comboKey);
+            const withinComboWindow = !!recent && now - recent.updatedAt < 5000;
+            const comboQuantity = withinComboWindow ? recent.quantity + animation.quantity : animation.quantity;
+            const comboId = withinComboWindow && activeBannerIdsRef.current.has(recent.id) ? recent.id : animation.id;
+
+            if (withinComboWindow && activeBannerIdsRef.current.has(recent.id)) {
+              setGiftBannerQueue((previous) => previous.map((item) =>
+                item.id === recent.id ? { ...item, quantity: comboQuantity, updatedAt: now } : item
+              ));
+              recentBannerCombosRef.current.set(comboKey, { id: recent.id, quantity: comboQuantity, updatedAt: now });
+            } else if (pendingCount < 10) {
+              const bannerItem: GiftAnimationItem = { ...animation, id: comboId, quantity: comboQuantity, updatedAt: now, presentationType: "banner" };
+              activeBannerIdsRef.current.add(comboId);
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, bannerItem]);
+              recentBannerCombosRef.current.set(comboKey, { id: comboId, quantity: comboQuantity, updatedAt: now });
+            }
+            // Au-delà de 10 éléments en attente, les petits cadeaux restent comptés sans animation.
+          } else if (presentation === "overlay") {
+            giftQueueCountRef.current += 1;
             setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+          } else {
+            giftQueueCountRef.current += 1;
+            setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
           }
-        } else if (animation.price > 1000) {
-          giftEffectsCountRef.current += 1;
-          setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
         }
+
         const giftMessage: ChatMessage = {
-          id: `gift-${giftRow.id}`,
+          id: \`gift-\${giftRow.id}\`,
           name: senderName,
-          text: `a envoyé ${animation.quantity > 1 ? `${animation.quantity} × ` : ""}${animation.name} !`,
+          text: \`a envoyé \${animation.quantity > 1 ? \`\${animation.quantity} × \` : ""}\${animation.name} !\`,
           avatar: sender?.avatar_url || null,
           isGift: true,
           userId: giftRow.sender_id,
