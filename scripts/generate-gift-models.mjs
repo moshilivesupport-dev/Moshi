@@ -154,5 +154,7 @@ for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.nam
  // Regenerate all non-special models on every run; stale generic files must not survive.
  fs.writeFileSync(file,build(gift,i+11));made++;
 }
+// Remove the seven retired fantasy/music crossover models from the public catalog assets.
+for (const slug of legacyFantasySlugs) fs.rmSync(path.join(output, slug + ".gltf"), { force: true });
 if(made!==233||skipped!==9)throw new Error("Expected 233 regenerated assets and 9 preserved special assets; generated "+made+", preserved "+skipped);
 console.log(JSON.stringify({catalog:catalog.length,generated:made,preservedSpecial:skipped,output:"public/gifts/models"}));
