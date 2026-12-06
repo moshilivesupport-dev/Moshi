@@ -2,7 +2,7 @@
 begin;
 
 create table if not exists public.gift_animation_part2_duration_backup (
-  gift_id uuid primary key references public.gifts(id) on delete cascade,
+  gift_id uuid primary key,
   animation_duration_ms integer,
   captured_at timestamptz not null default now()
 );
@@ -12,6 +12,10 @@ select id, animation_duration_ms
 from public.gifts
 where is_active = true
 on conflict (gift_id) do nothing;
+
+alter table public.gift_animation_part2_duration_backup enable row level security;
+revoke all on public.gift_animation_part2_duration_backup from public, anon, authenticated;
+grant all on public.gift_animation_part2_duration_backup to service_role;
 
 -- Durations follow the animation tier already derived from gift_tiers.type_animation.
 update public.gifts
