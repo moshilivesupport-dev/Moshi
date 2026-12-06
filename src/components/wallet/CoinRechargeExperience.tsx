@@ -9,6 +9,7 @@ import { Check, ChevronDown, Loader2, ShieldCheck, Smartphone, X } from "lucide-
 type Pack = { id: string; name: string; coins: number; bonus: number; price_fcfa: number; tag: string | null; is_popular: boolean; sort_order: number };
 type Offer = { is_active: boolean; bonus_percent: number; bonus_max_coins: number; gift_count: number; gift_release_hours: number; gift_validity_days: number; duration_days: number; offer_starts_at: string | null };
 type Economy = { coin_value_numerator: number; coin_value_denominator: number; min_purchase_coins: number };
+type OperatorCode = "TMONEY_TG" | "MOOV_TG";
 type Props = { isOpen?: boolean; onClose?: () => void; initialGiftPrice?: number; onSuccess?: (balance: number) => void; fullPage?: boolean };
 
 const money = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
@@ -38,7 +39,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const [debtRecovered, setDebtRecovered] = useState(0);
   const [creditedCoins, setCreditedCoins] = useState(0);
   const [phone, setPhone] = useState("");
-  const [operator, setOperator] = useState("TMONEY_TG");
+  const [operator, setOperator] = useState<OperatorCode>("TMONEY_TG");
+  const [availableOperators, setAvailableOperators] = useState<OperatorCode[]>([]);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [reference, setReference] = useState<string | null>(null);
   const [paymentStatus, setPaymentStatus] = useState("");
@@ -55,19 +57,24 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/auth/login"); return; }
-    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }] = await Promise.all([
+    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }, { data: operatorRows }] = await Promise.all([
       supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,tag,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
       supabase.from("profiles").select("phone,created_at").eq("id", user.id).maybeSingle(),
       supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle(),
       supabase.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       supabase.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,gift_count,gift_release_hours,gift_validity_days,duration_days,offer_starts_at").eq("id", true).maybeSingle(),
       supabase.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_coins").eq("id", true).maybeSingle(),
+      supabase.from("payment_limits").select("operator").eq("is_active", true).in("operator", ["TMONEY_TG", "MOOV_TG"]).order("operator"),
     ]);
     const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), tag: p.tag || null, is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
     setPacks(list);
+    const operators = (operatorRows || []).map((row) => String(row.operator)).filter((code): code is OperatorCode => code === "TMONEY_TG" || code === "MOOV_TG");
+    setAvailableOperators(operators);
+    if (operators.length) setOperator((current) => operators.includes(current) ? current : operators[0]);
     setEconomy(economyRow ? { coin_value_numerator: Number(economyRow.coin_value_numerator), coin_value_denominator: Number(economyRow.coin_value_denominator), min_purchase_coins: Number(economyRow.min_purchase_coins) } : null);
     if (economyRow) setCustomCoins(Number(economyRow.min_purchase_coins));
     else setError("La configuration des coins est indisponible. Réessaie plus tard.");
+    if (!operatorRows?.length) setError("Aucun moyen de paiement Mobile Money n’est actif pour le moment.");
     setBalance(Number(wallet?.coins_balance || 0));
     setPurchasedBalance(Number(wallet?.purchased_coins_balance || 0));
     setBonusBalance(Number(wallet?.bonus_coins_balance || 0));
@@ -187,7 +194,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   }, [checkStatus, reference]);
 
   const beginPayment = async () => {
-    if ((!selected && !customSelected) || submitting || !phone.trim()) return;
+    if ((!selected && !customSelected) || submitting || !phone.trim() || !availableOperators.includes(operator)) return;
     setSubmitting(true); setError("");
     try {
       const response = await fetch("/api/coins/topup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(customSelected ? { customCoins: safeCustomCoins, phone, operator } : { packId: selected?.id, phone, operator }) });
@@ -288,13 +295,12 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
         <div className="w-full max-w-md rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-2xl sm:rounded-[28px]" onClick={(e) => e.stopPropagation()}>
           <div className="mb-4 flex items-center justify-between"><div><h3 className="text-lg font-black">Confirmer le paiement</h3><p className="text-xs text-[#77748B]">Paiement Mobile Money · FCFA</p></div><button onClick={() => setPaymentOpen(false)} aria-label="Fermer" className="rounded-full bg-[#F4F1F8] p-2"><X size={18}/></button></div>
           <div className="mb-3 grid grid-cols-2 gap-2">
-            <button onClick={() => setOperator("TMONEY_TG")} className={`rounded-xl border p-3 text-sm font-bold ${operator==="TMONEY_TG"?"border-violet-400 bg-violet-50 text-violet-800":"border-gray-200"}`}>TMoney</button>
-            <button onClick={() => setOperator("MOOV_TG")} className={`rounded-xl border p-3 text-sm font-bold ${operator==="MOOV_TG"?"border-violet-400 bg-violet-50 text-violet-800":"border-gray-200"}`}>Moov Money</button>
+            {availableOperators.map((code) => <button key={code} onClick={() => setOperator(code)} className={`rounded-xl border p-3 text-sm font-bold ${operator===code?"border-violet-400 bg-violet-50 text-violet-800":"border-gray-200"}`}>{code === "TMONEY_TG" ? "TMoney" : "Moov Money"}</button>)}
           </div>
           <label className="mb-2 block text-xs font-bold text-[#4B4760]">Numéro de téléphone</label>
           <div className="flex items-center gap-2 rounded-xl border border-[#E8E3F0] px-3 py-3"><Smartphone size={17} className="text-violet-600"/><input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={async () => { if (!phone.trim()) return; try { const response = await fetch("/api/coins/topup/eligibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) }); const result = await response.json(); if (response.ok) { setOfferVisible(Boolean(result.eligible)); setOfferEndsAt(result.eligible && result.offerEndsAt ? Number(result.offerEndsAt) : null); } } catch { setOfferVisible(false); setOfferEndsAt(null); } }} inputMode="tel" type="tel" placeholder="+228 90 00 00 00" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></div>
           {error && <p className="mt-3 rounded-lg bg-violet-50 p-2 text-xs text-violet-700">{error}</p>}
-          <button disabled={submitting || !phone.trim() || (!selected && !customSelected) || !economy} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {money(payablePrice)} FCFA</button>
+          <button disabled={submitting || !phone.trim() || (!selected && !customSelected) || !economy || !availableOperators.includes(operator)} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {money(payablePrice)} FCFA</button>
         </div>
       </div>}
     </>
