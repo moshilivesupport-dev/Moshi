@@ -104,6 +104,14 @@ interface GiftAnimationConfig {
   max_visible_fullscreen: number;
 }
 
+const DEFAULT_GIFT_ANIMATION_CONFIG: GiftAnimationConfig = {
+  combo_window_ms: 5000,
+  max_pending_animations: 10,
+  max_visible_banners: 3,
+  max_visible_overlays: 1,
+  max_visible_fullscreen: 1,
+};
+
 interface GiftAnimationItem {
   id: string;
   giftId: string;
@@ -180,8 +188,8 @@ export default function LiveRoomPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<GiftAnimationItem[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<GiftAnimationItem[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<GiftAnimationItem[]>([]);
-  const [giftAnimationConfig, setGiftAnimationConfig] = useState<GiftAnimationConfig | null>(null);
-  const giftAnimationConfigRef = useRef<GiftAnimationConfig | null>(null);
+  const [giftAnimationConfig, setGiftAnimationConfig] = useState<GiftAnimationConfig>(DEFAULT_GIFT_ANIMATION_CONFIG);
+  const giftAnimationConfigRef = useRef<GiftAnimationConfig>(DEFAULT_GIFT_ANIMATION_CONFIG);
   const giftQueueCountRef = useRef(0);
   const activeBannerIdsRef = useRef(new Set<string>());
   const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
@@ -839,9 +847,11 @@ export default function LiveRoomPage() {
             }
             // Au-delà de 10 éléments en attente, les petits cadeaux restent comptés sans animation.
           } else if (presentation === "overlay") {
-            giftQueueCountRef.current += 1;
-            setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
-          } else {
+            if (pendingCount < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+            }
+          } else if (pendingCount < animationConfig.max_pending_animations) {
             giftQueueCountRef.current += 1;
             setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
           }
