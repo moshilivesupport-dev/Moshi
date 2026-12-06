@@ -5,9 +5,22 @@ import { fileURLToPath } from "node:url";
 // Keep the generated 3D catalog deterministic; visual colors are audited from glTF PBR materials.
 const root = process.cwd();
 const migration = path.join(root, "supabase/migrations/20261205202644_moshi_virtual_gifts_242_and_creator_split.sql");
+const canonicalMigration = path.join(root, "supabase/migrations/20261205213000_moshi_enforce_canonical_242_gift_catalog.sql");
 const source = fs.readFileSync(migration, "utf8");
+const canonicalSource = fs.readFileSync(canonicalMigration, "utf8");
+const legacyFantasySlugs = new Set([
+ "fantaisie-02-petite-note-magique", "fantaisie-04-micro-moshi",
+ "fantaisie-07-casque-musical", "fantaisie-08-guitare-magique",
+ "fantaisie-10-piano-enchante", "fantaisie-14-scene-musicale",
+ "fantaisie-17-concert-intergalactique"
+]);
 const catalog = [...source.matchAll(/\('((?:[^']|'')*)','([^']+)',(\d+),'([^']*)','([^']+)',true/g)]
+  .map(m => ({ name:m[1].replace(/''/g,"'"), slug:m[2], price:Number(m[3]), category:m[5] }))
+  .filter(gift => !legacyFantasySlugs.has(gift.slug));
+const canonicalSeed = canonicalSource.slice(0, canonicalSource.toLowerCase().indexOf("on conflict"));
+const replacementFantasy = [...canonicalSeed.matchAll(/\('((?:[^']|'')*)'\s*,\s*'([^']+)'\s*,\s*(\d+)\s*,\s*'([^']*)'\s*,\s*'([^']+)'\s*,\s*true/g)]
   .map(m => ({ name:m[1].replace(/''/g,"'"), slug:m[2], price:Number(m[3]), category:m[5] }));
+catalog.push(...replacementFantasy);
 const existing = new Set(["Couronne dorée","Éléphant royal","Phénix flamboyant","Dragon de cristal","Hypercar légendaire","Baleine géante","Banquet royal","Banquet légendaire Moshi","Collection automobile Moshi"]);
 if (catalog.length !== 242) throw new Error("Catalogue attendu: 242 cadeaux, reçu: "+catalog.length);
 const palette = {
