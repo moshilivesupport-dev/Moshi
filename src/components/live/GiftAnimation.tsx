@@ -249,7 +249,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
               <span className="min-w-0 break-words text-[clamp(9px,2.8vw,11px)] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
               <img src={image} alt="" className="h-10 w-10 shrink-0 object-contain" />
-              {Number(gift.quantity || 1) > 1 && <motion.span key={gift.updatedAt || gift.quantity} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="shrink-0 text-xs font-black text-amber-200">×{gift.quantity}</motion.span>}
+              {Number(gift.quantity || 1) > 1 && <motion.span key={gift.updatedAt || gift.quantity} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="shrink-0 text-xs font-black text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</motion.span>}
             </motion.div>
           )}
         </motion.div>
