@@ -94,6 +94,25 @@ function build(gift,index) {
   else if(/piano|studio|platine/.test(n)){add("box",0,0,0,1,.42,.7,0);add("box",0,.48,0,.92,.08,.62,1);for(let i=0;i<7;i++)add("box",-.75+i*.25,.62,.3,.09,.12,.28,3);}
   else {add("cylinder",0,0,0,.38,.75,.38,0);add("torus",0,.78,0,.42,.42,.16,1);add("cylinder",0,-.8,0,.08,.25,.08,2);add("box",0,-1,0,.42,.08,.3,2);}break;
  }
+ // A deterministic per-gift signature adds distinct silhouette details instead of
+ // relying only on the shared category archetype. It never changes catalog data.
+ let signature=2166136261;
+ for (const ch of gift.slug) signature=Math.imul(signature ^ ch.charCodeAt(0),16777619)>>>0;
+ const detailTypes=["star","torus","sphere","cone","box","cylinder"];
+ const detailCount=3+(signature%3);
+ for(let d=0;d<detailCount;d++){
+  signature=(Math.imul(signature ^ (d+1),16777619)>>>0);
+  const angle=(signature%10000)/10000*Math.PI*2;
+  const radius=.48+((signature>>>8)%42)/100;
+  const height=-.12+((signature>>>16)%100)/100*1.35;
+  const size=.075+((signature>>>24)%12)/100;
+  const type=detailTypes[(signature>>>4)%detailTypes.length];
+  const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+  if(type==="torus") add(type,x,height,z,size*2.2,size*2.2,size*.45,(signature>>>12)%4);
+  else if(type==="box") add(type,x,height,z,size*1.5,size*.7,size,(signature>>>12)%4);
+  else if(type==="cylinder") add(type,x,height,z,size*.7,size*1.8,size*.7,(signature>>>12)%4);
+  else add(type,x,height,z,size,size*(type==="star"?1.35:1),size*.72,(signature>>>12)%4);
+ }
  add("cylinder",0,-1.25,0,.9,.12,.9,3);
  const bin=[],views=[],accessors=[],meshes=[],nodes=[];let offset=0;
  for(let i=0;i<parts.length;i++){
@@ -116,9 +135,10 @@ function build(gift,index) {
 }
 const output=path.join(root,"public/gifts/models");fs.mkdirSync(output,{recursive:true});
 let made=0,skipped=0;
-for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.name)){continue;}
- const file=path.join(output,gift.slug+".gltf");if(fs.existsSync(file)){skipped++;continue;}
+for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.name)){skipped++;continue;}
+ const file=path.join(output,gift.slug+".gltf");
+ // Regenerate all non-special models on every run; stale generic files must not survive.
  fs.writeFileSync(file,build(gift,i+11));made++;
 }
-if(made+skipped!==233)throw new Error("Expected 233 remaining assets; generated "+made+", already present "+skipped);
-console.log(JSON.stringify({catalog:catalog.length,generated:made,skipped,output:"public/gifts/models"}));
+if(made!==233||skipped!==9)throw new Error("Expected 233 regenerated assets and 9 preserved special assets; generated "+made+", preserved "+skipped);
+console.log(JSON.stringify({catalog:catalog.length,generated:made,preservedSpecial:skipped,output:"public/gifts/models"}));
