@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/generate-gift-models.mjs"
+      - "scripts/generate-gift-models-blender.py"
       - "scripts/render-gift-visual-audit.py"
       - ".github/workflows/generate-gift-models.yml"
       - "supabase/migrations/20261205202644_moshi_virtual_gifts_242_and_creator_split.sql"
@@ -28,6 +29,12 @@ jobs:
           node-version: 22
       - name: Generate 3D models
         run: node scripts/generate-gift-models.mjs
+      - name: Install Blender for sculpted 3D assets
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate detailed Blender 3D models
+        run: blender --background --python scripts/generate-gift-models-blender.py
       - name: Validate generated glTF assets
         run: |
           node --input-type=module <<'NODE'
