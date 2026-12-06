@@ -162,7 +162,6 @@ export default function WalletPage() {
             .from("coin_packs")
             .select("id, coins, price_fcfa, bonus, is_popular")
             .eq("is_active", true)
-            .gte("price_fcfa", 750)
             .order("price_fcfa", { ascending: true }),
 
           supabase
