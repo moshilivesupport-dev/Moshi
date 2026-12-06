@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const profileCreatedAt = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const configuredStartAt = offer?.offer_starts_at ? new Date(offer.offer_starts_at).getTime() : profileCreatedAt;
     const startAt = Math.max(profileCreatedAt, configuredStartAt);
-    const endAt = startAt > 0 ? startAt + Number(offer?.duration_days || 7) * 86400000 : 0;
+    const endAt = startAt > 0 ? startAt + Number(offer?.duration_days || 0) * 86400000 : 0;
     let phoneAlreadyUsed = false;
     if (phone) {
       const phoneHash = createHash("sha256").update(phone).digest("hex");
