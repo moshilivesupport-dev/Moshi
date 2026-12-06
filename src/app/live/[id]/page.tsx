@@ -817,7 +817,7 @@ export default function LiveRoomPage() {
             .eq("id", true)
             .maybeSingle();
           if (configData) {
-            animationConfig = { ...DEFAULT_GIFT_ANIMATION_CONFIG, ...(configData as GiftAnimationConfig), combo_window_ms: Number(configData.combo_window_ms) > 0 ? Number(configData.combo_window_ms) : 5000, max_pending_animations: Number(configData.max_pending_animations) > 0 ? Number(configData.max_pending_animations) : 10, max_visible_banners: Number(configData.max_visible_banners) > 0 ? Number(configData.max_visible_banners) : 3, max_visible_overlays: Number(configData.max_visible_overlays) > 0 ? Number(configData.max_visible_overlays) : 1, max_visible_fullscreen: Number(configData.max_visible_fullscreen) > 0 ? Number(configData.max_visible_fullscreen) : 1 };
+            animationConfig = { ...DEFAULT_GIFT_ANIMATION_CONFIG, ...(configData as GiftAnimationConfig), combo_window_ms: Number(configData.combo_window_ms) > 0 ? Number(configData.combo_window_ms) : 5000, max_pending_animations: 10, max_visible_banners: 3, max_visible_overlays: 1, max_visible_fullscreen: 1 };
             giftAnimationConfigRef.current = animationConfig;
             setGiftAnimationConfig(animationConfig);
           }
