@@ -14,6 +14,9 @@ begin
   if exists (select 1 from public.gifts where is_active=true and animation_tier not in ('banner','overlay','fullscreen')) then
     raise exception 'Partie 2 : un cadeau actif possède un palier d’animation inconnu.';
   end if;
+  if not exists (select 1 from public.gift_animation_config where id=true and combo_window_ms=5000 and combo_press_ms=420 and max_pending_animations=10 and max_visible_banners=3 and max_visible_overlays=1 and max_visible_fullscreen=1) then
+    raise exception 'Partie 2 : configuration de file/combos incorrecte.';
+  end if;
   if (select count(*) from public.gift_tiers) <> 3 then
     raise exception 'Partie 2 : les trois paliers gift_tiers ne sont pas présents.';
   end if;
