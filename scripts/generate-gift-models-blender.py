@@ -602,31 +602,114 @@ def build_gift(gift):
                 cone("Crystal shard",(x,y,z),.25,1.2,mats[1],6)
             torus("Magic orbit",(0,0,.9),.9,.045,mats[3],(math.pi/2,0,0))
     elif category=="musique":
-        if "guitare" in name or "violon" in name:
-            sphere("Instrument body",(0,0,.65),(.5,.2,.65),mats[0])
-            sphere("Instrument upper body",(0,0,1.15),(.34,.18,.38),mats[0])
-            cube("Instrument neck",(0,0,1.8),(.16,.16,1.25),mats[2],.025)
-            cube("Headstock",(0,0,2.45),(.3,.18,.28),mats[1],.04)
+        # Bespoke instrument silhouettes: each family has its own recognizable
+        # proportions and construction instead of sharing one generic instrument.
+        if "guitare" in name:
+            sphere("Guitar lower bout",(0,0,.62),(.48,.22,.58),mats[0])
+            sphere("Guitar upper bout",(0,0,1.12),(.34,.2,.38),mats[0])
+            cube("Guitar waist",(0,0,.91),(.42,.24,.34),mats[0],.12)
+            cube("Guitar neck",(0,0,1.82),(.13,.14,1.35),mats[2],.035)
+            cube("Guitar fretboard",(0,-.09,1.82),(.105,.025,1.28),mats[1],.01)
+            cube("Guitar headstock",(0,0,2.58),(.25,.18,.3),mats[2],.07)
+            cylinder("Guitar sound hole",(0,-.225,.94),.13,.025,mats[3],vertices=48).rotation_euler[0]=math.pi/2
+            for i in range(6):
+                x=-.045+i*.018
+                rod("Guitar string "+str(i),(x,-.12,.42),(x,-.12,2.55),.006,mats[3])
+            for z in (1.28,1.42,1.56,1.70,1.84,1.98,2.12,2.26):
+                cube("Guitar fret",(0,-.11,z),(.12,.018,.012),mats[3],.003)
+            for x in (-.17,.17):
+                for z in (2.5,2.68):
+                    cylinder("Tuning peg",(x,0,z),.045,.12,mats[1])
+        elif "violon" in name:
+            sphere("Violin lower bout",(0,0,.62),(.4,.16,.48),mats[0])
+            sphere("Violin upper bout",(0,0,1.18),(.3,.15,.34),mats[0])
+            cube("Violin waist",(0,0,.91),(.38,.18,.28),mats[0],.13)
+            cube("Violin fingerboard",(0,-.11,1.75),(.09,.045,1.05),mats[2],.025)
+            cube("Violin neck",(0,0,1.72),(.12,.12,1.08),mats[0],.035)
+            sphere("Violin scroll",(0,0,2.34),(.13,.12,.15),mats[1])
             for i in range(4):
-                cube("String",(-.06+i*.04,-.105,1.5),(.012,.012,1.7),mats[3],.002)
-        elif "piano" in name:
-            cube("Piano case",(0,0,.72),(1.9,.9,.75),mats[0],.12)
-            cube("Keyboard",(0,-.48,1.12),(1.65,.12,.08),mats[3],.02)
-            for i in range(14):
-                x=-.75+i*.115
-                cube("White key",(x,-.57,1.17),(.105,.22,.07),mats[3],.008)
-            for i in range(13):
+                x=-.045+i*.03
+                rod("Violin string "+str(i),(x,-.13,.35),(x,-.13,2.32),.006,mats[3])
+            for x in (-.16,.16):
+                # Curved f-holes are represented by slender dark inlays.
+                sphere("Violin f-hole",(x,-.17,.92),(.035,.012,.16),mats[2])
+            rod("Violin bow",(-.5,-.28,.35),(.5,-.28,2.2),.018,mats[3])
+        elif "saxophone" in name or "sax" in name:
+            rod("Saxophone body",(0,0,.45),(0,0,1.65),.12,mats[0])
+            sphere("Saxophone bell",(0,0,.42),(.3,.3,.2),mats[1])
+            rod("Saxophone curved neck",(0,0,1.62),(.25,0,1.95),.09,mats[0])
+            sphere("Saxophone mouthpiece",(.32,0,2.02),(.13,.12,.1),mats[2])
+            for z in (.72,.98,1.24,1.48):
+                sphere("Saxophone key",(.13,-.1,z),(.09,.045,.09),mats[3])
+            for z in (.82,1.1,1.38):
+                rod("Saxophone key arm",(.08,-.08,z),(.2,-.12,z+.08),.025,mats[1])
+        elif "trompette" in name or "trompette" in name or "cornet" in name:
+            rod("Trumpet lead pipe",(-.65,0,.9),(.72,0,.9),.075,mats[0])
+            cone("Trumpet bell",(.9,0,.9),.34,.7,mats[1],48).rotation_euler[1]=math.pi/2
+            for x in (-.28,0,.28):
+                cylinder("Trumpet valve",(x,0,1.12),.075,.32,mats[2])
+                cylinder("Trumpet valve button",(x,0,1.31),.11,.06,mats[3])
+            rod("Trumpet tuning slide",(-.42,0,.9),(-.42,0,.55),.045,mats[0])
+        elif "piano" in name or "clavier" in name:
+            cube("Grand piano body",(0,0,.78),(1.95,1.2,.42),mats[0],.16)
+            cube("Piano lid",( -.05,.05,1.08),(1.8,1.1,.08),mats[1],.08)
+            cube("Piano keyboard",(0,-.62,1.02),(1.58,.16,.08),mats[3],.025)
+            for i in range(21):
+                x=-.76+i*.076
+                cube("Piano white key "+str(i),(x,-.72,1.08),(.07,.19,.055),mats[3],.008)
+            for i in range(20):
                 if i%7 not in (2,6):
-                    cube("Black key",(-.69+i*.115,-.62,1.22),(.055,.12,.07),mats[0],.006)
-        elif "microphone" in name:
-            cylinder("Microphone handle",(0,0,.8),.12,1.25,mats[2])
-            sphere("Microphone head",(0,0,1.55),(.22,.22,.3),mats[3])
-            torus("Microphone grille",(0,0,1.55),.2,.025,mats[1])
+                    x=-.72+i*.076
+                    cube("Piano black key "+str(i),(x,-.79,1.12),(.042,.11,.06),mats[2],.006)
+            for x in (-.72,.72):
+                rod("Piano leg",(x,.35,.6),(x,.35,.08),.055,mats[2])
+            rod("Piano lid prop",(.65,.35,1.08),(.78,.2,1.48),.025,mats[2])
+        elif "microphone" in name or "micro" in name:
+            cylinder("Microphone handle",(0,0,.72),.105,1.18,mats[2])
+            sphere("Microphone capsule",(0,0,1.42),(.22,.22,.3),mats[3])
+            torus("Microphone grille ring",(0,0,1.42),.2,.025,mats[1])
+            for z in (1.32,1.42,1.52):
+                torus("Microphone grille wire",(0,0,z),.18,.012,mats[2])
+            cube("Microphone switch",(0,-.11,.82),(.07,.025,.16),mats[1],.02)
+        elif "batterie" in name or "drum" in name:
+            cylinder("Bass drum",(0,.1,.55),.55,.38,mats[0])
+            for x,y,r,z in ((-.68,0,.34,.92),(.68,0,.34,.92),(0,.42,.27,1.35)):
+                cylinder("Drum shell",(x,y,z),r,.42,mats[1])
+                torus("Drum chrome rim",(x,y,z+.22),r,.035,mats[3])
+            for x in (-.68,.68):
+                rod("Drum stand",(x,0,.5),(x,0,.08),.035,mats[2])
+            for x in (-.22,.22):
+                rod("Drum stick",(x,-.35,1.42),(x+.38,-.35,1.85),.025,mats[3])
+        elif "casque" in name or "headphone" in name:
+            torus("Headphone arch",(0,0,1.35),.68,.11,mats[2],(math.pi/2,0,0))
+            for x in (-.68,.68):
+                cube("Headphone cup",(x,-.02,1.18),(.28,.34,.48),mats[0],.12)
+                cylinder("Headphone speaker",(x,-.21,1.18),.16,.05,mats[1])
+                torus("Headphone cushion",(x,-.24,1.18),.17,.035,mats[3])
+        elif "enceinte" in name or "speaker" in name:
+            cube("Speaker cabinet",(0,0,.92),(.95,.58,1.65),mats[0],.12)
+            for z,r in ((.48,.25),(1.18,.18)):
+                cylinder("Speaker driver",(0,-.31,z),r,.07,mats[2])
+                torus("Speaker surround",(0,-.36,z),r*.88,.035,mats[1])
+            sphere("Speaker tweeter",(0,-.36,1.62),(.07,.035,.07),mats[3])
+        elif "dj" in name or "platine" in name:
+            cube("DJ controller",(0,0,.62),(1.85,1.0,.22),mats[0],.1)
+            for x in (-.58,.58):
+                cylinder("DJ jog wheel",(x,0,.78),.34,.09,mats[2])
+                torus("DJ jog rim",(x,0,.84),.29,.025,mats[3])
+            for x in (-.18,0,.18):
+                cube("DJ fader",(x,-.22,.78),(.045,.38,.035),mats[1],.01)
+            for x in (-.72,.72):
+                for y in (-.32,.32):
+                    cylinder("DJ control knob",(x,y,.79),.07,.09,mats[3])
         else:
-            cylinder("Drum shell",(0,0,.72),.62,.8,mats[0])
-            torus("Drum rim",(0,0,1.14),.62,.06,mats[2])
-            for x in (-.35,.35):
-                rod("Drum stick",(x,-.2,1.25),(x+.35,-.2,1.85),.035,mats[3])
+            # Fallback is a stage-worthy music object, not an emoji-like token.
+            cylinder("Music award pedestal",(0,0,.22),.58,.3,mats[2])
+            torus("Music award ring",(0,0,1.0),.55,.12,mats[1])
+            sphere("Music award center",(0,0,1.0),(.3,.18,.3),mats[0])
+            for x in (-.38,.38):
+                cone("Music award flourish",(x,0,1.35),.16,.55,mats[3])
+
     if not bpy.context.scene.objects:
         sphere("Gift core",(0,0,1),(.6,.6,.6),mats[0])
     # Keep the object centered and avoid oversized floating display bases.
