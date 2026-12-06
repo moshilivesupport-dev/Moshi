@@ -15,3 +15,18 @@ from (values
   ('/gifts/models/vehicules-22-collection-automobile-moshi.gltf', '/gifts/models/collection-automobile-moshi.gltf')
 ) as fixes(old_model_url, corrected_model_url)
 where g.model_url = fixes.old_model_url;
+
+-- Sept icônes absentes de icon_url sont maintenant disponibles dans R2
+-- via la route applicative qui lit gifts/icons/{id}.svg.
+update public.gifts
+set icon_url = '/api/gifts/icons/' || id::text
+where id in (
+  '86097f01-c459-47b7-9183-fe14210ebee7',
+  '2a04f868-01e6-4746-8836-4f560e78e775',
+  '111ed92b-f6f8-4fe1-80da-dee9939cb80f',
+  'b0235617-9d29-41ed-8123-d89c413d1833',
+  'c90da28e-f7fa-4bd5-8b6a-c3089b444219',
+  '3e7b274c-a4bc-45e8-b84c-e08b32a8e128',
+  '20532b22-bbe8-4aab-8836-b3cc14dd0ff6'
+)
+and nullif(btrim(icon_url), '') is null;
