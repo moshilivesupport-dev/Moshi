@@ -9,6 +9,8 @@ begin
   if v_offer.bonus_percent <> 10 then raise exception 'Le bonus doit être configuré à 10%%.'; end if;
   if v_offer.bonus_max_coins <> 10000 then raise exception 'Le plafond par défaut doit être 10 000 coins.'; end if;
   if v_offer.duration_days <> 7 then raise exception 'La durée de l’offre doit être de 7 jours.'; end if;
+  if least(floor(1000 * v_offer.bonus_percent / 100)::bigint, v_offer.bonus_max_coins) <> 100 then raise exception 'Le bonus de 1 000 coins doit être de 100 coins.'; end if;
+  if least(floor(500000 * v_offer.bonus_percent / 100)::bigint, v_offer.bonus_max_coins) <> 10000 then raise exception 'Le bonus de 500 000 coins doit être plafonné à 10 000.'; end if;
   if v_offer.offer_starts_at is null then raise exception 'La date de lancement de l’offre doit être définie.'; end if;
   if not exists (
     select 1 from information_schema.columns
