@@ -83,5 +83,5 @@ jobs:
             echo "No model files changed"
           else
             git commit -m "Generate complete 242-gift 3D model catalog"
-            git push origin main
+            git push origin "${GITHUB_REF_NAME}"
           fi
