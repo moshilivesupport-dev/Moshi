@@ -459,8 +459,8 @@ export default function GiftPanel({
                   {bagNotice && <p className="rounded-xl bg-white/[0.06] p-3 text-[10px] leading-relaxed text-white/65">{bagNotice}</p>}
                   {bagItems.length === 0 ? <div className="py-8 text-center text-xs text-white/55">Ton sac est vide pour le moment.</div> : bagItems.map((item) => {
                     const locked = new Date(item.unlock_at).getTime() > Date.now();
-                    const hours = Math.max(1, Math.ceil((new Date(item.unlock_at).getTime() - Date.now()) / 3600000));
-                    const expiryHours = Math.max(1, Math.ceil((new Date(item.expires_at).getTime() - Date.now()) / 3600000));
+                    const hours = Math.max(1, Math.ceil((new Date(item.unlock_at).getTime() - bagNow) / 3600000));
+                    const expiryHours = Math.max(1, Math.ceil((new Date(item.expires_at).getTime() - bagNow) / 3600000));
                     const expiryLabel = expiryHours >= 24 ? `Expire dans ${Math.ceil(expiryHours / 24)} j` : `Expire dans ${expiryHours} h`;
                     return <div key={item.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3">
                       <img src={item.icon_url || `/api/gifts/icons/${item.gift_id}`} alt={item.name} className="h-12 w-12 object-contain"/>
