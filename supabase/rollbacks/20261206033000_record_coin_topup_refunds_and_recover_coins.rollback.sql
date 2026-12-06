@@ -15,6 +15,9 @@ begin
 end;
 $rollback_guard$;
 
+alter table public.coin_packs drop constraint if exists coin_packs_price_fcfa_integer_check;
+alter table public.gifts drop constraint if exists gifts_price_integer_check;
+
 drop function if exists public.reverse_coin_topup(text,text,bigint);
 drop table if exists public.coin_topup_refunds;
 
