@@ -293,7 +293,6 @@ export default function GiftPanel({
   };
 
   const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
-  const activeTier = giftTiers.find((item) => item.id === activeTierId) || null;
   const filteredGifts = useMemo(() => gifts
     .filter((gift) => gift.coinTier === activeTierId)
     .sort((a, b) => a.price - b.price), [gifts, activeTierId]);
