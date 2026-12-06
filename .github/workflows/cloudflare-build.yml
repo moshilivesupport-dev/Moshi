@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - main
+      - feat/tiktok-style-gift-live
     paths:
       - "src/**"
       - "public/gifts/models/**"
