@@ -2,6 +2,8 @@
 do $$
 begin
   if to_regclass('public.coin_topup_refunds') is null then raise exception 'Table des remboursements absente.'; end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.coin_packs'::regclass and conname='coin_packs_price_fcfa_integer_check') then raise exception 'Les prix des packs doivent être des entiers.'; end if;
+  if not exists (select 1 from pg_constraint where conrelid='public.gifts'::regclass and conname='gifts_price_integer_check') then raise exception 'Les prix des cadeaux doivent être des entiers.'; end if;
   if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='wallets' and column_name='coin_debt_balance') then raise exception 'Colonne de dette de coins absente.'; end if;
   if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='coin_topups' and column_name='refund_reference') then raise exception 'Référence de remboursement absente.'; end if;
   if not exists (select 1 from pg_proc where oid='public.reverse_coin_topup(text,text,bigint)'::regprocedure) then raise exception 'Fonction de reprise des coins absente.'; end if;
