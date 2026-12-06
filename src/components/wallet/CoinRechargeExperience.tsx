@@ -45,6 +45,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const [termsOpen, setTermsOpen] = useState(false);
   const [error, setError] = useState("");
   const [remaining, setRemaining] = useState("");
+  const [paymentExpiresAt, setPaymentExpiresAt] = useState<number | null>(null);
+  const [paymentCountdown, setPaymentCountdown] = useState("");
 
   const load = useCallback(async () => {
     if (!isOpen) return;
@@ -100,6 +102,20 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     return () => window.clearInterval(timer);
   }, [offerEndsAt]);
 
+  useEffect(() => {
+    if (!paymentExpiresAt || paymentStatus !== "pending") return;
+    const update = () => {
+      const seconds = Math.max(0, Math.ceil((paymentExpiresAt - Date.now()) / 1000));
+      if (!seconds) { setPaymentCountdown("Délai dépassé — une confirmation tardive sera tout de même prise en compte."); return; }
+      const minutes = Math.floor(seconds / 60);
+      const rest = seconds % 60;
+      setPaymentCountdown(`Temps restant : ${minutes} min ${String(rest).padStart(2, "0")} s`);
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [paymentExpiresAt, paymentStatus]);
+
   const selected = packs.find((p) => p.id === selectedId) || null;
   const minimumCoins = Number(economy?.min_purchase_coins || 1000);
   const safeCustomCoins = Math.max(minimumCoins, Math.floor(customCoins));
@@ -120,9 +136,10 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     if (!reference) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase.from("coin_topups").select("status,coins,bonus,offer_bonus,pack_id").eq("merchant_transaction_id", reference).eq("user_id", user.id).maybeSingle();
+    const { data } = await supabase.from("coin_topups").select("status,coins,bonus,offer_bonus,pack_id,expires_at").eq("merchant_transaction_id", reference).eq("user_id", user.id).maybeSingle();
     if (!data) return;
     setPaymentStatus(data.status);
+    setPaymentExpiresAt(data.expires_at ? new Date(data.expires_at).getTime() : null);
     if (data.pack_id) setSelectedId(data.pack_id);
     if (data.status === "paid") {
       setCreditedCoins(Number(data.coins || 0) + Number(data.bonus || 0) + Number(data.offer_bonus || 0));
@@ -228,7 +245,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           {reference && <section className="mt-3 rounded-2xl bg-white p-4 shadow-sm">
             {paymentStatus === "paid" ? <div className="text-center"><div className="relative mx-auto mb-2 flex h-16 w-20 items-center justify-center"><span className="absolute left-1 top-1 h-2 w-2 rounded-full bg-fuchsia-400"/><span className="absolute right-2 top-0 h-2.5 w-2.5 rounded-full bg-sky-400"/><span className="absolute bottom-1 left-3 h-2 w-2 rounded-full bg-violet-400"/><span className="animate-bounce"><CoinMark size={34}/></span><span className="absolute right-0 bottom-2 animate-bounce [animation-delay:180ms]"><CoinMark size={20}/></span></div><h3 className="font-black text-emerald-700">Recharge confirmée</h3><p className="mt-1 text-sm text-[#68647C]">+{money(creditedCoins || totalCoins)} coins ajoutés. Ton solde est à jour.</p><button onClick={closeSheet} className={`mt-3 w-full rounded-full ${COIN_GRADIENT} py-3 text-sm font-black text-white`}>Retourner au live</button></div> :
             paymentStatus === "failed" || paymentStatus === "expired" || paymentStatus === "cancelled" ? <div><h3 className="font-black">Paiement non confirmé</h3><p className="mt-1 text-xs text-[#77748B]">Aucun coin n’a été crédité. Tu peux réessayer.</p><button onClick={() => {setReference(null);setPaymentStatus("");setPaymentOpen(true);}} className={`mt-3 w-full rounded-full ${COIN_GRADIENT} py-3 text-sm font-black text-white`}>Réessayer</button></div> :
-            <div className="flex items-center gap-3"><Loader2 className="animate-spin text-violet-600"/><div><h3 className="font-black">En attente de confirmation</h3><p className="text-xs text-[#77748B]">Valide la demande de paiement sur ton téléphone. Tu as 20 minutes pour la confirmer. Si le paiement est confirmé plus tard, tes coins seront tout de même crédités.</p><button onClick={() => void cancelPayment()} className="mt-2 text-xs font-bold text-violet-700 underline">Annuler la demande</button></div></div>}
+            <div className="flex items-center gap-3"><Loader2 className="animate-spin text-violet-600"/><div><h3 className="font-black">En attente de confirmation</h3><p className="text-xs text-[#77748B]">Valide la demande de paiement sur ton téléphone. {paymentCountdown || "Délai maximum : 20 minutes."} Si le paiement est confirmé plus tard, tes coins seront tout de même crédités.</p><button onClick={() => void cancelPayment()} className="mt-2 text-xs font-bold text-violet-700 underline">Annuler la demande</button></div></div>}
           </section>}
         </div>
 
