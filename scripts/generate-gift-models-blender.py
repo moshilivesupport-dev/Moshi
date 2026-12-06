@@ -240,6 +240,118 @@ def make_vehicle(slug, mats):
             cube("Tail light",(-1.28,y,.8),(.06,.16,.12),glass,.02)
         cube("Front grille",(1.33,0,.63),(.04,.38,.16),metal,.02)
 
+    # Gift-specific vehicle identity: upgrade the shared base with a distinct
+    # silhouette and recognizable engineering details for each named model.
+    if "limousine" in slug:
+        cube("Limousine extended chassis",(0,0,.72),(3.35,1.12,.5),body,.2)
+        cube("Limousine passenger cabin",(-.05,0,1.18),(2.15,.9,.52),glass,.16)
+        for x in (-1.05,-.35,.55,1.2):
+            for y in (-.59,.59):
+                wheel("Limousine wheel",x,y,.48,.32,rubber,metal)
+        for x in (-.72,-.18,.36,.88):
+            cube("Limousine side window",(x,-.47,1.25),(.42,.035,.25),glass,.035)
+        cube("Limousine roof",(0,0,1.48),(2.25,.96,.12),metal,.06)
+    elif "4x4" in slug:
+        cube("Offroad raised chassis",(0,0,.95),(2.5,1.35,.62),body,.2)
+        cube("Offroad cabin",(-.05,0,1.48),(1.25,1.05,.62),glass,.16)
+        for x in (-.82,.82):
+            for y in (-.7,.7):
+                wheel("Offroad all-terrain tire",x,y,.58,.48,rubber,metal)
+                torus("Offroad tire tread",(x,y,.58),.46,.035,metal,(0,math.pi/2,0))
+        cube("Front bull bar",(1.35,0,.78),(.16,1.42,.22),metal,.06)
+        cube("Roof rack",(0,0,1.85),(1.45,1.12,.08),metal,.04)
+        for x in (-.55,-.18,.18,.55):
+            cylinder("Roof auxiliary lamp",(x,-.5,1.9),.075,.08,glass)
+    elif "cabriolet" in slug or "sportive" in slug or "hypercar" in slug or "supercar" in slug or "course" in slug:
+        cube("Low aerodynamic monocoque",(0,0,.62),(2.75,1.2,.34),body,.22)
+        cube("Sculpted cockpit",(-.12,0,.98),(1.05,.88,.38),glass,.18)
+        cube("Front splitter",(1.42,0,.43),(.34,1.35,.07),metal,.025)
+        cube("Rear diffuser",(-1.42,0,.42),(.28,1.2,.1),metal,.03)
+        for y in (-.44,.44):
+            cube("Side air intake",(-.38,y,.68),(.62,.035,.18),metal,.04)
+            sphere("LED headlamp",(1.28,y,.78),(.16,.09,.07),glass)
+        if "course" in slug or "hypercar" in slug:
+            cube("Rear racing wing",(-1.12,0,1.28),(.12,1.45,.12),metal,.035)
+            for y in (-.48,.48):
+                rod("Rear wing support",(-1.12,y,.78),(-1.12,y,1.24),.035,metal)
+        if "cabriolet" in slug:
+            cube("Convertible rear deck",(-.7,0,.95),(.58,.86,.13),body,.06)
+    elif "voiture-en-or" in slug:
+        cube("Gold grand touring body",(0,0,.72),(2.8,1.22,.48),body,.18)
+        cube("Gold panoramic cabin",(-.1,0,1.12),(1.35,.94,.5),metal,.16)
+        for x in (-.82,.82):
+            for y in (-.62,.62):
+                wheel("Gold forged wheel",x,y,.48,.37,rubber,metal)
+                cylinder("Gold wheel medallion",(x*1.01,y*1.01,.48),.18,.11,metal)
+        cube("Gold grille",(1.42,0,.68),(.05,.5,.2),metal,.02)
+    elif "carrosse" in slug:
+        cube("Royal carriage cabin",(0,0,1.0),(1.45,1.05,1.15),body,.28)
+        for x in (-.95,.95):
+            for y in (-.62,.62):
+                torus("Carriage ornamental wheel",(x,y,.62),.48,.075,metal,(0,math.pi/2,0))
+                cylinder("Carriage wheel hub",(x,y,.62),.12,.12,metal)
+        cube("Carriage roof",(0,0,1.7),(1.65,1.2,.16),metal,.12)
+        cone("Carriage crown finial",(0,0,2.0),.18,.42,metal)
+        for y in (-.42,.42):
+            cube("Carriage window",(0,y,1.2),(.62,.035,.42),glass,.07)
+    elif "convoi" in slug or "flotte" in slug or "collection" in slug or "palais-automobile" in slug:
+        # A miniature procession/display: several individually modeled vehicles
+        # rather than one generic car standing in for a fleet or collection.
+        for i, offset in enumerate((-.92,0,.92)):
+            cube("Convoy vehicle chassis "+str(i),(offset,0,.48),( .72,.54,.3),body if i!=1 else metal,.1)
+            cube("Convoy vehicle cabin "+str(i),(offset-.04,0,.76),(.38,.46,.25),glass,.08)
+            for wx in (offset-.22,offset+.22):
+                for wy in (-.29,.29):
+                    wheel("Convoy vehicle wheel "+str(i),wx,wy,.34,.16,rubber,metal)
+        if "palais" in slug:
+            for x in (-.7,0,.7):
+                cylinder("Automotive palace column",(x,0,1.15),.07,.7,metal)
+            cube("Automotive palace canopy",(0,0,1.55),(2.5,.7,.12),metal,.06)
+    elif "yacht" in slug:
+        for x in (-.72,.72):
+            cube("Yacht panoramic window",(x,-.35,1.22),(.38,.04,.24),glass,.04)
+        torus("Yacht bow ornament",(1.22,0,.56),.16,.045,metal,(0,math.pi/2,0))
+        cube("Yacht sun deck",( -.15,0,1.58),(1.25,.72,.08),metal,.04)
+    elif "jet" in slug or "avion" in slug:
+        for x in (-.95,.95):
+            cylinder("Jet engine nacelle",(x,0,.78),.22,.82,metal).rotation_euler[1]=math.pi/2
+            torus("Jet intake rim",(x+.42,0,.78),.19,.045,glass,(0,math.pi/2,0))
+        cube("Tail fin",(-1.0,0,1.45),(.34,.12,.82),body,.06)
+    elif "helicoptere" in slug:
+        sphere("Helicopter cockpit",( .35,0,1.2),(.55,.42,.42),glass)
+        for x in (-.42,.42):
+            rod("Helicopter landing skid",(x,-.5,.3),(x,.5,.3),.045,metal)
+        for x in (-.28,.28):
+            rod("Landing gear strut",(x,0,.65),(x,0,.32),.04,metal)
+    elif "vaisseau" in slug:
+        cone("Spacecraft nose",(1.55,0,1.0),.34,.9,body,48).rotation_euler[1]=math.pi/2
+        for x in (-.8,.8):
+            sphere("Spacecraft engine glow",(x,0,.7),(.32,.28,.32),glass)
+            cube("Spacecraft stabilizer",(x,-.05,.45),(.75,.12,.12),metal,.04)
+    elif "scooter" in slug:
+        cube("Scooter footboard",(0,0,.62),(1.0,.34,.14),body,.12)
+        cube("Scooter front fairing",(.52,0,1.0),(.38,.4,.75),body,.16)
+        cube("Scooter rear body",(-.45,0,.82),(.45,.38,.35),body,.12)
+        rod("Scooter steering stem",(.55,0,1.25),(.68,0,1.75),.06,metal)
+        rod("Scooter handlebar",(.42,0,1.75),(.94,0,1.75),.05,metal)
+    elif "velo" in slug:
+        for x in (-.82,.82):
+            torus("Bicycle rim",(x,0,.55),.46,.035,metal,(math.pi/2,0,0))
+            for spoke in range(12):
+                a=spoke*math.pi/6
+                rod("Bicycle spoke",(x,0,.55),(x+math.cos(a)*.43,0,.55+math.sin(a)*.43),.009,metal)
+        rod("Bicycle top tube",(-.82,0,.55),(0,0,.95),.035,body)
+        rod("Bicycle down tube",(0,0,.95),(.82,0,.55),.035,body)
+        rod("Bicycle seat post",(-.12,0,.9),(-.12,0,1.18),.035,metal)
+        cube("Bicycle saddle",(-.12,0,1.2),(.38,.2,.08),rubber,.06)
+    elif "kart" in slug:
+        cube("Kart low chassis",(0,0,.48),(1.55,.95,.22),body,.12)
+        cube("Kart nose",( .82,0,.5),(.42,.58,.18),metal,.12)
+        cube("Kart steering wheel",(.18,-.18,.82),(.22,.08,.22),metal,.07)
+        for x in (-.55,.55):
+            for y in (-.55,.55):
+                wheel("Kart racing slick",x,y,.4,.29,rubber,metal)
+
 def build_gift(gift):
     category=gift["category"]
     palette=PALETTES[category]
