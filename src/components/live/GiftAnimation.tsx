@@ -154,8 +154,9 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   }, []);
 
   const price = Number(gift?.price || 0);
-  const type = gift?.presentationType || gift?.animationType || (price <= 100 ? "banner" : price <= 1000 ? "overlay" : "fullscreen");
-  const duration = type === "banner" ? 3000 : type === "overlay" ? 2600 : 6000;
+  const type = gift?.presentationType || gift?.animationType || "banner";
+  const configuredDuration = Number(gift?.animationDurationMs || 0);
+  const duration = Number.isFinite(configuredDuration) && configuredDuration > 0 ? configuredDuration : 3000;
 
   useEffect(() => {
     if (!gift) return;
@@ -215,9 +216,9 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               </div>
               <motion.img src={image} alt={gift.name} className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.4)]" animate={reducedMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: 2, ease: "easeInOut" }} />
               <p className="relative z-10 mt-2 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Cadeau Moshi Élite</p>
-              <p className="relative z-10 mt-1 text-xl font-black">{gift.senderName} a envoyé {gift.name}</p>
+              <p className="relative z-10 mt-1 max-w-full break-words text-[clamp(14px,4vw,20px)] font-black">{gift.senderName} a envoyé {gift.name}</p>
               {Number(gift.quantity || 1) > 1 && <p className="relative z-10 mt-1 text-sm font-black text-amber-200">×{gift.quantity}</p>}
-              <p className="relative z-10 mt-2 text-[11px] font-semibold text-white/65">{price.toLocaleString("fr-FR")} Coins</p>
+              <p className="relative z-10 mt-2 max-w-full break-words text-[clamp(9px,2.7vw,11px)] font-semibold tabular-nums text-white/65">{price.toLocaleString("fr-FR")} coins</p>
               <div className="pointer-events-auto relative z-20 mt-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-2">
                 <button type="button" onClick={() => void toggleSound()} aria-label={soundEnabled ? "Désactiver le son des cadeaux" : "Activer le son des cadeaux"} className="text-white">{soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>
                 <input aria-label="Volume des sons de cadeaux" type="range" min="0" max="1" step="0.05" value={soundVolume} onChange={(event) => { const next = Number(event.target.value); setSoundVolume(next); try { window.localStorage.setItem("moshi-gift-volume", String(next)); } catch { /* local setting */ } }} className="w-24 accent-fuchsia-400" />
@@ -238,7 +239,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
           ) : (
             <motion.div initial={{ x: -45, opacity: 0, scale: 0.94 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: -65, opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }} className="flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
               {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
-              <span className="min-w-0 text-[11px] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
+              <span className="min-w-0 break-words text-[clamp(9px,2.8vw,11px)] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
               <img src={image} alt="" className="h-10 w-10 shrink-0 object-contain" />
               {Number(gift.quantity || 1) > 1 && <motion.span key={gift.updatedAt || gift.quantity} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="shrink-0 text-xs font-black text-amber-200">×{gift.quantity}</motion.span>}
             </motion.div>
