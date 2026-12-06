@@ -796,14 +796,26 @@ export default function LiveRoomPage() {
           animationStyle: gift.animation_style || null,
         };
 
-        if (validPresentation) {
+        let animationConfig = giftAnimationConfigRef.current;
+        if (validPresentation && !animationConfig) {
+          const { data: configData } = await supabase.from("gift_animation_config")
+            .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
+            .eq("id", true)
+            .maybeSingle();
+          if (configData) {
+            animationConfig = configData as GiftAnimationConfig;
+            giftAnimationConfigRef.current = animationConfig;
+            setGiftAnimationConfig(animationConfig);
+          }
+        }
+        if (validPresentation && animationConfig) {
           const now = Date.now();
           const pendingCount = giftQueueCountRef.current;
 
           if (presentation === "banner") {
             const comboKey = `${giftRow.sender_id}:${giftRow.gift_id}`;
             const recent = recentBannerCombosRef.current.get(comboKey);
-            const withinComboWindow = !!recent && now - recent.updatedAt < 5000;
+            const withinComboWindow = !!recent && now - recent.updatedAt < animationConfig.combo_window_ms;
             const comboQuantity = withinComboWindow ? recent.quantity + animation.quantity : animation.quantity;
             const comboId = withinComboWindow && activeBannerIdsRef.current.has(recent.id) ? recent.id : animation.id;
 
@@ -812,7 +824,7 @@ export default function LiveRoomPage() {
                 item.id === recent.id ? { ...item, quantity: comboQuantity, updatedAt: now } : item
               ));
               recentBannerCombosRef.current.set(comboKey, { id: recent.id, quantity: comboQuantity, updatedAt: now });
-            } else if (pendingCount < 10) {
+            } else if (pendingCount < animationConfig.max_pending_animations) {
               const bannerItem: GiftAnimationItem = { ...animation, id: comboId, quantity: comboQuantity, updatedAt: now, presentationType: "banner" };
               activeBannerIdsRef.current.add(comboId);
               giftQueueCountRef.current += 1;
