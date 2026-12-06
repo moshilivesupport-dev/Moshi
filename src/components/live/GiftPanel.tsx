@@ -451,15 +451,14 @@ export default function GiftPanel({
             </div>
 
             {recipients.length > 1 && (
-              <div className="shrink-0 border-b border-white/10 px-4 py-2">
-                <p className="mb-2 text-[11px] font-bold text-white/60">Choisir le destinataire</p>
-                <div className="flex items-start gap-4">
+              <div className="shrink-0 border-b border-white/10 px-3 py-1">
+                <div className="flex items-center gap-3">
                   {recipients.map((recipient, index) => (
-                    <button key={recipient.id} type="button" onClick={() => setSelectedRecipientId(recipient.id)} className="flex min-w-0 flex-1 flex-col items-center gap-1" aria-pressed={selectedRecipientId === recipient.id}>
-                      <span className={cn("relative h-9 w-9 overflow-hidden rounded-full border-2 p-0.5 transition", selectedRecipientId === recipient.id ? index === 0 ? "border-fuchsia-300 shadow-[0_0_14px_rgba(217,70,239,.45)]" : "border-sky-300 shadow-[0_0_14px_rgba(56,189,248,.4)]" : "border-white/15 opacity-65")}>
-                        {recipient.avatarUrl ? <Image src={recipient.avatarUrl} alt="" width={36} height={36} unoptimized className="h-full w-full rounded-full object-cover" /> : <span className="flex h-full w-full items-center justify-center rounded-full bg-white/10 text-xs font-black text-white">{recipient.label.charAt(0).toUpperCase()}</span>}
+                    <button key={recipient.id} type="button" onClick={() => setSelectedRecipientId(recipient.id)} className="flex min-w-0 items-center gap-1.5" aria-pressed={selectedRecipientId === recipient.id}>
+                      <span className={cn("relative h-8 w-8 overflow-hidden rounded-full border-2 p-0.5 transition", selectedRecipientId === recipient.id ? index === 0 ? "border-fuchsia-300 shadow-[0_0_14px_rgba(217,70,239,.45)]" : "border-sky-300 shadow-[0_0_14px_rgba(56,189,248,.4)]" : "border-white/15 opacity-65")}>
+                        {recipient.avatarUrl ? <Image src={recipient.avatarUrl} alt="" width={32} height={32} unoptimized className="h-full w-full rounded-full object-cover" /> : <span className="flex h-full w-full items-center justify-center rounded-full bg-white/10 text-xs font-black text-white">{recipient.label.charAt(0).toUpperCase()}</span>}
                       </span>
-                      <span className={cn("max-w-full truncate text-[9px] font-bold", selectedRecipientId === recipient.id ? index === 0 ? "text-fuchsia-200" : "text-sky-200" : "text-white/55")}>{recipient.label}</span>
+                      <span className={cn("max-w-[72px] truncate text-[8px] font-bold", selectedRecipientId === recipient.id ? index === 0 ? "text-fuchsia-200" : "text-sky-200" : "text-white/55")}>{recipient.label}</span>
                     </button>
                   ))}
                 </div>
