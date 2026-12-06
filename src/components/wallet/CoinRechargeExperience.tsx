@@ -21,6 +21,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const touchY = useRef<number | null>(null);
+  const processedPaidReferenceRef = useRef<string | null>(null);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [offerVisible, setOfferVisible] = useState(false);
@@ -109,7 +110,10 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       const { data: wallet } = await supabase.from("wallets").select("coins_balance").eq("user_id", user.id).maybeSingle();
       const nextBalance = Number(wallet?.coins_balance || 0);
       setBalance(nextBalance);
-      onSuccess?.(nextBalance);
+      if (processedPaidReferenceRef.current !== reference) {
+        processedPaidReferenceRef.current = reference;
+        onSuccess?.(nextBalance);
+      }
     }
   }, [onSuccess, reference, supabase]);
   useEffect(() => {
@@ -135,8 +139,16 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
 
   const cancelPayment = async () => {
     if (!reference) { setPaymentOpen(false); return; }
-    await fetch(`/api/coins/topup?reference=${encodeURIComponent(reference)}`, { method: "DELETE" });
-    setPaymentStatus("cancelled"); setPaymentOpen(false);
+    try {
+      const response = await fetch(`/api/coins/topup?reference=${encodeURIComponent(reference)}`, { method: "DELETE" });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.error || "Impossible d’annuler la demande.");
+      if (result.cancelled) setPaymentStatus("cancelled");
+      else await checkStatus();
+      setPaymentOpen(false);
+    } catch (cancelError) {
+      setError(cancelError instanceof Error ? cancelError.message : "Impossible d’annuler la demande.");
+    }
   };
 
   if (!isOpen) return null;
