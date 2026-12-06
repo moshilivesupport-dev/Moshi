@@ -217,7 +217,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               <motion.img src={image} alt={gift.name} className="relative z-10 h-48 w-48 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.4)]" animate={reducedMotion ? undefined : { y: [0, -12, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: 2, ease: "easeInOut" }} />
               <p className="relative z-10 mt-2 text-[10px] font-black uppercase tracking-[.22em] text-pink-200">Cadeau Moshi Élite</p>
               <p className="relative z-10 mt-1 max-w-full break-words text-[clamp(14px,4vw,20px)] font-black">{gift.senderName} a envoyé {gift.name}</p>
-              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 mt-1 text-sm font-black text-amber-200">×{gift.quantity}</p>}
+              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 mt-1 text-sm font-black text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</p>}
               <p className="relative z-10 mt-2 max-w-full break-words text-[clamp(9px,2.7vw,11px)] font-semibold tabular-nums text-white/65">{price.toLocaleString("fr-FR")} coins</p>
               <div className="pointer-events-auto relative z-20 mt-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-2">
                 <button type="button" onClick={() => void toggleSound()} aria-label={soundEnabled ? "Désactiver le son des cadeaux" : "Activer le son des cadeaux"} className="text-white">{soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}</button>
@@ -231,7 +231,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
                 <span className="min-w-0 break-words text-[clamp(9px,2.8vw,11px)] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
                 <img src={image} alt="" className="h-9 w-9 shrink-0 object-contain" />
-                {Number(gift.quantity || 1) > 1 && <span className="shrink-0 text-xs font-black tabular-nums text-amber-200">×{gift.quantity}</span>}
+                {Number(gift.quantity || 1) > 1 && <span className="shrink-0 text-xs font-black tabular-nums text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</span>}
               </motion.div>
               <motion.div initial={reducedMotion ? false : { y: 40, scale: 0.75, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: "spring", stiffness: 150, damping: 17 }} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
               {!reducedMotion && Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 31) % 96}%`, top: `${(index * 19) % 88}%` }} animate={{ y: [0, -24, 8], opacity: [0, 1, 0] }} transition={{ duration: 1.3 + (index % 4) * 0.15, repeat: 1, delay: (index % 6) * 0.08 }} />)}
@@ -241,7 +241,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
               </div>
               <motion.img src={image} alt={gift.name} className="relative z-10 h-32 w-32 object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" animate={reducedMotion ? undefined : { y: [0, -10, 0], rotate: [0, -3, 3, 0] }} transition={{ duration: 2.1, repeat: 1 }} />
               <p className="relative z-10 mt-1 text-sm font-extrabold">{gift.name}</p>
-              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 text-xs font-black text-amber-200">×{gift.quantity}</p>}
+              {Number(gift.quantity || 1) > 1 && <p className="relative z-10 text-xs font-black text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</p>}
             </motion.div>
             </>
           ) : (
