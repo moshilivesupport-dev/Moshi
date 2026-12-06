@@ -57,24 +57,21 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/auth/login"); return; }
-    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }, { data: operatorRows }] = await Promise.all([
+    const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }] = await Promise.all([
       supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,tag,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
       supabase.from("profiles").select("phone,created_at").eq("id", user.id).maybeSingle(),
       supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle(),
       supabase.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       supabase.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,gift_count,gift_release_hours,gift_validity_days,duration_days,offer_starts_at").eq("id", true).maybeSingle(),
       supabase.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_coins").eq("id", true).maybeSingle(),
-      supabase.from("payment_limits").select("operator").eq("is_active", true).in("operator", ["TMONEY_TG", "MOOV_TG"]).order("operator"),
     ]);
     const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), tag: p.tag || null, is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
     setPacks(list);
-    const operators = (operatorRows || []).map((row) => String(row.operator)).filter((code): code is OperatorCode => code === "TMONEY_TG" || code === "MOOV_TG");
-    setAvailableOperators(operators);
-    if (operators.length) setOperator((current) => operators.includes(current) ? current : operators[0]);
+
     setEconomy(economyRow ? { coin_value_numerator: Number(economyRow.coin_value_numerator), coin_value_denominator: Number(economyRow.coin_value_denominator), min_purchase_coins: Number(economyRow.min_purchase_coins) } : null);
     if (economyRow) setCustomCoins(Number(economyRow.min_purchase_coins));
     else setError("La configuration des coins est indisponible. Réessaie plus tard.");
-    if (!operatorRows?.length) setError("Aucun moyen de paiement Mobile Money n’est actif pour le moment.");
+
     setBalance(Number(wallet?.coins_balance || 0));
     setPurchasedBalance(Number(wallet?.purchased_coins_balance || 0));
     setBonusBalance(Number(wallet?.bonus_coins_balance || 0));
@@ -84,19 +81,23 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const offerStart = activeOffer?.offer_starts_at ? new Date(activeOffer.offer_starts_at).getTime() : profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const startAt = Math.max(offerStart, profile?.created_at ? new Date(profile.created_at).getTime() : 0);
     const end = startAt && activeOffer ? startAt + Number(activeOffer.duration_days || 0) * 86400000 : 0;
-    let phoneEligible = true;
-    if (profile?.phone) {
-      try {
-        const eligibilityResponse = await fetch("/api/coins/topup/eligibility", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: profile.phone }),
-        });
-        const eligibility = await eligibilityResponse.json();
-        phoneEligible = Boolean(eligibilityResponse.ok && eligibility.eligible);
-      } catch {
-        phoneEligible = false;
-      }
+    let phoneEligible = false;
+    try {
+      const eligibilityResponse = await fetch("/api/coins/topup/eligibility", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: profile?.phone || "" }),
+      });
+      const eligibility = await eligibilityResponse.json();
+      phoneEligible = Boolean(eligibilityResponse.ok && eligibility.eligible);
+      const operators = (eligibility.availableOperators || []).filter((code: string): code is OperatorCode => code === "TMONEY_TG" || code === "MOOV_TG");
+      setAvailableOperators(operators);
+      if (operators.length) setOperator((current) => operators.includes(current) ? current : operators[0]);
+      else setError("Aucun moyen de paiement Mobile Money n’est actif pour le moment.");
+    } catch {
+      phoneEligible = false;
+      setAvailableOperators([]);
+      setError("Impossible de charger les moyens de paiement. Réessaie plus tard.");
     }
     const visible = Boolean(activeOffer?.is_active && !(prior || []).length && end > Date.now() && phoneEligible);
     setOffer(activeOffer);
