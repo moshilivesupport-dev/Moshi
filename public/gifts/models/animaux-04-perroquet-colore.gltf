@@ -385,7 +385,7 @@
 						"NORMAL":35,
 						"TEXCOORD_0":36
 					},
-					"indices":15,
+					"indices":37,
 					"material":2
 				}
 			]
@@ -395,11 +395,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":37,
-						"NORMAL":38,
-						"TEXCOORD_0":39
+						"POSITION":38,
+						"NORMAL":39,
+						"TEXCOORD_0":40
 					},
-					"indices":40,
+					"indices":41,
 					"material":3
 				}
 			]
@@ -409,11 +409,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":41,
-						"NORMAL":42,
-						"TEXCOORD_0":43
+						"POSITION":42,
+						"NORMAL":43,
+						"TEXCOORD_0":44
 					},
-					"indices":44,
+					"indices":45,
 					"material":3
 				}
 			]
@@ -744,6 +744,12 @@
 		},
 		{
 			"bufferView":37,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":38,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -756,28 +762,28 @@
 				-1,
 				-1
 			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":38,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":39,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC2"
+			"type":"VEC3"
 		},
 		{
 			"bufferView":40,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":41,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":41,
+			"bufferView":42,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -793,19 +799,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":42,
+			"bufferView":43,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":43,
+			"bufferView":44,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":44,
+			"bufferView":45,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1036,56 +1042,62 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":217040,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":226916,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":6584,
-			"byteOffset":236792,
-			"target":34962
-		},
-		{
-			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":243376,
+			"byteOffset":217040,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":252208,
+			"byteOffset":225872,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":262084,
+			"byteOffset":235748,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":271960,
+			"byteOffset":245624,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":278544,
+			"byteOffset":252208,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":261040,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":270916,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":280792,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":287376,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":287376,
+			"byteLength":296208,
 			"uri":"animaux-04-perroquet-colore.bin"
 		}
 	]

@@ -367,7 +367,7 @@
 						"NORMAL":37,
 						"TEXCOORD_0":38
 					},
-					"indices":39,
+					"indices":11,
 					"material":1
 				}
 			]
@@ -377,11 +377,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":40,
-						"NORMAL":41,
-						"TEXCOORD_0":42
+						"POSITION":39,
+						"NORMAL":40,
+						"TEXCOORD_0":41
 					},
-					"indices":43,
+					"indices":42,
 					"material":1
 				}
 			]
@@ -391,9 +391,9 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":44,
-						"NORMAL":45,
-						"TEXCOORD_0":46
+						"POSITION":43,
+						"NORMAL":44,
+						"TEXCOORD_0":45
 					},
 					"indices":3,
 					"material":2
@@ -748,12 +748,6 @@
 		},
 		{
 			"bufferView":39,
-			"componentType":5123,
-			"count":3312,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":40,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -769,25 +763,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":41,
+			"bufferView":40,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":42,
+			"bufferView":41,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":43,
+			"bufferView":42,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":44,
+			"bufferView":43,
 			"componentType":5126,
 			"count":833,
 			"max":[
@@ -803,13 +797,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":45,
+			"bufferView":44,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":46,
+			"bufferView":45,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC2"
@@ -1052,56 +1046,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":6624,
-			"byteOffset":178280,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":184904,
+			"byteOffset":178280,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":194780,
+			"byteOffset":188156,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":204656,
+			"byteOffset":198032,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":211240,
+			"byteOffset":204616,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":220072,
+			"byteOffset":213448,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":230068,
+			"byteOffset":223444,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6664,
-			"byteOffset":240064,
+			"byteOffset":233440,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":246728,
+			"byteLength":240104,
 			"uri":"royal-14-couronne-imperiale.bin"
 		}
 	]

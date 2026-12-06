@@ -473,7 +473,7 @@
 						"NORMAL":51,
 						"TEXCOORD_0":52
 					},
-					"indices":53,
+					"indices":32,
 					"material":2
 				}
 			]
@@ -483,11 +483,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":54,
-						"NORMAL":55,
-						"TEXCOORD_0":56
+						"POSITION":53,
+						"NORMAL":54,
+						"TEXCOORD_0":55
 					},
-					"indices":57,
+					"indices":56,
 					"material":2
 				}
 			]
@@ -964,12 +964,6 @@
 		},
 		{
 			"bufferView":53,
-			"componentType":5123,
-			"count":3312,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":54,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -985,19 +979,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":55,
+			"bufferView":54,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":56,
+			"bufferView":55,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":57,
+			"bufferView":56,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1324,38 +1318,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":6624,
-			"byteOffset":214712,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":221336,
+			"byteOffset":214712,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":231212,
+			"byteOffset":224588,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":241088,
+			"byteOffset":234464,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":247672,
+			"byteOffset":241048,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":256504,
+			"byteLength":249880,
 			"uri":"royal-06-trone-moshi.bin"
 		}
 	]

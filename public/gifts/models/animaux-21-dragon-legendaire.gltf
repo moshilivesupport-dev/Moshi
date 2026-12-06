@@ -511,7 +511,7 @@
 						"NORMAL":53,
 						"TEXCOORD_0":54
 					},
-					"indices":55,
+					"indices":7,
 					"material":2
 				}
 			]
@@ -521,11 +521,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":56,
-						"NORMAL":57,
-						"TEXCOORD_0":58
+						"POSITION":55,
+						"NORMAL":56,
+						"TEXCOORD_0":57
 					},
-					"indices":59,
+					"indices":58,
 					"material":2
 				}
 			]
@@ -1014,12 +1014,6 @@
 		},
 		{
 			"bufferView":55,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":56,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1035,19 +1029,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":57,
+			"bufferView":56,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":58,
+			"bufferView":57,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":59,
+			"bufferView":58,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1386,38 +1380,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":329840,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":338672,
+			"byteOffset":329840,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":348548,
+			"byteOffset":339716,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":358424,
+			"byteOffset":349592,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":365008,
+			"byteOffset":356176,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":373840,
+			"byteLength":365008,
 			"uri":"animaux-21-dragon-legendaire.bin"
 		}
 	]

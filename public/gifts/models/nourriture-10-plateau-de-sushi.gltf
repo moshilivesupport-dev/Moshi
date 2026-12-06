@@ -212,7 +212,7 @@
 						"NORMAL":17,
 						"TEXCOORD_0":18
 					},
-					"indices":7,
+					"indices":19,
 					"material":0
 				}
 			]
@@ -382,6 +382,12 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":19,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -498,11 +504,17 @@
 			"byteLength":6584,
 			"byteOffset":160424,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":167008,
+			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":167008,
+			"byteLength":175840,
 			"uri":"nourriture-10-plateau-de-sushi.bin"
 		}
 	]

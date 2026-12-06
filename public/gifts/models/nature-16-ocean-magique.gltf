@@ -237,7 +237,7 @@
 						"NORMAL":21,
 						"TEXCOORD_0":22
 					},
-					"indices":15,
+					"indices":23,
 					"material":1
 				}
 			]
@@ -247,11 +247,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":23,
-						"NORMAL":24,
-						"TEXCOORD_0":25
+						"POSITION":24,
+						"NORMAL":25,
+						"TEXCOORD_0":26
 					},
-					"indices":26,
+					"indices":27,
 					"material":2
 				}
 			]
@@ -458,6 +458,12 @@
 		},
 		{
 			"bufferView":23,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":24,
 			"componentType":5126,
 			"count":833,
 			"max":[
@@ -473,19 +479,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":24,
+			"bufferView":25,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":25,
+			"bufferView":26,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":26,
+			"bufferView":27,
 			"componentType":5123,
 			"count":4608,
 			"type":"SCALAR"
@@ -632,32 +638,38 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9996,
+			"byteLength":8832,
 			"byteOffset":176232,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9996,
+			"byteOffset":185064,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":186228,
+			"byteOffset":195060,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6664,
-			"byteOffset":196224,
+			"byteOffset":205056,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9216,
-			"byteOffset":202888,
+			"byteOffset":211720,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":212104,
+			"byteLength":220936,
 			"uri":"nature-16-ocean-magique.bin"
 		}
 	]

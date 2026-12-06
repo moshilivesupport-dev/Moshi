@@ -11,75 +11,64 @@
 				0,
 				1,
 				2,
-				3
+				3,
+				4
 			]
 		}
 	],
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"Drum shell",
+			"name":"Music award pedestal",
 			"translation":[
 				0,
-				0.7200000286102295,
+				0.2199999988079071,
 				0
 			]
 		},
 		{
 			"mesh":1,
-			"name":"Drum rim",
+			"name":"Music award ring",
 			"translation":[
 				0,
-				1.1399999856948853,
+				1,
 				0
 			]
 		},
 		{
 			"mesh":2,
-			"name":"Drum stick",
-			"rotation":[
-				0.18454070389270782,
-				0.6826015710830688,
-				-0.18454070389270782,
-				0.6826013922691345
+			"name":"Music award center",
+			"scale":[
+				0.30000001192092896,
+				0.30000001192092896,
+				0.18000000715255737
 			],
 			"translation":[
-				-0.17499999701976776,
-				1.5499999523162842,
-				0.20000000298023224
+				0,
+				1,
+				0
 			]
 		},
 		{
 			"mesh":3,
-			"name":"Drum stick.001",
-			"rotation":[
-				0.18454070389270782,
-				0.6826015710830688,
-				-0.18454070389270782,
-				0.6826013922691345
-			],
+			"name":"Music award flourish",
 			"translation":[
-				0.5249999761581421,
-				1.5499999523162842,
-				0.20000000298023224
+				-0.3799999952316284,
+				1.350000023841858,
+				0
+			]
+		},
+		{
+			"mesh":4,
+			"name":"Music award flourish.001",
+			"translation":[
+				0.3799999952316284,
+				1.350000023841858,
+				0
 			]
 		}
 	],
 	"materials":[
-		{
-			"doubleSided":true,
-			"name":"musique-19-tournee-mondiale-mat-0",
-			"pbrMetallicRoughness":{
-				"baseColorFactor":[
-					0.10000000149011612,
-					0.11999999731779099,
-					0.18000000715255737,
-					1
-				],
-				"metallicFactor":0.2800000011920929,
-				"roughnessFactor":0.3400000035762787
-			}
-		},
 		{
 			"doubleSided":true,
 			"name":"musique-19-tournee-mondiale-mat-2",
@@ -92,6 +81,34 @@
 				],
 				"metallicFactor":0.7200000286102295,
 				"roughnessFactor":0.2199999988079071
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"musique-19-tournee-mondiale-mat-1",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.800000011920929,
+					0.6000000238418579,
+					0.18000000715255737,
+					1
+				],
+				"metallicFactor":0.2800000011920929,
+				"roughnessFactor":0.3400000035762787
+			}
+		},
+		{
+			"doubleSided":true,
+			"name":"musique-19-tournee-mondiale-mat-0",
+			"pbrMetallicRoughness":{
+				"baseColorFactor":[
+					0.10000000149011612,
+					0.11999999731779099,
+					0.18000000715255737,
+					1
+				],
+				"metallicFactor":0.2800000011920929,
+				"roughnessFactor":0.3400000035762787
 			}
 		},
 		{
@@ -111,7 +128,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.467",
+			"name":"Cylinder.488",
 			"primitives":[
 				{
 					"attributes":{
@@ -125,7 +142,7 @@
 			]
 		},
 		{
-			"name":"Torus.262",
+			"name":"Torus.269",
 			"primitives":[
 				{
 					"attributes":{
@@ -139,7 +156,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.468",
+			"name":"Sphere.734",
 			"primitives":[
 				{
 					"attributes":{
@@ -153,7 +170,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.469",
+			"name":"Cone.303",
 			"primitives":[
 				{
 					"attributes":{
@@ -161,8 +178,22 @@
 						"NORMAL":13,
 						"TEXCOORD_0":14
 					},
-					"indices":11,
-					"material":2
+					"indices":15,
+					"material":3
+				}
+			]
+		},
+		{
+			"name":"Cone.304",
+			"primitives":[
+				{
+					"attributes":{
+						"POSITION":16,
+						"NORMAL":17,
+						"TEXCOORD_0":18
+					},
+					"indices":15,
+					"material":3
 				}
 			]
 		}
@@ -173,14 +204,14 @@
 			"componentType":5126,
 			"count":404,
 			"max":[
-				0.6200000047683716,
-				0.4000000059604645,
-				0.6200000047683716
+				0.5799999833106995,
+				0.15000000596046448,
+				0.5799999833106995
 			],
 			"min":[
-				-0.6200000047683716,
-				-0.4000000059604645,
-				-0.6200000047683716
+				-0.5799999833106995,
+				-0.15000000596046448,
+				-0.5799999833106995
 			],
 			"type":"VEC3"
 		},
@@ -207,14 +238,14 @@
 			"componentType":5126,
 			"count":833,
 			"max":[
-				0.6800000071525574,
-				0.05999999865889549,
-				0.6800000071525574
+				0.6700000166893005,
+				0.11999999731779099,
+				0.6700000166893005
 			],
 			"min":[
-				-0.6800000071525574,
-				-0.05999999865889549,
-				-0.6800000071525574
+				-0.6700000166893005,
+				-0.11999999731779099,
+				-0.6700000166893005
 			],
 			"type":"VEC3"
 		},
@@ -239,63 +270,97 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":98,
+			"count":823,
 			"max":[
-				0.03500000014901161,
-				0.3473111093044281,
-				0.03500000014901161
+				0.9999997019767761,
+				1,
+				0.9999993443489075
 			],
 			"min":[
-				-0.03500000014901161,
-				-0.3473111093044281,
-				-0.03500000014901161
+				-0.9999990463256836,
+				-1,
+				-1
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":98,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":98,
+			"count":823,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":276,
+			"count":4416,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":98,
+			"count":130,
 			"max":[
-				0.03500000014901161,
-				0.3473111093044281,
-				0.03500000014901161
+				0.1599999964237213,
+				0.2750000059604645,
+				0.1599999964237213
 			],
 			"min":[
-				-0.03500000014901161,
-				-0.3473111093044281,
-				-0.03500000014901161
+				-0.1599999964237213,
+				-0.2750000059604645,
+				-0.1599999964237213
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":98,
+			"count":130,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":98,
+			"count":130,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":15,
+			"componentType":5123,
+			"count":372,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":16,
+			"componentType":5126,
+			"count":130,
+			"max":[
+				0.1599999964237213,
+				0.2750000059604645,
+				0.1599999964237213
+			],
+			"min":[
+				-0.1599999964237213,
+				-0.2750000059604645,
+				-0.1599999964237213
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":17,
+			"componentType":5126,
+			"count":130,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":18,
+			"componentType":5126,
+			"count":130,
 			"type":"VEC2"
 		}
 	],
@@ -350,50 +415,74 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1176,
+			"byteLength":9876,
 			"byteOffset":52616,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1176,
-			"byteOffset":53792,
+			"byteLength":9876,
+			"byteOffset":62492,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":784,
-			"byteOffset":54968,
+			"byteLength":6584,
+			"byteOffset":72368,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":552,
-			"byteOffset":55752,
+			"byteLength":8832,
+			"byteOffset":78952,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1176,
-			"byteOffset":56304,
+			"byteLength":1560,
+			"byteOffset":87784,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1176,
-			"byteOffset":57480,
+			"byteLength":1560,
+			"byteOffset":89344,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":784,
-			"byteOffset":58656,
+			"byteLength":1040,
+			"byteOffset":90904,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":744,
+			"byteOffset":91944,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":1560,
+			"byteOffset":92688,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1560,
+			"byteOffset":94248,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1040,
+			"byteOffset":95808,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":59440,
+			"byteLength":96848,
 			"uri":"musique-19-tournee-mondiale.bin"
 		}
 	]

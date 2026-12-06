@@ -330,7 +330,7 @@
 						"NORMAL":29,
 						"TEXCOORD_0":30
 					},
-					"indices":27,
+					"indices":3,
 					"material":2
 				}
 			]
@@ -344,7 +344,7 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":34,
+					"indices":19,
 					"material":3
 				}
 			]
@@ -354,11 +354,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":35,
-						"NORMAL":36,
-						"TEXCOORD_0":37
+						"POSITION":34,
+						"NORMAL":35,
+						"TEXCOORD_0":36
 					},
-					"indices":38,
+					"indices":37,
 					"material":3
 				}
 			]
@@ -661,12 +661,6 @@
 		},
 		{
 			"bufferView":34,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":35,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -682,19 +676,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":36,
+			"bufferView":35,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":38,
+			"bufferView":37,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -907,38 +901,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":264328,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":273160,
+			"byteOffset":264328,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":283036,
+			"byteOffset":274204,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":292912,
+			"byteOffset":284080,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":299496,
+			"byteOffset":290664,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":308328,
+			"byteLength":299496,
 			"uri":"animaux-06-poisson-rouge.bin"
 		}
 	]

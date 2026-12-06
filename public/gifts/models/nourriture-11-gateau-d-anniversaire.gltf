@@ -318,7 +318,7 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":34,
+					"indices":10,
 					"material":3
 				}
 			]
@@ -618,12 +618,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":34,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -830,17 +824,11 @@
 			"byteLength":6584,
 			"byteOffset":260432,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":267016,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":275848,
+			"byteLength":267016,
 			"uri":"nourriture-11-gateau-d-anniversaire.bin"
 		}
 	]

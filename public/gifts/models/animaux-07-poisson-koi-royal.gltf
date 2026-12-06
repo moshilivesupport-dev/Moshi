@@ -344,7 +344,7 @@
 						"NORMAL":33,
 						"TEXCOORD_0":34
 					},
-					"indices":15,
+					"indices":35,
 					"material":3
 				}
 			]
@@ -354,11 +354,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":35,
-						"NORMAL":36,
-						"TEXCOORD_0":37
+						"POSITION":36,
+						"NORMAL":37,
+						"TEXCOORD_0":38
 					},
-					"indices":38,
+					"indices":39,
 					"material":3
 				}
 			]
@@ -667,6 +667,12 @@
 		},
 		{
 			"bufferView":35,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -682,19 +688,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":36,
+			"bufferView":37,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":38,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":38,
+			"bufferView":39,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -913,32 +919,38 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
+			"byteLength":8832,
 			"byteOffset":273160,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":281992,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":283036,
+			"byteOffset":291868,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":292912,
+			"byteOffset":301744,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":299496,
+			"byteOffset":308328,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":308328,
+			"byteLength":317160,
 			"uri":"animaux-07-poisson-koi-royal.bin"
 		}
 	]

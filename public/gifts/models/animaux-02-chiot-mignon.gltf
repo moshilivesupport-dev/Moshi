@@ -477,7 +477,7 @@
 						"NORMAL":50,
 						"TEXCOORD_0":51
 					},
-					"indices":52,
+					"indices":7,
 					"material":3
 				}
 			]
@@ -935,12 +935,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":52,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -1255,17 +1249,11 @@
 			"byteLength":6584,
 			"byteOffset":349360,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":355944,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":364776,
+			"byteLength":355944,
 			"uri":"animaux-02-chiot-mignon.bin"
 		}
 	]

@@ -120,7 +120,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cone.285",
+			"name":"Cone.311",
 			"primitives":[
 				{
 					"attributes":{
@@ -134,7 +134,7 @@
 			]
 		},
 		{
-			"name":"Cone.286",
+			"name":"Cone.312",
 			"primitives":[
 				{
 					"attributes":{
@@ -148,7 +148,7 @@
 			]
 		},
 		{
-			"name":"Cone.287",
+			"name":"Cone.313",
 			"primitives":[
 				{
 					"attributes":{
@@ -162,7 +162,7 @@
 			]
 		},
 		{
-			"name":"Cone.288",
+			"name":"Cone.314",
 			"primitives":[
 				{
 					"attributes":{
@@ -176,7 +176,7 @@
 			]
 		},
 		{
-			"name":"Torus.266",
+			"name":"Torus.273",
 			"primitives":[
 				{
 					"attributes":{
