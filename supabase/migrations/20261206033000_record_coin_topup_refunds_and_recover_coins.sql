@@ -118,7 +118,7 @@ begin
       if v_phone_claim_rows = 1 then
         v_offer_bonus := least(
           greatest(v_topup.offer_bonus, 0),
-          greatest(coalesce(v_offer.bonus_max_coins, 10000), 0)
+          greatest(coalesce(v_offer.bonus_max_coins, 0), 0)
         );
       end if;
     end if;
@@ -169,7 +169,7 @@ begin
     insert into public.wallet_coin_bonus_lots(user_id, topup_id, coins_granted, coins_remaining, expires_at)
     values (
       v_topup.user_id, v_topup.id, v_offer_bonus_net, v_offer_bonus_net,
-      now() + make_interval(days => greatest(coalesce(v_offer.duration_days, 7), 1))
+      now() + make_interval(days => greatest(coalesce(v_offer.duration_days, 0), 1))
     )
     on conflict (topup_id, expires_at) do nothing;
   end if;
