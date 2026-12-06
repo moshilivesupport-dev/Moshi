@@ -245,6 +245,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
             <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF6FF]"><CoinMark size={27}/></div><div><p className="text-sm font-extrabold">Utilise tes coins en live</p><p className="text-[11px] text-[#77748B]">Envoie des cadeaux à tes créateurs préférés avec tes coins et tes coins bonus.</p></div></div>
           </section>}
 
+          {error && !paymentOpen && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-violet-700 shadow-sm">{error}</p>}
+
           <section className="mt-3 rounded-[22px] bg-white p-4 shadow-[0_5px_22px_rgba(28,20,58,.07)]">
             <div className="mb-3"><h2 className="text-[17px] font-black">Obtenir des coins</h2><p className="mt-1 text-[11px] text-[#77748B]">Recharge pour envoyer des cadeaux et recevoir des coins bonus</p></div>
             {loading ? <div className="flex justify-center py-8"><Loader2 className="animate-spin text-violet-600"/></div> : <div className="space-y-2">
