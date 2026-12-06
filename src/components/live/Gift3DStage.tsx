@@ -1,9 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties, HTMLAttributes } from "react";
 import { Sparkles } from "lucide-react";
 
 declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      "model-viewer": HTMLAttributes<HTMLElement> & {
+        src?: string; autoplay?: boolean; "camera-controls"?: boolean; "auto-rotate"?: boolean;
+        "rotation-per-second"?: string; "interaction-prompt"?: string; "shadow-intensity"?: string;
+        exposure?: string; "environment-image"?: string; "tone-mapping"?: string; "disable-zoom"?: boolean;
+        onError?: () => void; style?: CSSProperties;
+      };
+    }
+  }
   interface HTMLElementTagNameMap {
     "model-viewer": HTMLElement & {
       src?: string;
@@ -90,7 +101,7 @@ export default function Gift3DStage({
           environment-image="neutral"
           tone-mapping="aces"
           disable-zoom
-          style={{ width: "100%", height: "100%", background: "transparent", "--poster-color": "transparent" } as React.CSSProperties}
+          style={{ width: "100%", height: "100%", background: "transparent", "--poster-color": "transparent" } as CSSProperties}
           onError={() => setFailed(true)}
         />
       ) : (
