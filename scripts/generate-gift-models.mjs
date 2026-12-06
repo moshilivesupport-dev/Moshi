@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Keep the generated 3D catalog deterministic; visual colors are audited from glTF PBR materials.
 const root = process.cwd();
 const migration = path.join(root, "supabase/migrations/20261205202644_moshi_virtual_gifts_242_and_creator_split.sql");
 const source = fs.readFileSync(migration, "utf8");
