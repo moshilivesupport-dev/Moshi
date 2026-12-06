@@ -129,7 +129,7 @@ export default function Gift3DStage({
           createElement("model-viewer", {
             "aria-label": giftName,
             src: modelUrl,
-            autoplay: true,
+            autoplay: !reducedMotion,
             "camera-controls": false,
             "auto-rotate": !reducedMotion,
             "rotation-per-second": `${14 + (motionSeed % 17)}deg`,
