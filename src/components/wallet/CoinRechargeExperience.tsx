@@ -30,7 +30,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const [offerEndsAt, setOfferEndsAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [customSelected, setCustomSelected] = useState(false);
-  const [customCoins, setCustomCoins] = useState(1000);
+  const [customCoins, setCustomCoins] = useState(0);
   const [balance, setBalance] = useState(0);
   const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [bonusBalance, setBonusBalance] = useState(0);
@@ -66,6 +66,8 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), tag: p.tag || null, is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
     setPacks(list);
     setEconomy(economyRow ? { coin_value_numerator: Number(economyRow.coin_value_numerator), coin_value_denominator: Number(economyRow.coin_value_denominator), min_purchase_coins: Number(economyRow.min_purchase_coins) } : null);
+    if (economyRow) setCustomCoins(Number(economyRow.min_purchase_coins));
+    else setError("La configuration des coins est indisponible. Réessaie plus tard.");
     setBalance(Number(wallet?.coins_balance || 0));
     setPurchasedBalance(Number(wallet?.purchased_coins_balance || 0));
     setBonusBalance(Number(wallet?.bonus_coins_balance || 0));
@@ -74,7 +76,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const activeOffer = offerRow as Offer | null;
     const offerStart = activeOffer?.offer_starts_at ? new Date(activeOffer.offer_starts_at).getTime() : profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const startAt = Math.max(offerStart, profile?.created_at ? new Date(profile.created_at).getTime() : 0);
-    const end = startAt && activeOffer ? startAt + Number(activeOffer.duration_days || 7) * 86400000 : 0;
+    const end = startAt && activeOffer ? startAt + Number(activeOffer.duration_days || 0) * 86400000 : 0;
     let phoneEligible = true;
     if (profile?.phone) {
       try {
@@ -134,10 +136,10 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   }, [paymentExpiresAt, paymentStatus]);
 
   const selected = packs.find((p) => p.id === selectedId) || null;
-  const minimumCoins = Number(economy?.min_purchase_coins || 1000);
-  const safeCustomCoins = Math.max(minimumCoins, Math.floor(customCoins));
+  const minimumCoins = Number(economy?.min_purchase_coins || 0);
+  const safeCustomCoins = economy ? Math.max(minimumCoins, Math.floor(customCoins)) : 0;
   const firstBonus = offerVisible && selected ? Math.min(Math.floor(selected.coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
-  const customPrice = Math.ceil(safeCustomCoins * Number(economy?.coin_value_numerator || 750) / Number(economy?.coin_value_denominator || 1000));
+  const customPrice = economy ? Math.ceil(safeCustomCoins * Number(economy.coin_value_numerator) / Number(economy.coin_value_denominator)) : 0;
   const customBonus = offerVisible ? Math.min(Math.floor(safeCustomCoins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
   const customTotal = safeCustomCoins + customBonus;
   const totalCoins = customSelected ? customTotal : selected ? selected.coins + selected.bonus + firstBonus : 0;
@@ -237,7 +239,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           {offerVisible && <section className="mt-3 rounded-[22px] bg-white p-4 shadow-[0_5px_22px_rgba(28,20,58,.07)]">
             <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF5D9]"><CoinMark size={27}/></div><div><p className="text-sm font-extrabold">+{Number(offer?.bonus_percent || 0)} % de coins bonus</p><p className="text-[11px] text-[#77748B]">Reçois des coins en plus sur ta première recharge.</p><p className="text-[9px] text-[#9994A8]">Bonus plafonné à {money(Number(offer?.bonus_max_coins || 0))} coins.</p></div></div>
             <div className="my-2 h-px bg-[#F0EDF5]"/>
-            <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4EFFF]"><GiftIllustration/></div><div><p className="text-sm font-extrabold">Un cadeau offert dans ton sac</p><p className="text-[11px] text-[#77748B]">{Number(offer?.gift_count || 0)} petits cadeaux Moshi : le 1er tout de suite, les autres après {Number(offer?.gift_release_hours || 24)} h. Chacun est valable {Number(offer?.gift_validity_days || 7)} jours.</p></div></div>
+            <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4EFFF]"><GiftIllustration/></div><div><p className="text-sm font-extrabold">Un cadeau offert dans ton sac</p><p className="text-[11px] text-[#77748B]">{Number(offer?.gift_count || 0)} petits cadeaux Moshi : le 1er tout de suite, les autres après {Number(offer?.gift_release_hours || 0)} h. Chacun est valable {Number(offer?.gift_validity_days || 0)} jours.</p></div></div>
             <div className="my-2 h-px bg-[#F0EDF5]"/>
             <div className="flex items-center gap-3 py-2"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF6FF]"><CoinMark size={27}/></div><div><p className="text-sm font-extrabold">Utilise tes coins en live</p><p className="text-[11px] text-[#77748B]">Envoie des cadeaux à tes créateurs préférés avec tes coins et tes coins bonus.</p></div></div>
           </section>}
@@ -259,7 +261,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
               })}
               <button type="button" onClick={() => setCustomSelected(true)} aria-pressed={customSelected} className={`mt-2 w-full rounded-2xl border p-3 text-left transition ${customSelected ? "border-violet-400 bg-[#F2EDFF] shadow-[0_0_0_1px_rgba(139,92,246,.25)]" : "border-[#EEEAF4] bg-white"}`}>
                 <div className="flex items-center justify-between gap-3"><span className="text-sm font-extrabold">Autre montant</span><span className="text-xs font-black text-[#514A73]">{money(customPrice)} FCFA</span></div>
-                <div className="mt-2 flex items-center gap-2"><input aria-label="Nombre de coins personnalisé" type="number" inputMode="numeric" min={minimumCoins} step={1} value={customCoins} onChange={(event) => { const next = Number(event.target.value); setCustomCoins(Number.isFinite(next) ? Math.max(minimumCoins, Math.floor(next)) : 1000); setCustomSelected(true); }} onClick={() => setCustomSelected(true)} className="min-w-0 flex-1 rounded-xl border border-[#E8E3F0] bg-white px-3 py-2 text-sm font-bold outline-none focus:border-violet-400"/><span className="text-xs font-bold text-[#77748B]">coins</span></div>
+                <div className="mt-2 flex items-center gap-2"><input aria-label="Nombre de coins personnalisé" type="number" inputMode="numeric" min={minimumCoins} step={1} value={customCoins} onChange={(event) => { const next = Number(event.target.value); setCustomCoins(Number.isFinite(next) ? Math.max(minimumCoins, Math.floor(next)) : minimumCoins); setCustomSelected(true); }} onClick={() => setCustomSelected(true)} className="min-w-0 flex-1 rounded-xl border border-[#E8E3F0] bg-white px-3 py-2 text-sm font-bold outline-none focus:border-violet-400"/><span className="text-xs font-bold text-[#77748B]">coins</span></div>
                 <p className="mt-1 text-[10px] text-[#77748B]">Minimum {money(minimumCoins)} coins · Tu recevras {money(customTotal)} coins{customBonus > 0 ? ` dont ${money(customBonus)} bonus` : ""}.</p>
               </button>
             </div>}
@@ -276,7 +278,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
         <div className="shrink-0 border-t border-[#EAE6F0] bg-white px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3">
           <div className="mb-2 flex w-full items-center justify-between gap-2 text-[10px] leading-relaxed text-[#77748B]"><span>En appuyant sur « Recharger », tu acceptes la <Link href="/legal/virtual-items" className="font-bold text-violet-700 underline">Politique relative aux articles virtuels</Link>.</span><button type="button" onClick={() => setTermsOpen((v) => !v)} aria-label="Afficher les conditions complètes" className="shrink-0 rounded-full p-1"><ChevronDown size={15} className={termsOpen ? "rotate-180" : ""}/></button></div>
           {termsOpen && <p className="mb-3 max-h-20 overflow-y-auto text-[10px] leading-relaxed text-[#77748B]">Les coins achetés ne sont pas remboursables sauf obligation légale. Ils sont réservés à l’envoi de cadeaux virtuels sur Moshi et ne peuvent pas être échangés contre de l’argent. Les bonus promotionnels et cadeaux offerts expirent selon les durées affichées dans l’offre. Les conditions complètes doivent être validées juridiquement avant publication.</p>}
-          <button disabled={(!selected && !customSelected) || loading || submitting} onClick={() => setPaymentOpen(true)} className={`flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white shadow-lg disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <CoinMark size={20}/>}{netCoinsAfterDebt > 0 ? `Obtenir ${money(netCoinsAfterDebt)} coins` : `Régulariser ${money(Math.min(coinDebtBalance, totalCoins))} coins`} · {money(payablePrice)} FCFA</button>
+          <button disabled={(!selected && !customSelected) || loading || submitting || !economy} onClick={() => setPaymentOpen(true)} className={`flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white shadow-lg disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <CoinMark size={20}/>}{netCoinsAfterDebt > 0 ? `Obtenir ${money(netCoinsAfterDebt)} coins` : `Régulariser ${money(Math.min(coinDebtBalance, totalCoins))} coins`} · {money(payablePrice)} FCFA</button>
         </div>
       </section>
 
@@ -290,7 +292,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
           <label className="mb-2 block text-xs font-bold text-[#4B4760]">Numéro de téléphone</label>
           <div className="flex items-center gap-2 rounded-xl border border-[#E8E3F0] px-3 py-3"><Smartphone size={17} className="text-violet-600"/><input value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={async () => { if (!phone.trim()) return; try { const response = await fetch("/api/coins/topup/eligibility", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }) }); const result = await response.json(); if (response.ok) { setOfferVisible(Boolean(result.eligible)); setOfferEndsAt(result.eligible && result.offerEndsAt ? Number(result.offerEndsAt) : null); } } catch { setOfferVisible(false); setOfferEndsAt(null); } }} inputMode="tel" type="tel" placeholder="+228 90 00 00 00" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/></div>
           {error && <p className="mt-3 rounded-lg bg-violet-50 p-2 text-xs text-violet-700">{error}</p>}
-          <button disabled={submitting || !phone.trim() || (!selected && !customSelected)} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {money(payablePrice)} FCFA</button>
+          <button disabled={submitting || !phone.trim() || (!selected && !customSelected) || !economy} onClick={() => void beginPayment()} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full ${COIN_GRADIENT} py-3.5 text-sm font-black text-white disabled:opacity-50`}>{submitting ? <Loader2 className="animate-spin"/> : <ShieldCheck size={17}/>}Confirmer et payer · {money(payablePrice)} FCFA</button>
         </div>
       </div>}
     </>
