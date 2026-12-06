@@ -159,7 +159,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cube.389",
+			"name":"Cube.359",
 			"primitives":[
 				{
 					"attributes":{
@@ -173,7 +173,7 @@
 			]
 		},
 		{
-			"name":"Sphere.674",
+			"name":"Sphere.659",
 			"primitives":[
 				{
 					"attributes":{
@@ -187,7 +187,7 @@
 			]
 		},
 		{
-			"name":"Sphere.675",
+			"name":"Sphere.660",
 			"primitives":[
 				{
 					"attributes":{
@@ -201,7 +201,7 @@
 			]
 		},
 		{
-			"name":"Sphere.676",
+			"name":"Sphere.661",
 			"primitives":[
 				{
 					"attributes":{
@@ -215,7 +215,7 @@
 			]
 		},
 		{
-			"name":"Sphere.677",
+			"name":"Sphere.662",
 			"primitives":[
 				{
 					"attributes":{
@@ -223,35 +223,35 @@
 						"NORMAL":17,
 						"TEXCOORD_0":18
 					},
-					"indices":19,
+					"indices":15,
 					"material":1
 				}
 			]
 		},
 		{
-			"name":"Sphere.678",
+			"name":"Sphere.663",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":20,
-						"NORMAL":21,
-						"TEXCOORD_0":22
+						"POSITION":19,
+						"NORMAL":20,
+						"TEXCOORD_0":21
 					},
-					"indices":23,
+					"indices":22,
 					"material":1
 				}
 			]
 		},
 		{
-			"name":"Torus.217",
+			"name":"Torus.225",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":24,
-						"NORMAL":25,
-						"TEXCOORD_0":26
+						"POSITION":23,
+						"NORMAL":24,
+						"TEXCOORD_0":25
 					},
-					"indices":27,
+					"indices":26,
 					"material":2
 				}
 			]
@@ -424,12 +424,6 @@
 		},
 		{
 			"bufferView":19,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":20,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -445,25 +439,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":21,
+			"bufferView":20,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":22,
+			"bufferView":21,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":23,
+			"bufferView":22,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":24,
+			"bufferView":23,
 			"componentType":5126,
 			"count":833,
 			"max":[
@@ -479,19 +473,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":25,
+			"bufferView":24,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":26,
+			"bufferView":25,
 			"componentType":5126,
 			"count":833,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":27,
+			"bufferView":26,
 			"componentType":5123,
 			"count":4608,
 			"type":"SCALAR"
@@ -614,62 +608,56 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":141064,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":149896,
+			"byteOffset":141064,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":159772,
+			"byteOffset":150940,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":169648,
+			"byteOffset":160816,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":176232,
+			"byteOffset":167400,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":185064,
+			"byteOffset":176232,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9996,
-			"byteOffset":195060,
+			"byteOffset":186228,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6664,
-			"byteOffset":205056,
+			"byteOffset":196224,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9216,
-			"byteOffset":211720,
+			"byteOffset":202888,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":220936,
+			"byteLength":212104,
 			"uri":"nature-15-ile-paradisiaque.bin"
 		}
 	]

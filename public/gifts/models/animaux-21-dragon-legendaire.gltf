@@ -497,7 +497,7 @@
 						"NORMAL":49,
 						"TEXCOORD_0":50
 					},
-					"indices":47,
+					"indices":51,
 					"material":2
 				}
 			]
@@ -507,11 +507,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":51,
-						"NORMAL":52,
-						"TEXCOORD_0":53
+						"POSITION":52,
+						"NORMAL":53,
+						"TEXCOORD_0":54
 					},
-					"indices":54,
+					"indices":55,
 					"material":2
 				}
 			]
@@ -521,11 +521,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":55,
-						"NORMAL":56,
-						"TEXCOORD_0":57
+						"POSITION":56,
+						"NORMAL":57,
+						"TEXCOORD_0":58
 					},
-					"indices":58,
+					"indices":59,
 					"material":2
 				}
 			]
@@ -980,6 +980,12 @@
 		},
 		{
 			"bufferView":51,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":52,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -992,28 +998,28 @@
 				-1,
 				-1
 			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":52,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":53,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC2"
+			"type":"VEC3"
 		},
 		{
 			"bufferView":54,
+			"componentType":5126,
+			"count":823,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":55,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":55,
+			"bufferView":56,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1029,19 +1035,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":56,
+			"bufferView":57,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":57,
+			"bufferView":58,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":58,
+			"bufferView":59,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1356,56 +1362,62 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":294672,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":304548,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":6584,
-			"byteOffset":314424,
-			"target":34962
-		},
-		{
-			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":321008,
+			"byteOffset":294672,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":329840,
+			"byteOffset":303504,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":339716,
+			"byteOffset":313380,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":349592,
+			"byteOffset":323256,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":356176,
+			"byteOffset":329840,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":338672,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":348548,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6584,
+			"byteOffset":358424,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":365008,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":365008,
+			"byteLength":373840,
 			"uri":"animaux-21-dragon-legendaire.bin"
 		}
 	]

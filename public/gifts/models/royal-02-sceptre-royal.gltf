@@ -396,7 +396,7 @@
 						"NORMAL":45,
 						"TEXCOORD_0":46
 					},
-					"indices":47,
+					"indices":19,
 					"material":1
 				}
 			]
@@ -406,11 +406,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":48,
-						"NORMAL":49,
-						"TEXCOORD_0":50
+						"POSITION":47,
+						"NORMAL":48,
+						"TEXCOORD_0":49
 					},
-					"indices":51,
+					"indices":50,
 					"material":1
 				}
 			]
@@ -831,12 +831,6 @@
 		},
 		{
 			"bufferView":47,
-			"componentType":5123,
-			"count":3312,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":48,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -852,19 +846,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":49,
+			"bufferView":48,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":50,
+			"bufferView":49,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":51,
+			"bufferView":50,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1155,38 +1149,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":6624,
-			"byteOffset":230192,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":236816,
+			"byteOffset":230192,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":246692,
+			"byteOffset":240068,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":256568,
+			"byteOffset":249944,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":263152,
+			"byteOffset":256528,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":271984,
+			"byteLength":265360,
 			"uri":"royal-02-sceptre-royal.bin"
 		}
 	]

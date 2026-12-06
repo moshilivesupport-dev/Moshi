@@ -210,7 +210,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.401",
+			"name":"Cylinder.413",
 			"primitives":[
 				{
 					"attributes":{
@@ -224,7 +224,7 @@
 			]
 		},
 		{
-			"name":"Sphere.604",
+			"name":"Sphere.589",
 			"primitives":[
 				{
 					"attributes":{
@@ -238,7 +238,7 @@
 			]
 		},
 		{
-			"name":"Sphere.605",
+			"name":"Sphere.590",
 			"primitives":[
 				{
 					"attributes":{
@@ -252,7 +252,7 @@
 			]
 		},
 		{
-			"name":"Sphere.606",
+			"name":"Sphere.591",
 			"primitives":[
 				{
 					"attributes":{
@@ -266,7 +266,7 @@
 			]
 		},
 		{
-			"name":"Sphere.607",
+			"name":"Sphere.592",
 			"primitives":[
 				{
 					"attributes":{
@@ -280,7 +280,7 @@
 			]
 		},
 		{
-			"name":"Sphere.608",
+			"name":"Sphere.593",
 			"primitives":[
 				{
 					"attributes":{
@@ -294,7 +294,7 @@
 			]
 		},
 		{
-			"name":"Sphere.609",
+			"name":"Sphere.594",
 			"primitives":[
 				{
 					"attributes":{
@@ -308,7 +308,7 @@
 			]
 		},
 		{
-			"name":"Sphere.610",
+			"name":"Sphere.595",
 			"primitives":[
 				{
 					"attributes":{
@@ -322,7 +322,7 @@
 			]
 		},
 		{
-			"name":"Sphere.611",
+			"name":"Sphere.596",
 			"primitives":[
 				{
 					"attributes":{
@@ -330,21 +330,21 @@
 						"NORMAL":33,
 						"TEXCOORD_0":34
 					},
-					"indices":35,
+					"indices":23,
 					"material":1
 				}
 			]
 		},
 		{
-			"name":"Sphere.612",
+			"name":"Sphere.597",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":36,
-						"NORMAL":37,
-						"TEXCOORD_0":38
+						"POSITION":35,
+						"NORMAL":36,
+						"TEXCOORD_0":37
 					},
-					"indices":11,
+					"indices":38,
 					"material":2
 				}
 			]
@@ -653,12 +653,6 @@
 		},
 		{
 			"bufferView":35,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -674,16 +668,22 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":38,
+			"bufferView":37,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":38,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -899,27 +899,27 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":276200,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":285032,
+			"byteOffset":276200,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":294908,
+			"byteOffset":286076,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":304784,
+			"byteOffset":295952,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":302536,
+			"target":34963
 		}
 	],
 	"buffers":[

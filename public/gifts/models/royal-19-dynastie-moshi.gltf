@@ -473,7 +473,7 @@
 						"NORMAL":51,
 						"TEXCOORD_0":52
 					},
-					"indices":32,
+					"indices":25,
 					"material":2
 				}
 			]

@@ -198,7 +198,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.270",
+			"name":"Cylinder.282",
 			"primitives":[
 				{
 					"attributes":{
@@ -212,7 +212,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.271",
+			"name":"Cylinder.283",
 			"primitives":[
 				{
 					"attributes":{
@@ -226,7 +226,7 @@
 			]
 		},
 		{
-			"name":"Sphere.453",
+			"name":"Sphere.438",
 			"primitives":[
 				{
 					"attributes":{
@@ -240,7 +240,7 @@
 			]
 		},
 		{
-			"name":"Sphere.454",
+			"name":"Sphere.439",
 			"primitives":[
 				{
 					"attributes":{
@@ -254,7 +254,7 @@
 			]
 		},
 		{
-			"name":"Sphere.455",
+			"name":"Sphere.440",
 			"primitives":[
 				{
 					"attributes":{
@@ -268,7 +268,7 @@
 			]
 		},
 		{
-			"name":"Sphere.456",
+			"name":"Sphere.441",
 			"primitives":[
 				{
 					"attributes":{
@@ -282,7 +282,7 @@
 			]
 		},
 		{
-			"name":"Sphere.457",
+			"name":"Sphere.442",
 			"primitives":[
 				{
 					"attributes":{
@@ -296,7 +296,7 @@
 			]
 		},
 		{
-			"name":"Sphere.458",
+			"name":"Sphere.443",
 			"primitives":[
 				{
 					"attributes":{
@@ -310,7 +310,7 @@
 			]
 		},
 		{
-			"name":"Sphere.459",
+			"name":"Sphere.444",
 			"primitives":[
 				{
 					"attributes":{
@@ -318,7 +318,7 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":34,
+					"indices":26,
 					"material":3
 				}
 			]
@@ -618,12 +618,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":34,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -830,17 +824,11 @@
 			"byteLength":6584,
 			"byteOffset":260432,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":267016,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":275848,
+			"byteLength":267016,
 			"uri":"nourriture-20-palais-gourmand.bin"
 		}
 	]

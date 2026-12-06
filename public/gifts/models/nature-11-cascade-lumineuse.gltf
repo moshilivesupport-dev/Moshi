@@ -159,7 +159,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cube.387",
+			"name":"Cube.357",
 			"primitives":[
 				{
 					"attributes":{
@@ -173,7 +173,7 @@
 			]
 		},
 		{
-			"name":"Sphere.658",
+			"name":"Sphere.643",
 			"primitives":[
 				{
 					"attributes":{
@@ -187,7 +187,7 @@
 			]
 		},
 		{
-			"name":"Sphere.659",
+			"name":"Sphere.644",
 			"primitives":[
 				{
 					"attributes":{
@@ -201,7 +201,7 @@
 			]
 		},
 		{
-			"name":"Sphere.660",
+			"name":"Sphere.645",
 			"primitives":[
 				{
 					"attributes":{
@@ -215,7 +215,7 @@
 			]
 		},
 		{
-			"name":"Sphere.661",
+			"name":"Sphere.646",
 			"primitives":[
 				{
 					"attributes":{
@@ -229,7 +229,7 @@
 			]
 		},
 		{
-			"name":"Sphere.662",
+			"name":"Sphere.647",
 			"primitives":[
 				{
 					"attributes":{
@@ -243,7 +243,7 @@
 			]
 		},
 		{
-			"name":"Torus.215",
+			"name":"Torus.223",
 			"primitives":[
 				{
 					"attributes":{

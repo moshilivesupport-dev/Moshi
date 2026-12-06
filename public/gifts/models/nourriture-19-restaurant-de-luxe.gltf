@@ -198,7 +198,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.268",
+			"name":"Cylinder.280",
 			"primitives":[
 				{
 					"attributes":{
@@ -212,7 +212,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.269",
+			"name":"Cylinder.281",
 			"primitives":[
 				{
 					"attributes":{
@@ -226,7 +226,7 @@
 			]
 		},
 		{
-			"name":"Sphere.446",
+			"name":"Sphere.431",
 			"primitives":[
 				{
 					"attributes":{
@@ -240,7 +240,7 @@
 			]
 		},
 		{
-			"name":"Sphere.447",
+			"name":"Sphere.432",
 			"primitives":[
 				{
 					"attributes":{
@@ -254,7 +254,7 @@
 			]
 		},
 		{
-			"name":"Sphere.448",
+			"name":"Sphere.433",
 			"primitives":[
 				{
 					"attributes":{
@@ -268,7 +268,7 @@
 			]
 		},
 		{
-			"name":"Sphere.449",
+			"name":"Sphere.434",
 			"primitives":[
 				{
 					"attributes":{
@@ -282,7 +282,7 @@
 			]
 		},
 		{
-			"name":"Sphere.450",
+			"name":"Sphere.435",
 			"primitives":[
 				{
 					"attributes":{
@@ -296,7 +296,7 @@
 			]
 		},
 		{
-			"name":"Sphere.451",
+			"name":"Sphere.436",
 			"primitives":[
 				{
 					"attributes":{
@@ -310,7 +310,7 @@
 			]
 		},
 		{
-			"name":"Sphere.452",
+			"name":"Sphere.437",
 			"primitives":[
 				{
 					"attributes":{
@@ -318,7 +318,7 @@
 						"NORMAL":32,
 						"TEXCOORD_0":33
 					},
-					"indices":22,
+					"indices":34,
 					"material":3
 				}
 			]
@@ -618,6 +618,12 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":34,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -824,11 +830,17 @@
 			"byteLength":6584,
 			"byteOffset":260432,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":267016,
+			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":267016,
+			"byteLength":275848,
 			"uri":"nourriture-19-restaurant-de-luxe.bin"
 		}
 	]

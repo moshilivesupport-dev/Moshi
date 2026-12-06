@@ -100,7 +100,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cylinder.408",
+			"name":"Cylinder.420",
 			"primitives":[
 				{
 					"attributes":{
@@ -114,7 +114,7 @@
 			]
 		},
 		{
-			"name":"Sphere.663",
+			"name":"Sphere.648",
 			"primitives":[
 				{
 					"attributes":{
@@ -128,7 +128,7 @@
 			]
 		},
 		{
-			"name":"Sphere.664",
+			"name":"Sphere.649",
 			"primitives":[
 				{
 					"attributes":{
@@ -142,7 +142,7 @@
 			]
 		},
 		{
-			"name":"Sphere.665",
+			"name":"Sphere.650",
 			"primitives":[
 				{
 					"attributes":{
@@ -150,7 +150,7 @@
 						"NORMAL":13,
 						"TEXCOORD_0":14
 					},
-					"indices":15,
+					"indices":11,
 					"material":1
 				}
 			]
@@ -286,12 +286,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":15,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -384,17 +378,11 @@
 			"byteLength":6584,
 			"byteOffset":106832,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":113416,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":122248,
+			"byteLength":113416,
 			"uri":"nature-12-foret-enchantee.bin"
 		}
 	]

@@ -219,7 +219,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Cube.331",
+			"name":"Cube.301",
 			"primitives":[
 				{
 					"attributes":{
@@ -247,7 +247,7 @@
 			]
 		},
 		{
-			"name":"Cube.332",
+			"name":"Cube.302",
 			"primitives":[
 				{
 					"attributes":{
@@ -261,7 +261,7 @@
 			]
 		},
 		{
-			"name":"Cube.333",
+			"name":"Cube.303",
 			"primitives":[
 				{
 					"attributes":{
@@ -275,7 +275,7 @@
 			]
 		},
 		{
-			"name":"Cube.334",
+			"name":"Cube.304",
 			"primitives":[
 				{
 					"attributes":{
@@ -289,7 +289,7 @@
 			]
 		},
 		{
-			"name":"Cube.335",
+			"name":"Cube.305",
 			"primitives":[
 				{
 					"attributes":{
@@ -303,7 +303,7 @@
 			]
 		},
 		{
-			"name":"Cube.336",
+			"name":"Cube.306",
 			"primitives":[
 				{
 					"attributes":{
@@ -317,7 +317,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.290",
+			"name":"Cylinder.302",
 			"primitives":[
 				{
 					"attributes":{
@@ -345,7 +345,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.291",
+			"name":"Cylinder.303",
 			"primitives":[
 				{
 					"attributes":{

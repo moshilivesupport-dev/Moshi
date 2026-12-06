@@ -312,7 +312,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.713",
+			"name":"Sphere.698",
 			"primitives":[
 				{
 					"attributes":{
@@ -326,7 +326,7 @@
 			]
 		},
 		{
-			"name":"Sphere.714",
+			"name":"Sphere.699",
 			"primitives":[
 				{
 					"attributes":{
@@ -340,7 +340,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.411",
+			"name":"Cylinder.423",
 			"primitives":[
 				{
 					"attributes":{
@@ -354,7 +354,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.412",
+			"name":"Cylinder.424",
 			"primitives":[
 				{
 					"attributes":{
@@ -368,7 +368,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.413",
+			"name":"Cylinder.425",
 			"primitives":[
 				{
 					"attributes":{
@@ -382,7 +382,7 @@
 			]
 		},
 		{
-			"name":"Cylinder.414",
+			"name":"Cylinder.426",
 			"primitives":[
 				{
 					"attributes":{
@@ -396,7 +396,7 @@
 			]
 		},
 		{
-			"name":"Sphere.715",
+			"name":"Sphere.700",
 			"primitives":[
 				{
 					"attributes":{
@@ -410,7 +410,7 @@
 			]
 		},
 		{
-			"name":"Sphere.716",
+			"name":"Sphere.701",
 			"primitives":[
 				{
 					"attributes":{
@@ -452,7 +452,7 @@
 			]
 		},
 		{
-			"name":"Sphere.717",
+			"name":"Sphere.702",
 			"primitives":[
 				{
 					"attributes":{
@@ -466,7 +466,7 @@
 			]
 		},
 		{
-			"name":"Sphere.718",
+			"name":"Sphere.703",
 			"primitives":[
 				{
 					"attributes":{
@@ -480,7 +480,7 @@
 			]
 		},
 		{
-			"name":"Sphere.719",
+			"name":"Sphere.704",
 			"primitives":[
 				{
 					"attributes":{
@@ -494,7 +494,7 @@
 			]
 		},
 		{
-			"name":"Sphere.720",
+			"name":"Sphere.705",
 			"primitives":[
 				{
 					"attributes":{
@@ -502,27 +502,27 @@
 						"NORMAL":49,
 						"TEXCOORD_0":50
 					},
-					"indices":51,
+					"indices":28,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.721",
+			"name":"Sphere.706",
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":52,
-						"NORMAL":53,
-						"TEXCOORD_0":54
+						"POSITION":51,
+						"NORMAL":52,
+						"TEXCOORD_0":53
 					},
-					"indices":43,
+					"indices":54,
 					"material":2
 				}
 			]
 		},
 		{
-			"name":"Sphere.722",
+			"name":"Sphere.707",
 			"primitives":[
 				{
 					"attributes":{
@@ -985,12 +985,6 @@
 		},
 		{
 			"bufferView":51,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":52,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1006,16 +1000,22 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":53,
+			"bufferView":52,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":54,
+			"bufferView":53,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":54,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		},
 		{
 			"bufferView":55,
@@ -1361,27 +1361,27 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":294672,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":303504,
+			"byteOffset":294672,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":313380,
+			"byteOffset":304548,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":323256,
+			"byteOffset":314424,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":321008,
+			"target":34963
 		},
 		{
 			"buffer":0,

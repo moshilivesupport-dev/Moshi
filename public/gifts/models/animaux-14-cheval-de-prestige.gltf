@@ -450,7 +450,7 @@
 						"NORMAL":41,
 						"TEXCOORD_0":42
 					},
-					"indices":43,
+					"indices":7,
 					"material":2
 				}
 			]
@@ -460,11 +460,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":44,
-						"NORMAL":45,
-						"TEXCOORD_0":46
+						"POSITION":43,
+						"NORMAL":44,
+						"TEXCOORD_0":45
 					},
-					"indices":47,
+					"indices":3,
 					"material":2
 				}
 			]
@@ -474,11 +474,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":48,
-						"NORMAL":49,
-						"TEXCOORD_0":50
+						"POSITION":46,
+						"NORMAL":47,
+						"TEXCOORD_0":48
 					},
-					"indices":51,
+					"indices":49,
 					"material":2
 				}
 			]
@@ -865,12 +865,6 @@
 		},
 		{
 			"bufferView":43,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":44,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -883,28 +877,22 @@
 				-1,
 				-1
 			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":44,
+			"componentType":5126,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":45,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":46,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":47,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":48,
+			"bufferView":46,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -920,19 +908,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":49,
+			"bufferView":47,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":50,
+			"bufferView":48,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":51,
+			"bufferView":49,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1199,62 +1187,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
+			"byteLength":9876,
 			"byteOffset":253576,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":262408,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":272284,
+			"byteOffset":263452,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":282160,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":288744,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":297576,
+			"byteOffset":273328,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":307452,
+			"byteOffset":279912,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":289788,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":317328,
+			"byteOffset":299664,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":323912,
+			"byteOffset":306248,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":332744,
+			"byteLength":315080,
 			"uri":"animaux-14-cheval-de-prestige.bin"
 		}
 	]

@@ -148,7 +148,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Sphere.399",
+			"name":"Sphere.384",
 			"primitives":[
 				{
 					"attributes":{
@@ -162,7 +162,7 @@
 			]
 		},
 		{
-			"name":"Sphere.400",
+			"name":"Sphere.385",
 			"primitives":[
 				{
 					"attributes":{
@@ -176,7 +176,7 @@
 			]
 		},
 		{
-			"name":"Sphere.401",
+			"name":"Sphere.386",
 			"primitives":[
 				{
 					"attributes":{
@@ -190,7 +190,7 @@
 			]
 		},
 		{
-			"name":"Sphere.402",
+			"name":"Sphere.387",
 			"primitives":[
 				{
 					"attributes":{
@@ -204,7 +204,7 @@
 			]
 		},
 		{
-			"name":"Sphere.403",
+			"name":"Sphere.388",
 			"primitives":[
 				{
 					"attributes":{
@@ -212,7 +212,7 @@
 						"NORMAL":17,
 						"TEXCOORD_0":18
 					},
-					"indices":19,
+					"indices":7,
 					"material":0
 				}
 			]
@@ -382,12 +382,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":19,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -504,17 +498,11 @@
 			"byteLength":6584,
 			"byteOffset":160424,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":167008,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":175840,
+			"byteLength":167008,
 			"uri":"nourriture-10-plateau-de-sushi.bin"
 		}
 	]
