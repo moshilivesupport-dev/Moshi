@@ -535,11 +535,11 @@ export default function GiftPanel({
             </div>
             <div className="shrink-0 border-t border-white/10 bg-[#10091B] px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2.5">
               <div className="flex items-center justify-between gap-2">
-                <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : 1000); setRechargeOpen(true); }} className="flex min-w-0 items-center gap-2 text-left">
+                <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : minimumCoinPurchase); setRechargeOpen(true); }} className="flex min-w-0 items-center gap-2 text-left">
                   <MoshiCoin size={22} />
                   <span className="min-w-0"><span className="block text-[9px] font-semibold uppercase tracking-wide text-white/45">Solde disponible</span><span className="block break-words text-[clamp(10px,3vw,13px)] font-extrabold tabular-nums leading-tight text-amber-300">{safeBalance.toLocaleString("fr-FR")} coins</span></span>
                 </button>
-                <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : 1000); setRechargeOpen(true); }} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
+                <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : minimumCoinPurchase); setRechargeOpen(true); }} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
               </div>
               {selectedGift && (
                 <div className="mt-2 flex items-center justify-between gap-2">
