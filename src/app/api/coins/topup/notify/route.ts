@@ -57,13 +57,22 @@ export async function POST(request: Request) {
         console.error("Confirmation recharge coins:", confirmError);
         return reply("Impossible de confirmer la recharge.", 500);
       }
-      await admin.from("coin_topup_attempts").insert({ user_id: topup.user_id, topup_id: topup.id, action: "webhook_success", metadata: { provider_transaction_id: transactionId } });
+      const { data: creditedTopup } = await admin.from("coin_topups")
+        .select("coins,bonus,offer_bonus,debt_recovered")
+        .eq("id", topup.id)
+        .maybeSingle();
+      const grossCoins = Number(creditedTopup?.coins || 0) + Number(creditedTopup?.bonus || 0) + Number(creditedTopup?.offer_bonus || 0);
+      const recoveredDebt = Number(creditedTopup?.debt_recovered || 0);
+      const netCoins = Math.max(0, grossCoins - recoveredDebt);
+      await admin.from("coin_topup_attempts").insert({ user_id: topup.user_id, topup_id: topup.id, action: "webhook_success", metadata: { provider_transaction_id: transactionId, net_coins_credited: netCoins, debt_recovered: recoveredDebt } });
       await admin.from("notifications").insert({
         user_id: topup.user_id,
         title: "Recharge de coins confirmée",
-        body: "Tes coins ont été ajoutés à ton portefeuille Moshi.",
+        body: recoveredDebt > 0
+          ? netCoins.toLocaleString("fr-FR") + " coins ajoutés ; " + recoveredDebt.toLocaleString("fr-FR") + " coins utilisés pour régulariser un remboursement antérieur."
+          : netCoins.toLocaleString("fr-FR") + " coins ont été ajoutés à ton portefeuille Moshi.",
         type: "coin_topup",
-        data: { topup_id: topup.id },
+        data: { topup_id: topup.id, net_coins_credited: netCoins, debt_recovered: recoveredDebt },
         target_url: "/wallet/coins",
       });
       return reply("Recharge confirmée.");
