@@ -31,6 +31,15 @@ interface GiftAnimationProps {
   stackIndex?: number;
 }
 
+function giftMotionHash(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 const SOUND_NOTES: Record<string, number[]> = {
   animaux: [440, 587, 494],
   royal: [392, 523, 659, 784],
@@ -191,12 +200,17 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   const isElite = type === "fullscreen";
   const isPremium = type === "overlay";
   const particles = reducedMotion ? 0 : isElite ? 24 : isPremium ? 12 : 0;
+  const choreographySeed = giftMotionHash(`${gift?.id || gift?.name || "gift"}:${gift?.animationStyle || gift?.animationTier || "standard"}`);
+  const entranceSide = choreographySeed % 2 === 0 ? -1 : 1;
+  const entranceLift = 28 + (choreographySeed % 34);
+  const entranceTilt = (choreographySeed % 13) - 6;
+  const entranceSpring = { type: "spring" as const, stiffness: 115 + (choreographySeed % 75), damping: 15 + (choreographySeed % 7), mass: 0.8 + (choreographySeed % 5) / 10 };
 
   return (
     <AnimatePresence>
       {gift && (
         <motion.div
-          key={gift.id || `${gift.name}-${gift.senderName}`}
+          key={`${gift.id || `${gift.name}-${gift.senderName}`}-${gift.updatedAt || 0}`}
           data-gift-animation-style={gift.animationStyle || gift.animationTier || "standard"}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -210,7 +224,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
         >
           {isElite && <MoshiLottieBurst active={!reducedMotion} sourceUrl={gift.animationUrl} />}
           {isElite ? (
-            <motion.div initial={reducedMotion ? false : { scale: 0.72, y: 28, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: "spring", stiffness: 130, damping: 17 }} className="pointer-events-auto relative z-10 flex w-[min(88vw,390px)] flex-col items-center overflow-hidden rounded-[30px] border border-white/20 bg-gradient-to-br from-[#27123d]/95 via-[#17142e]/95 to-[#10233f]/95 px-6 py-6 text-center text-white shadow-[0_0_70px_rgba(168,85,247,.42)] backdrop-blur-2xl">
+            <motion.div initial={reducedMotion ? false : { scale: 0.62, y: entranceLift * 1.7, rotate: entranceTilt * 1.8, opacity: 0 }} animate={{ scale: 1, y: 0, rotate: 0, opacity: 1 }} exit={{ scale: 0.76, y: -entranceLift, rotate: -entranceTilt, opacity: 0 }} transition={entranceSpring} className="pointer-events-auto relative z-10 flex w-[min(88vw,390px)] flex-col items-center overflow-hidden rounded-[30px] border border-white/20 bg-gradient-to-br from-[#27123d]/95 via-[#17142e]/95 to-[#10233f]/95 px-6 py-6 text-center text-white shadow-[0_0_70px_rgba(168,85,247,.42)] backdrop-blur-2xl">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(236,72,153,.28),transparent_60%),radial-gradient(circle_at_100%_100%,rgba(59,130,246,.24),transparent_55%)]" />
               <div className="relative z-10 mb-3 flex items-center gap-2 rounded-full border border-white/15 bg-black/30 py-1.5 pl-1.5 pr-4">
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" /> : <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
@@ -235,7 +249,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
                 <img src={image} alt="" className="h-9 w-9 shrink-0 object-contain" />
                 {Number(gift.quantity || 1) > 1 && <span className="shrink-0 text-xs font-black tabular-nums text-amber-200">×{Number(gift.quantity).toLocaleString("fr-FR")}</span>}
               </motion.div>
-              <motion.div initial={reducedMotion ? false : { y: 40, scale: 0.75, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -20, opacity: 0 }} transition={{ type: "spring", stiffness: 150, damping: 17 }} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
+              <motion.div initial={reducedMotion ? false : { x: entranceSide * 54, y: entranceLift, scale: 0.72, rotate: entranceTilt, opacity: 0 }} animate={{ x: 0, y: 0, scale: 1, rotate: 0, opacity: 1 }} exit={{ x: entranceSide * -38, y: -entranceLift / 2, scale: 0.88, opacity: 0 }} transition={entranceSpring} className="relative flex w-[min(84vw,340px)] flex-col items-center rounded-[26px] border border-white/20 bg-gradient-to-br from-[#29143f]/95 via-[#17142e]/95 to-[#11233b]/95 p-4 text-center text-white shadow-[0_0_45px_rgba(168,85,247,.32)] backdrop-blur-xl">
               {!reducedMotion && Array.from({ length: particles }).map((_, index) => <motion.span key={index} className="absolute h-1.5 w-1.5 rounded-full bg-gradient-to-br from-pink-300 to-sky-300" style={{ left: `${(index * 31) % 96}%`, top: `${(index * 19) % 88}%` }} animate={{ y: [0, -24, 8], opacity: [0, 1, 0] }} transition={{ duration: 1.3 + (index % 4) * 0.15, repeat: 1, delay: (index % 6) * 0.08 }} />)}
               <div className="relative z-10 mb-2 flex items-center gap-2">
                 {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-[10px] font-black">{senderInitial}</span>}
@@ -247,7 +261,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
             </motion.div>
             </>
           ) : (
-            <motion.div initial={{ x: -45, opacity: 0, scale: 0.94 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: -65, opacity: 0 }} transition={{ type: "spring", stiffness: 220, damping: 22 }} className="flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
+            <motion.div initial={reducedMotion ? false : { x: entranceSide * 64, opacity: 0, scale: 0.82, rotate: entranceTilt }} animate={{ x: 0, opacity: 1, scale: 1, rotate: 0 }} exit={{ x: entranceSide * -70, opacity: 0, scale: 0.9 }} transition={entranceSpring} className="flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-black/50 py-1.5 pl-1.5 pr-3 text-white shadow-lg backdrop-blur-xl">
               {gift.senderAvatarUrl ? <img src={gift.senderAvatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 to-blue-500 text-xs font-black">{senderInitial}</span>}
               <span className="min-w-0 break-words text-[clamp(9px,2.8vw,11px)] leading-tight"><strong className="font-extrabold">{gift.senderName}</strong><span className="text-white/80"> a envoyé {gift.name}</span></span>
               {gift.modelUrl ? <div className="h-11 w-11 shrink-0"><Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} animationStyle={gift.animationStyle} animationTier={gift.animationTier} reducedMotion={reducedMotion} /></div> : <img src={image} alt="" className="h-10 w-10 shrink-0 object-contain" />}
