@@ -128,7 +128,7 @@ export async function POST(request: Request) {
     const profileCreatedAt = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
     const configuredOfferStart = offer?.offer_starts_at ? new Date(offer.offer_starts_at).getTime() : profileCreatedAt;
     const offerStartAt = Math.max(profileCreatedAt, configuredOfferStart);
-    const offerStillValid = Boolean(offer?.is_active && offerStartAt > 0 && Date.now() <= offerStartAt + Number(offer.duration_days || 7) * 86400000);
+    const offerStillValid = Boolean(offer?.is_active && offerStartAt > 0 && Date.now() <= offerStartAt + Number(offer.duration_days || 0) * 86400000);
     const payerPhoneHash = createHash("sha256").update(phone).digest("hex");
     const [{ data: priorPhoneClaim, error: phoneClaimError }, { data: priorAccountClaim, error: accountClaimError }] = await Promise.all([
       admin.from("recharge_offer_phone_claims").select("phone_hash").eq("phone_hash", payerPhoneHash).maybeSingle(),
