@@ -124,6 +124,7 @@ interface GiftAnimationItem {
   animationTier: string | null;
   animationDurationMs: number;
   soundKey: string | null;
+  soundUrl?: string | null;
   animationStyle: string | null;
 }
 
@@ -762,16 +763,18 @@ export default function LiveRoomPage() {
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,animation_duration_ms,sound_key,sound_url,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
 
-        const tierId = gift.coin_tier === "populaire" ? "popular" : gift.coin_tier;
         const { data: tier } = await supabase
           .from("gift_tiers")
           .select("type_animation")
-          .eq("id", tierId)
+          .lte("price_min", Number(gift.price || 0))
+          .gte("price_max", Number(gift.price || 0))
+          .order("sort_order", { ascending: true })
+          .limit(1)
           .maybeSingle();
         const presentation = tier?.type_animation;
         const validPresentation = presentation === "banner" || presentation === "overlay" || presentation === "fullscreen";
@@ -792,9 +795,10 @@ export default function LiveRoomPage() {
           quantity: Number(giftRow.quantity || 1),
           price: Number(gift.price || 0),
           category: gift.category || "fantaisie",
-          animationTier: gift.animation_tier || null,
+          animationTier: presentation || null,
           animationDurationMs: Number(gift.animation_duration_ms || 0),
           soundKey: gift.sound_key || null,
+          soundUrl: gift.sound_url || null,
           animationStyle: gift.animation_style || null,
         };
 
