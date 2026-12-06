@@ -89,6 +89,8 @@ export default function WalletPage() {
   const [supabase] = useState(() => createClient());
 
   const [balance, setBalance] = useState(0);
+  const [purchasedBalance, setPurchasedBalance] = useState(0);
+  const [bonusBalance, setBonusBalance] = useState(0);
   const [packs, setPacks] = useState<CoinPack[]>([]);
   const [currencies, setCurrencies] = useState<CryptoCurrency[]>([]);
 
@@ -147,7 +149,7 @@ export default function WalletPage() {
         ] = await Promise.all([
           supabase
             .from("wallets")
-            .select("coins_balance")
+            .select("coins_balance,purchased_coins_balance,bonus_coins_balance")
             .eq("user_id", user.id)
             .maybeSingle(),
 
@@ -228,6 +230,8 @@ export default function WalletPage() {
         }
 
         setBalance(Number(wallet?.coins_balance ?? 0));
+        setPurchasedBalance(Number(wallet?.purchased_coins_balance ?? 0));
+        setBonusBalance(Number(wallet?.bonus_coins_balance ?? 0));
 
         setPacks(
           (packData ?? []).map((pack) => ({
@@ -682,6 +686,9 @@ export default function WalletPage() {
 
           <p className="relative mt-3 text-xs text-white/70">
             Tes coins disponibles sur Moshi
+          </p>
+          <p className="relative mt-1 text-[11px] font-semibold text-white/85">
+            {formatMoney(purchasedBalance)} achetés · {formatMoney(bonusBalance)} bonus
           </p>
 
           <div className="relative mt-5 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2">
