@@ -61,7 +61,7 @@ begin
       and coins_remaining > 0
       and expires_at is not null
       and expires_at <= now()
-    for update;
+;
 
     update public.wallet_coin_bonus_lots
     set coins_remaining = 0
