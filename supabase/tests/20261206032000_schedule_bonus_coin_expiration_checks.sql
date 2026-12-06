@@ -1,6 +1,7 @@
 -- Tests statiques de la migration d'expiration des coins bonus.
 do $$
 begin
+  if to_regclass('public.wallet_coin_purchase_lots') is null then raise exception 'Lots de coins achetés absents.'; end if;
   if not exists (select 1 from pg_proc where oid = 'public.expire_wallet_bonus_coins()'::regprocedure) then
     raise exception 'Fonction d’expiration des coins bonus absente.';
   end if;
