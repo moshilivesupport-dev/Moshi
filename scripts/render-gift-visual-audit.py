@@ -41,7 +41,8 @@ for category, group in sorted(groups.items()):
         ax.set_facecolor("#111118")
         try:
             mesh=load_mesh(path)
-            verts=mesh.vertices
+            # glTF is Y-up; Matplotlib is Z-up. Re-map axes for upright previews.
+            verts=mesh.vertices[:, [0, 2, 1]]
             faces=mesh.faces
             # Keep preview responsive while preserving overall silhouette.
             if len(faces)>6000:
@@ -58,7 +59,7 @@ for category, group in sorted(groups.items()):
                 face_colors=(0.72,0.57,0.83,0.95)
             poly=Poly3DCollection(verts[faces], linewidths=0.08, edgecolors=(0.12,0.10,0.16,0.38), facecolors=face_colors)
             ax.add_collection3d(poly)
-            bounds=mesh.bounds
+            bounds=np.array([verts.min(axis=0), verts.max(axis=0)])
             center=bounds.mean(axis=0)
             radius=max((bounds[1]-bounds[0]).max()/2,0.5)
             ax.set_xlim(center[0]-radius,center[0]+radius)
