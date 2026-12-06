@@ -72,14 +72,24 @@ def render_one(path):
     setup_studio(center, radius)
 
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 16
-    scene.render.resolution_x = 320
-    scene.render.resolution_y = 320
+    # Workbench renders are deterministic and much faster on CPU-only CI runners.
+    # Material colors and silhouette details remain visible for visual curation.
+    scene.render.engine = "BLENDER_WORKBENCH"
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.color_type = "MATERIAL"
+    shading.show_shadows = True
+    shading.show_cavity = True
+    shading.cavity_type = "BOTH"
+    shading.background_type = "WORLD"
+    shading.studiolight_rotate_z = math.radians(25)
+    shading.studiolight_intensity = 0.8
+    shading.show_specular_highlight = True
+    scene.render.resolution_x = 256
+    scene.render.resolution_y = 256
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
-    scene.view_settings.view_transform = "AgX"
     scene.render.filepath = str(OUTPUT_DIR / (path.stem + ".png"))
     bpy.ops.render.render(write_still=True)
 
