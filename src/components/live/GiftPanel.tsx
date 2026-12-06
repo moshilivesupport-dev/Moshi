@@ -405,7 +405,7 @@ export default function GiftPanel({
                 <div className="min-w-0">
                   <h2 className="text-[17px] font-extrabold leading-tight text-white">Cadeaux Moshi</h2>
                   <p className="mt-0.5 text-[11px] text-white/45">Fais plaisir à ton créateur préféré</p>
-                  <button type="button" onClick={() => { setRechargeRequiredCoins(1000); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
+                  <button type="button" onClick={() => { setRechargeRequiredCoins(selectedGift && !canAfford ? requiredRechargeCoins : 1000); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
                 </div>
                 <button type="button" onClick={handleClose} disabled={sending} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-90"><X size={19} /></button>
               </div>
