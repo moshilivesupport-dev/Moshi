@@ -316,7 +316,7 @@
 						"NORMAL":29,
 						"TEXCOORD_0":30
 					},
-					"indices":31,
+					"indices":11,
 					"material":1
 				}
 			]
@@ -326,11 +326,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":32,
-						"NORMAL":33,
-						"TEXCOORD_0":34
+						"POSITION":31,
+						"NORMAL":32,
+						"TEXCOORD_0":33
 					},
-					"indices":35,
+					"indices":34,
 					"material":1
 				}
 			]
@@ -340,11 +340,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":36,
-						"NORMAL":37,
-						"TEXCOORD_0":38
+						"POSITION":35,
+						"NORMAL":36,
+						"TEXCOORD_0":37
 					},
-					"indices":11,
+					"indices":7,
 					"material":2
 				}
 			]
@@ -619,12 +619,6 @@
 		},
 		{
 			"bufferView":31,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":32,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -637,28 +631,28 @@
 				-1,
 				-1
 			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":32,
+			"componentType":5126,
+			"count":823,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":33,
 			"componentType":5126,
 			"count":823,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":34,
-			"componentType":5126,
-			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":35,
+			"bufferView":34,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":36,
+			"bufferView":35,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -674,13 +668,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":37,
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":38,
+			"bufferView":37,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
@@ -875,56 +869,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
+			"byteLength":9876,
 			"byteOffset":241032,
-			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9876,
-			"byteOffset":249864,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":259740,
+			"byteOffset":250908,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":269616,
+			"byteOffset":260784,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":276200,
+			"byteOffset":267368,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":285032,
+			"byteOffset":276200,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":294908,
+			"byteOffset":286076,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":304784,
+			"byteOffset":295952,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":311368,
+			"byteLength":302536,
 			"uri":"nature-03-tulipe.bin"
 		}
 	]

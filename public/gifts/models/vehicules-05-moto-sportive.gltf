@@ -599,7 +599,7 @@
 						"NORMAL":59,
 						"TEXCOORD_0":60
 					},
-					"indices":61,
+					"indices":37,
 					"material":3
 				}
 			]
@@ -609,9 +609,9 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":62,
-						"NORMAL":63,
-						"TEXCOORD_0":64
+						"POSITION":61,
+						"NORMAL":62,
+						"TEXCOORD_0":63
 					},
 					"indices":57,
 					"material":1
@@ -623,11 +623,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":65,
-						"NORMAL":66,
-						"TEXCOORD_0":67
+						"POSITION":64,
+						"NORMAL":65,
+						"TEXCOORD_0":66
 					},
-					"indices":68,
+					"indices":67,
 					"material":3
 				}
 			]
@@ -1172,12 +1172,6 @@
 		},
 		{
 			"bufferView":61,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":62,
 			"componentType":5126,
 			"count":200,
 			"max":[
@@ -1193,19 +1187,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":63,
+			"bufferView":62,
 			"componentType":5126,
 			"count":200,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":64,
+			"bufferView":63,
 			"componentType":5126,
 			"count":200,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":65,
+			"bufferView":64,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -1221,19 +1215,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":66,
+			"bufferView":65,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":67,
+			"bufferView":66,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":68,
+			"bufferView":67,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1608,56 +1602,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":219968,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":2400,
-			"byteOffset":228800,
+			"byteOffset":219968,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2400,
-			"byteOffset":231200,
+			"byteOffset":222368,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1600,
-			"byteOffset":233600,
+			"byteOffset":224768,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":235200,
+			"byteOffset":226368,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":245076,
+			"byteOffset":236244,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":254952,
+			"byteOffset":246120,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":261536,
+			"byteOffset":252704,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":270368,
+			"byteLength":261536,
 			"uri":"vehicules-05-moto-sportive.bin"
 		}
 	]

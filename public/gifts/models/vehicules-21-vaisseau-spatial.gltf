@@ -360,7 +360,7 @@
 						"NORMAL":36,
 						"TEXCOORD_0":37
 					},
-					"indices":38,
+					"indices":23,
 					"material":1
 				}
 			]
@@ -370,9 +370,9 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":39,
-						"NORMAL":40,
-						"TEXCOORD_0":41
+						"POSITION":38,
+						"NORMAL":39,
+						"TEXCOORD_0":40
 					},
 					"indices":15,
 					"material":2
@@ -711,12 +711,6 @@
 		},
 		{
 			"bufferView":38,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":39,
 			"componentType":5126,
 			"count":200,
 			"max":[
@@ -732,13 +726,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":40,
+			"bufferView":39,
 			"componentType":5126,
 			"count":200,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":41,
+			"bufferView":40,
 			"componentType":5126,
 			"count":200,
 			"type":"VEC2"
@@ -975,32 +969,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":213696,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":2400,
-			"byteOffset":222528,
+			"byteOffset":213696,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2400,
-			"byteOffset":224928,
+			"byteOffset":216096,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1600,
-			"byteOffset":227328,
+			"byteOffset":218496,
 			"target":34962
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":228928,
+			"byteLength":220096,
 			"uri":"vehicules-21-vaisseau-spatial.bin"
 		}
 	]

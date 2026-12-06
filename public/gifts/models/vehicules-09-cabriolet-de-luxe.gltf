@@ -815,7 +815,7 @@
 						"NORMAL":86,
 						"TEXCOORD_0":87
 					},
-					"indices":88,
+					"indices":44,
 					"material":1
 				}
 			]
@@ -825,11 +825,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":89,
-						"NORMAL":90,
-						"TEXCOORD_0":91
+						"POSITION":88,
+						"NORMAL":89,
+						"TEXCOORD_0":90
 					},
-					"indices":92,
+					"indices":91,
 					"material":0
 				}
 			]
@@ -1616,12 +1616,6 @@
 		},
 		{
 			"bufferView":88,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":89,
 			"componentType":5126,
 			"count":236,
 			"max":[
@@ -1637,19 +1631,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":90,
+			"bufferView":89,
 			"componentType":5126,
 			"count":236,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":91,
+			"bufferView":90,
 			"componentType":5126,
 			"count":236,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":92,
+			"bufferView":91,
 			"componentType":5123,
 			"count":564,
 			"type":"SCALAR"
@@ -2186,38 +2180,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":405448,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":2832,
-			"byteOffset":414280,
+			"byteOffset":405448,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2832,
-			"byteOffset":417112,
+			"byteOffset":408280,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1888,
-			"byteOffset":419944,
+			"byteOffset":411112,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1128,
-			"byteOffset":421832,
+			"byteOffset":413000,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":422960,
+			"byteLength":414128,
 			"uri":"vehicules-09-cabriolet-de-luxe.bin"
 		}
 	]

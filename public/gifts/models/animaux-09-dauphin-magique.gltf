@@ -358,7 +358,7 @@
 						"NORMAL":37,
 						"TEXCOORD_0":38
 					},
-					"indices":15,
+					"indices":39,
 					"material":3
 				}
 			]
@@ -698,6 +698,12 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":39,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -934,11 +940,17 @@
 			"byteLength":6584,
 			"byteOffset":301744,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":8832,
+			"byteOffset":308328,
+			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":308328,
+			"byteLength":317160,
 			"uri":"animaux-09-dauphin-magique.bin"
 		}
 	]

@@ -413,7 +413,7 @@
 						"NORMAL":43,
 						"TEXCOORD_0":44
 					},
-					"indices":45,
+					"indices":11,
 					"material":3
 				}
 			]
@@ -809,12 +809,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":45,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -1087,17 +1081,11 @@
 			"byteLength":6584,
 			"byteOffset":280792,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":287376,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":296208,
+			"byteLength":287376,
 			"uri":"animaux-12-paon-majestueux.bin"
 		}
 	]

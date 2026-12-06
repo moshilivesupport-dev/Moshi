@@ -707,7 +707,7 @@
 						"NORMAL":79,
 						"TEXCOORD_0":80
 					},
-					"indices":81,
+					"indices":7,
 					"material":3
 				}
 			]
@@ -1439,12 +1439,6 @@
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":81,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -1933,17 +1927,11 @@
 			"byteLength":6584,
 			"byteOffset":329688,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":336272,
-			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":345104,
+			"byteLength":336272,
 			"uri":"animaux-10-tigre-blanc.bin"
 		}
 	]

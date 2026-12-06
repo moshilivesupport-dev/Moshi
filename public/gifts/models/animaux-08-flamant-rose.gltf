@@ -371,7 +371,7 @@
 						"NORMAL":31,
 						"TEXCOORD_0":32
 					},
-					"indices":15,
+					"indices":33,
 					"material":2
 				}
 			]
@@ -381,11 +381,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":33,
-						"NORMAL":34,
-						"TEXCOORD_0":35
+						"POSITION":34,
+						"NORMAL":35,
+						"TEXCOORD_0":36
 					},
-					"indices":36,
+					"indices":33,
 					"material":2
 				}
 			]
@@ -399,7 +399,7 @@
 						"NORMAL":38,
 						"TEXCOORD_0":39
 					},
-					"indices":40,
+					"indices":11,
 					"material":3
 				}
 			]
@@ -409,11 +409,11 @@
 			"primitives":[
 				{
 					"attributes":{
-						"POSITION":41,
-						"NORMAL":42,
-						"TEXCOORD_0":43
+						"POSITION":40,
+						"NORMAL":41,
+						"TEXCOORD_0":42
 					},
-					"indices":44,
+					"indices":43,
 					"material":3
 				}
 			]
@@ -710,6 +710,12 @@
 		},
 		{
 			"bufferView":33,
+			"componentType":5123,
+			"count":4416,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":34,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -725,22 +731,16 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":34,
+			"bufferView":35,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":35,
+			"bufferView":36,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
-		},
-		{
-			"bufferView":36,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
 		},
 		{
 			"bufferView":37,
@@ -772,12 +772,6 @@
 		},
 		{
 			"bufferView":40,
-			"componentType":5123,
-			"count":4416,
-			"type":"SCALAR"
-		},
-		{
-			"bufferView":41,
 			"componentType":5126,
 			"count":823,
 			"max":[
@@ -793,19 +787,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":42,
+			"bufferView":41,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":43,
+			"bufferView":42,
 			"componentType":5126,
 			"count":823,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":44,
+			"bufferView":43,
 			"componentType":5123,
 			"count":4416,
 			"type":"SCALAR"
@@ -1012,27 +1006,27 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":9876,
+			"byteLength":8832,
 			"byteOffset":181872,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":9876,
+			"byteOffset":190704,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":191748,
+			"byteOffset":200580,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":201624,
+			"byteOffset":210456,
 			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":208208,
-			"target":34963
 		},
 		{
 			"buffer":0,
@@ -1054,38 +1048,32 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8832,
-			"byteOffset":243376,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":252208,
+			"byteOffset":243376,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":9876,
-			"byteOffset":262084,
+			"byteOffset":253252,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":6584,
-			"byteOffset":271960,
+			"byteOffset":263128,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8832,
-			"byteOffset":278544,
+			"byteOffset":269712,
 			"target":34963
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":287376,
+			"byteLength":278544,
 			"uri":"animaux-08-flamant-rose.bin"
 		}
 	]
