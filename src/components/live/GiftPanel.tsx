@@ -94,6 +94,8 @@ export default function GiftPanel({
   const [recipients, setRecipients] = useState<GiftRecipient[]>([]);
   const [selectedRecipientId, setSelectedRecipientId] = useState("");
   const [comboReady, setComboReady] = useState(false);
+  const [comboWindowMs, setComboWindowMs] = useState(0);
+  const [comboPressMs, setComboPressMs] = useState(0);
   const [comboProgressKey, setComboProgressKey] = useState(0);
   const [panelTab, setPanelTab] = useState<"catalog" | "bag">("catalog");
   const [bagItems, setBagItems] = useState<Array<{id:string;gift_id:string;unlock_at:string;expires_at:string;name:string;icon_url:string|null;price:number}>>([]);
@@ -119,12 +121,17 @@ export default function GiftPanel({
       .from("gift_tiers")
       .select("id,name,price_min,price_max,type_animation,sort_order")
       .order("sort_order", { ascending: true });
+    const { data: animationConfig, error: animationConfigError } = await supabase
+      .from("gift_animation_config")
+      .select("combo_window_ms,combo_press_ms")
+      .eq("id", true)
+      .maybeSingle();
 
-    if (error || tierError) {
+    if (error || tierError || animationConfigError || !animationConfig) {
       console.error("Chargement cadeaux:", error || tierError);
       setGifts([]);
       setGiftTiers([]);
-      setLoadError((error || tierError)?.message || "Impossible de charger les cadeaux.");
+      setLoadError((error || tierError || animationConfigError)?.message || "Configuration des cadeaux indisponible.");
       setLoading(false);
       return;
     }
@@ -138,6 +145,8 @@ export default function GiftPanel({
       sortOrder: Number(item.sort_order),
     })).filter((item) => item.name && Number.isInteger(item.priceMin) && Number.isInteger(item.priceMax));
     setGiftTiers(normalizedTiers);
+    setComboWindowMs(Number(animationConfig.combo_window_ms));
+    setComboPressMs(Number(animationConfig.combo_press_ms));
 
     const normalized: Gift[] = (data || [])
       .filter((item) => item.id && item.name && Number(item.price) > 0)
@@ -171,7 +180,7 @@ export default function GiftPanel({
     }
 
     setLoading(false);
-  }, [supabase]);
+  }, [supabase, comboPressMs]);
 
   useEffect(() => {
     if (isOpen) void loadGifts();
@@ -374,8 +383,8 @@ export default function GiftPanel({
     longPressTimer.current = window.setTimeout(() => {
       setComboReady(true);
       setComboProgressKey((value) => value + 1);
-      window.setTimeout(() => setComboReady(false), 3000);
-    }, 420);
+      window.setTimeout(() => setComboReady(false), comboWindowMs);
+    }, comboPressMs);
   };
 
   const clearLongPress = () => {
@@ -518,7 +527,7 @@ export default function GiftPanel({
                   </div>
                   {comboReady && selectedGift.animationTier === "banner" && canAfford && (
                     <button key={comboProgressKey} type="button" aria-label="Renvoyer le cadeau en combo" disabled={sending} onClick={() => void handleSend(true)} className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-400 text-[10px] font-black text-white shadow-[0_0_18px_rgba(217,70,239,.45)]">
-                      <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" /><motion.circle cx="24" cy="24" r="21" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="132" initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: 132 }} transition={{ duration: 3, ease: "linear" }} /></svg>
+                      <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" /><motion.circle cx="24" cy="24" r="21" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="132" initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: 132 }} transition={{ duration: comboWindowMs / 1000, ease: "linear" }} /></svg>
                       COMBO
                     </button>
                   )}
