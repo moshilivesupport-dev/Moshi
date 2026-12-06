@@ -97,10 +97,11 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setOfferEndsAt(visible ? end : null);
     if (initialGiftPrice > 0) setCustomSelected(false);
     setSelectedId((current) => {
+      const coversGift = (p: Pack) => p.coins + p.bonus + (visible ? Math.min(Math.floor(p.coins * Number(activeOffer?.bonus_percent || 0) / 100), Number(activeOffer?.bonus_max_coins || 0)) : 0) >= initialGiftPrice;
       const minimumForGift = initialGiftPrice > 0
-        ? list.find((p) => p.coins + p.bonus + (visible ? Math.min(Math.floor(p.coins * Number(activeOffer?.bonus_percent || 0) / 100), Number(activeOffer?.bonus_max_coins || 0)) : 0) >= initialGiftPrice)?.id
+        ? [...list].filter(coversGift).sort((a, b) => a.coins - b.coins || a.price_fcfa - b.price_fcfa)[0]?.id
         : undefined;
-      if (initialGiftPrice > 0) return minimumForGift || list[list.length - 1]?.id || list.find((p) => p.is_popular)?.id || "";
+      if (initialGiftPrice > 0) return minimumForGift || [...list].sort((a, b) => b.coins - a.coins)[0]?.id || list.find((p) => p.is_popular)?.id || "";
       return current || list.find((p) => p.is_popular)?.id || list[0]?.id || "";
     });
     setLoading(false);
