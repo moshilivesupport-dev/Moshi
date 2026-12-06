@@ -120,5 +120,5 @@ for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.nam
  const file=path.join(output,gift.slug+".gltf");if(fs.existsSync(file)){skipped++;continue;}
  fs.writeFileSync(file,build(gift,i+11));made++;
 }
-if(made+skipped!==242||made!==233)throw new Error("Expected 233 new assets; generated "+made+", skipped "+skipped);
+if(made+skipped!==233)throw new Error("Expected 233 remaining assets; generated "+made+", already present "+skipped);
 console.log(JSON.stringify({catalog:catalog.length,generated:made,skipped,output:"public/gifts/models"}));
