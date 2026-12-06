@@ -104,12 +104,12 @@ export default function Gift3DStage({
           <img
             src={fallbackSrc}
             alt={giftName}
-            onError={(event) => { event.currentTarget.style.display = "none"; }}
+            onError={(event) => { event.currentTarget.style.display = "none"; const fallback = event.currentTarget.nextElementSibling as HTMLElement | null; if (fallback) fallback.style.display = "inline"; }}
             className="h-full w-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]"
           />
         )}
         {fallbackIcon ? (
-          <span className="text-[min(48px,70%)] leading-none" aria-label={giftName}>{fallbackIcon}</span>
+          <span style={{ display: fallbackSrc ? "none" : "inline" }} className="text-[min(48px,70%)] leading-none" aria-label={giftName}>{fallbackIcon}</span>
         ) : !fallbackSrc ? (
           <div className="flex flex-col items-center gap-2 text-white/60">
             <Sparkles className="h-7 w-7 text-fuchsia-300" />
