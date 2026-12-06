@@ -109,4 +109,5 @@ drop table if exists public.recharge_offer_phone_claims;
 alter table public.coin_topups drop column if exists payer_phone_hash;
 alter table public.recharge_offers drop column if exists offer_starts_at;
 alter table public.recharge_offers drop column if exists bonus_max_coins;
+update public.recharge_offers set bonus_percent = 20, updated_at = now() where id = true;
 commit;
