@@ -13,7 +13,6 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import CoinRechargeExperience from "@/components/wallet/CoinRechargeExperience";
-import Gift3DStage from "@/components/live/Gift3DStage";
 
 interface Gift {
   id: string;
@@ -23,7 +22,8 @@ interface Gift {
   animationUrl?: string | null;
   modelUrl?: string | null;
   animationType?: "none" | "banner" | "overlay" | "fullscreen";
-  coinTier?: "populaire" | "premium" | "elite" | null;
+  presentationType?: "banner" | "overlay" | "fullscreen";
+  soundUrl?: string | null;
   price: number;
   category: string;
   animationTier?: string | null;
@@ -118,7 +118,7 @@ export default function GiftPanel({
 
     const { data, error } = await supabase
       .from("gifts")
-      .select("id,name,icon,icon_url,animation_url,model_url,animation_type,coin_tier,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
+      .select("id,name,icon,icon_url,animation_url,model_url,animation_type,price,category,animation_duration_ms,sound_key,sound_url,animation_style")
       .eq("is_active", true)
       .in("category", THEME_CATEGORIES.map((item) => item.id))
       .order("price", { ascending: true });
@@ -164,9 +164,9 @@ export default function GiftPanel({
       sortOrder: Number(item.sort_order),
     })).filter((item) => item.name && Number.isInteger(item.priceMin) && Number.isInteger(item.priceMax));
     setGiftTiers(normalizedTiers);
-    setComboWindowMs(Number(animationConfig?.combo_window_ms || 0));
-    setComboPressMs(Number(animationConfig?.combo_press_ms || 0));
-    if (animationConfigError || !animationConfig) console.warn("Configuration des combos cadeaux non disponible avant migration Partie 2.", animationConfigError);
+    setComboWindowMs(Number(animationConfig?.combo_window_ms) > 0 ? Number(animationConfig?.combo_window_ms) : 5000);
+    setComboPressMs(Number(animationConfig?.combo_press_ms) > 0 ? Number(animationConfig?.combo_press_ms) : 400);
+    if (animationConfigError || !animationConfig || !animationConfig.combo_window_ms || !animationConfig.combo_press_ms) console.warn("[Moshi gifts] gift_animation_config absent ou incomplet : valeurs de repli 5000 ms / 400 ms.", animationConfigError);
 
     const normalized: Gift[] = (data || [])
       .filter((item) => item.id && item.name && Number(item.price) > 0)
@@ -178,7 +178,6 @@ export default function GiftPanel({
         animationUrl: item.animation_url || null,
         modelUrl: item.model_url || null,
         animationType: item.animation_type || "none",
-        coinTier: item.coin_tier || null,
         price: Number(item.price),
         category: THEME_CATEGORIES.some((entry) => entry.id === item.category)
           ? String(item.category)
@@ -186,6 +185,7 @@ export default function GiftPanel({
         animationTier: item.animation_tier || null,
         animationDurationMs: Number(item.animation_duration_ms || 0) || null,
         soundKey: item.sound_key || null,
+        soundUrl: item.sound_url || null,
         animationStyle: item.animation_style || null,
       }));
 
@@ -333,9 +333,10 @@ export default function GiftPanel({
   };
 
   const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
+  const getGiftTier = useCallback((gift: Gift) => giftTiers.find((item) => gift.price >= item.priceMin && gift.price <= item.priceMax), [giftTiers]);
   const filteredGifts = useMemo(() => gifts
-    .filter((gift) => gift.coinTier === activeTierId && (selectedCategory === "tous" || gift.category === selectedCategory))
-    .sort((a, b) => a.price - b.price), [gifts, activeTierId, selectedCategory]);
+    .filter((gift) => getGiftTier(gift)?.id === activeTierId && (selectedCategory === "tous" || gift.category === selectedCategory))
+    .sort((a, b) => a.price - b.price), [gifts, getGiftTier, activeTierId, selectedCategory]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -409,7 +410,7 @@ export default function GiftPanel({
   };
 
   const beginLongPress = (gift: Gift) => {
-    if (gift.animationTier !== "banner" || selectedGift?.id !== gift.id) return;
+    if (getGiftTier(gift)?.typeAnimation !== "banner" || selectedGift?.id !== gift.id) return;
     if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
     longPressTimer.current = window.setTimeout(() => {
       setComboReady(true);
@@ -527,34 +528,15 @@ export default function GiftPanel({
                       <motion.div key={gift.id} layout className={cn("relative flex min-w-0 flex-col items-center rounded-[17px] border p-2 text-center transition", selected ? "border-transparent bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20 shadow-[0_0_0_1px_rgba(232,121,249,.65),0_0_18px_rgba(168,85,247,.2)]" : "border-white/[0.07] bg-white/[0.035]")}>
                         <button type="button" disabled={sending} onPointerDown={() => beginLongPress(gift)} onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerLeave={clearLongPress} onClick={() => {
                           if (selected) {
-                            if (gift.animationTier === "banner") { setComboReady(true); setComboProgressKey((value) => value + 1); window.setTimeout(() => setComboReady(false), comboWindowMs); }
+                            if (getGiftTier(gift)?.typeAnimation === "banner") { setComboReady(true); setComboProgressKey((value) => value + 1); window.setTimeout(() => setComboReady(false), comboWindowMs); }
                             return;
                           }
                           setSelectedGift(gift); setQuantity(1); setComboReady(false);
                         }} aria-pressed={selected} className="flex w-full min-w-0 flex-col items-center gap-1">
                           <motion.span animate={selected ? { rotate: [0, 4, -4, 0], scale: [1, 1.05, 1] } : { rotate: 0, scale: 1 }} transition={selected ? { duration: comboWindowMs / 1000, repeat: Infinity, ease: "easeInOut" } : { duration: comboPressMs / 1000 }} className="flex h-[64px] w-full items-center justify-center">
-                            {gift.modelUrl ? (
-                              <Gift3DStage
-                                modelUrl={gift.modelUrl}
-                                giftName={gift.name}
-                                animationStyle={gift.animationStyle}
-                                animationTier={gift.animationTier}
-                                reducedMotion
-                                lazy
-                                fallbackSrc={gift.iconUrl}
-                                fallbackIcon={gift.icon || "🎁"}
-                              />
-                            ) : (
-                              <img
-                                src={gift.iconUrl}
-                                alt={gift.name}
-                                loading="lazy"
-                                decoding="async"
-                                draggable={false}
-                                onError={(event) => { event.currentTarget.style.display = "none"; }}
-                                className="h-[60px] w-[60px] object-contain drop-shadow-[0_5px_8px_rgba(0,0,0,.28)]"
-                              />
-                            )}
+                            <img src={gift.iconUrl} alt={gift.name} loading="eager" decoding="async" draggable={false}
+                              onError={(event) => { const fallback = "/api/gifts/icons/" + gift.id; if (event.currentTarget.src !== new URL(fallback, window.location.origin).href) event.currentTarget.src = fallback; else event.currentTarget.style.visibility = "hidden"; }}
+                              className="h-[68px] w-[68px] max-w-full object-contain drop-shadow-[0_5px_10px_rgba(0,0,0,.34)]" />
                           </motion.span>
                           <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
                           {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
@@ -587,7 +569,7 @@ export default function GiftPanel({
                     <span className="min-w-4 text-center text-[11px] font-bold text-white">{quantity}</span>
                     <button type="button" disabled={sending || quantity >= maxQuantity} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))} aria-label="Augmenter la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">+</button>
                   </div>
-                  {comboReady && selectedGift.animationTier === "banner" && canAfford && (
+                  {comboReady && getGiftTier(selectedGift)?.typeAnimation === "banner" && canAfford && (
                     <button key={comboProgressKey} type="button" aria-label="Renvoyer le cadeau en combo" disabled={sending} onClick={() => void handleSend(true)} className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-400 text-[10px] font-black text-white shadow-[0_0_18px_rgba(217,70,239,.45)]">
                       <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" /><motion.circle cx="24" cy="24" r="21" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="132" initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: 132 }} transition={{ duration: comboWindowMs / 1000, ease: "linear" }} /></svg>
                       COMBO
