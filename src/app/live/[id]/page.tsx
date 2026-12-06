@@ -730,16 +730,16 @@ export default function LiveRoomPage() {
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
 
+        const tierId = gift.coin_tier === "populaire" ? "popular" : gift.coin_tier;
         const { data: tier } = await supabase
           .from("gift_tiers")
           .select("type_animation")
-          .lte("price_min", Number(gift.price))
-          .gte("price_max", Number(gift.price))
+          .eq("id", tierId)
           .maybeSingle();
         const presentation = tier?.type_animation;
         const validPresentation = presentation === "banner" || presentation === "overlay" || presentation === "fullscreen";
