@@ -154,13 +154,13 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   }, []);
 
   const price = Number(gift?.price || 0);
-  const type = gift?.presentationType || gift?.animationType || "banner";
+  const type = gift?.presentationType || gift?.animationType || "none";
   const configuredDuration = Number(gift?.animationDurationMs || 0);
-  const duration = Number.isFinite(configuredDuration) && configuredDuration > 0 ? configuredDuration : 3000;
+  const duration = Number.isFinite(configuredDuration) && configuredDuration > 0 ? configuredDuration : 0;
 
   useEffect(() => {
     if (!gift) return;
-    const timer = window.setTimeout(() => onCompleteRef.current(), reducedMotion ? Math.min(duration, 1800) : duration);
+    const timer = window.setTimeout(() => onCompleteRef.current(), duration);
     return () => window.clearTimeout(timer);
   }, [gift?.id, gift?.updatedAt, duration, reducedMotion]);
 
