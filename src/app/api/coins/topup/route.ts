@@ -129,9 +129,15 @@ export async function POST(request: Request) {
     const configuredOfferStart = offer?.offer_starts_at ? new Date(offer.offer_starts_at).getTime() : profileCreatedAt;
     const offerStartAt = Math.max(profileCreatedAt, configuredOfferStart);
     const offerStillValid = Boolean(offer?.is_active && offerStartAt > 0 && Date.now() <= offerStartAt + Number(offer.duration_days || 7) * 86400000);
-    const isFirstTopup = firstTopup && offerStillValid;
-    const offerBonus = isFirstTopup ? Math.min(Math.floor(coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 10000)) : 0;
     const payerPhoneHash = createHash("sha256").update(phone).digest("hex");
+    const { data: priorPhoneClaim, error: phoneClaimError } = await admin
+      .from("recharge_offer_phone_claims")
+      .select("phone_hash")
+      .eq("phone_hash", payerPhoneHash)
+      .maybeSingle();
+    if (phoneClaimError) throw phoneClaimError;
+    const isFirstTopup = firstTopup && offerStillValid && !priorPhoneClaim;
+    const offerBonus = isFirstTopup ? Math.min(Math.floor(coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 0)) : 0;
 
     reference = "MOSHIC" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const { data: topup, error: insertError } = await admin.from("coin_topups").insert({
@@ -190,6 +196,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true, payment_url: payment.paymentUrl || null, reference,
       amount_xof: amountXof, coins: coins + bonus + offerBonus,
+      pack_bonus: bonus, offer_bonus: offerBonus,
       payment_status: payment.details?.status || "INITIATED",
     });
   } catch (error) {
