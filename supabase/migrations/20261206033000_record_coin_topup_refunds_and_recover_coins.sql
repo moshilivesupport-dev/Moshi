@@ -176,6 +176,7 @@ begin
 
   update public.coin_topups
   set status = 'paid',
+      bonus = v_pack_bonus,
       offer_bonus = v_offer_bonus,
       debt_recovered = v_debt_recovered,
       lot_tracking_enabled = true,
@@ -235,6 +236,7 @@ declare
   v_wallet public.wallets%rowtype;
   v_purchase_remaining bigint := 0;
   v_bonus_remaining bigint := 0;
+  v_bonus_expired bigint := 0;
   v_total_credit bigint := 0;
   v_recovered bigint := 0;
   v_debt_created bigint := 0;
@@ -283,6 +285,11 @@ begin
   from public.wallet_coin_bonus_lots
   where topup_id = v_topup.id and user_id = v_topup.user_id;
 
+  select coalesce(sum(coins_expired), 0)
+    into v_bonus_expired
+  from public.wallet_coin_bonus_lots
+  where topup_id = v_topup.id and user_id = v_topup.user_id;
+
   v_total_credit := v_topup.coins + v_topup.bonus + v_topup.offer_bonus;
   v_recovered := v_purchase_remaining + v_bonus_remaining;
   if v_purchase_remaining > v_wallet.purchased_coins_balance
@@ -290,7 +297,7 @@ begin
      or v_recovered > v_wallet.coins_balance then
     raise exception 'Répartition du portefeuille incohérente : remboursement suspendu.';
   end if;
-  v_debt_created := greatest(v_total_credit - v_recovered, 0);
+  v_debt_created := greatest(v_total_credit - v_recovered - least(v_bonus_expired, v_total_credit - v_recovered), 0);
 
   update public.wallet_coin_purchase_lots
   set coins_remaining = 0
