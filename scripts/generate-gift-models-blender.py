@@ -145,13 +145,48 @@ def make_animal(slug, mats):
     bird=any(x in slug for x in ("perroquet","aigle","phenix","paon","flamant"))
     reptile=any(x in slug for x in ("dragon","tigre"))
     if aquatic:
-        sphere("Aquatic body",(0,0,1.0),(.95,.42,.48),body)
-        sphere("Aquatic head",(0,.32,1.18),(.38,.28,.34),body)
-        cone("Tail fin",(0,0,1.0),.42,.72,accent,4).rotation_euler[1]=math.pi/2
-        sphere("Dorsal fin",(0,0,1.48),(.18,.22,.32),accent)
-        sphere("Side fin left",(-.42,-.1,.78),(.38,.14,.18),accent)
-        sphere("Side fin right",(.42,-.1,.78),(.38,.14,.18),accent)
-        eye_pair(1.25,.34,.23,light,dark)
+        if "dauphin" in slug:
+            sphere("Dolphin streamlined torso",(0,0,1.0),(1.05,.36,.42),body)
+            sphere("Dolphin forehead",(0,.26,1.12),(.42,.3,.34),body)
+            cone("Dolphin long beak",(0,.57,1.03),.18,.72,body,32).rotation_euler[0]=math.pi/2
+            sphere("Dolphin melon",(0,.42,1.25),(.3,.2,.18),light)
+            cone("Dolphin crescent tail",(0,-.88,1.0),.38,.62,accent,3).rotation_euler[1]=math.pi/2
+            sphere("Dolphin dorsal fin",(0,-.05,1.48),(.13,.24,.3),accent)
+            for x in (-.34,.34):
+                sphere("Dolphin pectoral fin",(x,.02,.72),(.16,.38,.08),accent)
+            eye_pair(1.2,.52,.19,light,dark)
+        elif "requin" in slug:
+            sphere("Shark fusiform body",(0,0,1.0),(1.12,.38,.42),body)
+            sphere("Shark pointed snout",(0,.52,1.02),(.42,.32,.27),body)
+            cone("Shark dorsal fin",(0,-.02,1.48),.34,.68,accent,3)
+            cone("Shark tail upper lobe",(0,-.92,1.25),.3,.7,accent,3).rotation_euler[1]=math.pi/2
+            cone("Shark tail lower lobe",(0,-.9,.78),.2,.48,accent,3).rotation_euler[1]=math.pi/2
+            for x in (-.42,.42):
+                cone("Shark pectoral fin",(x,-.05,.78),.22,.58,accent,3).rotation_euler[1]=math.pi/2
+            for i in range(5):
+                rod("Shark gill slit",(-.28+i*.1,.32,.9),(-.28+i*.1,.32,1.16),.018,dark)
+            eye_pair(1.18,.42,.19,light,dark)
+        elif "koi" in slug:
+            sphere("Koi long elegant body",(0,0,1.0),(1.08,.38,.38),light)
+            sphere("Koi head",(0,.43,1.08),(.38,.31,.32),light)
+            cone("Koi split tail",(0,-.98,1.0),.32,.62,accent,4).rotation_euler[1]=math.pi/2
+            sphere("Koi dorsal fin",(0,-.12,1.36),(.48,.12,.12),accent)
+            for x in (-.55,-.18,.24,.58):
+                sphere("Koi red scale marking",(x,-.22,1.18),(.17,.035,.16),accent)
+            for x in (-.3,.3):
+                sphere("Koi pectoral fin",(x,.0,.72),(.28,.12,.09),body)
+                rod("Koi barbel",(x*.55,.68,1.02),(x*.8,.82,.98),.025,dark)
+            eye_pair(1.22,.42,.18,dark,accent)
+        else:
+            sphere("Goldfish deep body",(0,0,1.0),(.78,.42,.58),body)
+            sphere("Goldfish cheek",(0,.35,1.12),(.36,.28,.32),body)
+            cone("Goldfish flowing tail",(0,-.82,1.0),.42,.72,accent,4).rotation_euler[1]=math.pi/2
+            sphere("Goldfish dorsal fin",(0,-.08,1.52),(.16,.24,.28),accent)
+            for x in (-.38,.38):
+                sphere("Goldfish flowing pectoral fin",(x,-.08,.86),(.32,.1,.24),accent)
+            for x in (-.16,.16):
+                sphere("Goldfish gill plate",(x,.36,.98),(.12,.035,.22),light)
+            eye_pair(1.22,.43,.2,light,dark)
     elif bird:
         sphere("Bird body",(0,0,.9),(.55,.42,.72),body)
         sphere("Bird head",(0,.06,1.58),(.36,.34,.38),body)
