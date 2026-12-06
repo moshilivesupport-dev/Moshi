@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       isCustom ? Promise.resolve({ data: null }) : admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
       admin.from("profiles").select("full_name,username,preferred_language,created_at").eq("id", user.id).maybeSingle(),
       admin.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,duration_days,offer_starts_at,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
-      admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
+      admin.from("coin_topups").select("id").eq("user_id", user.id).in("status", ["paid", "refunded"]).limit(1),
       admin.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_fcfa,min_purchase_coins,large_purchase_confirmation_coins").eq("id", true).single(),
       admin.from("payment_limits").select("max_transaction_fcfa,max_daily_fcfa").eq("operator", operator).eq("is_active", true).maybeSingle(),
     ]);
