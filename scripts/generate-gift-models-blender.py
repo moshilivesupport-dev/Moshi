@@ -451,7 +451,7 @@ def build_gift(gift):
     for obj in bpy.context.selected_objects:
         obj.select_set(True)
     filepath=os.path.join(OUT,name+".gltf")
-    bpy.ops.export_scene.gltf(filepath=filepath, export_format="GLTF_EMBEDDED", export_yup=True, export_apply=True, export_normals=True, export_materials="EXPORT")
+    bpy.ops.export_scene.gltf(filepath=filepath, export_format="GLTF_SEPARATE", export_yup=True, export_apply=True, export_normals=True, export_materials="EXPORT")
     return filepath
 
 with open(MANIFEST,"r",encoding="utf-8") as handle:
