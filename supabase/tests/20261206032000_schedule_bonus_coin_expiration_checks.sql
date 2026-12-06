@@ -2,6 +2,7 @@
 do $$
 begin
   if to_regclass('public.wallet_coin_purchase_lots') is null then raise exception 'Lots de coins achetés absents.'; end if;
+  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='wallet_coin_bonus_lots' and column_name='coins_expired') then raise exception 'Le suivi des coins bonus expirés est absent.'; end if;
   if not exists (select 1 from pg_proc where oid = 'public.expire_wallet_bonus_coins()'::regprocedure) then
     raise exception 'Fonction d’expiration des coins bonus absente.';
   end if;
