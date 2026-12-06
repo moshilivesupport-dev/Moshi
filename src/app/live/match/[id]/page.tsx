@@ -757,22 +757,28 @@ export default function LiveMatchPage() {
               recentBannerCombosRef.current.set(comboKey, { id: comboId, quantity: comboQuantity, updatedAt: now });
             }
           } else if (presentation === "overlay") {
-            if (pendingCount + 1 < animationConfig.max_pending_animations) {
+            // Réserver d'abord une place à l'effet Premium, puis ajouter son bandeau si la file le permet.
+            let added = 0;
+            if (pendingCount + added < animationConfig.max_pending_animations) {
               giftQueueCountRef.current += 1;
-              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
-            }
-            if (pendingCount < animationConfig.max_pending_animations) {
-              giftQueueCountRef.current += 1;
+              added += 1;
               setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
             }
-          } else {
-            if (pendingCount + 1 < animationConfig.max_pending_animations) {
+            if (pendingCount + added < animationConfig.max_pending_animations) {
               giftQueueCountRef.current += 1;
               setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
             }
-            if (pendingCount < animationConfig.max_pending_animations) {
+          } else {
+            // Même priorité pour l'effet Elite : ne jamais dépasser la capacité totale de la file.
+            let added = 0;
+            if (pendingCount + added < animationConfig.max_pending_animations) {
               giftQueueCountRef.current += 1;
+              added += 1;
               setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+            }
+            if (pendingCount + added < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
             }
           }
         }
