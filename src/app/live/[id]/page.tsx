@@ -711,14 +711,20 @@ export default function LiveRoomPage() {
   // Aucun chargement de l'historique live_gifts n'est effectué : pas de rejeu à l'arrivée.
   useEffect(() => {
     if (!id) return;
+    giftQueueCountRef.current = 0;
+    activeBannerIdsRef.current.clear();
+    recentBannerCombosRef.current.clear();
+    setGiftBannerQueue([]);
+    setGiftPremiumQueue([]);
+    setGiftEliteQueue([]);
     const seenGiftIds = new Set<string>();
     const channel = supabase
-      .channel(\`live-gifts-db-\${id}\`)
+      .channel(`live-gifts-db-${id}`)
       .on("postgres_changes", {
         event: "INSERT",
         schema: "public",
         table: "live_gifts",
-        filter: \`live_id=eq.\${id}\`,
+        filter: `live_id=eq.${id}`,
       }, async ({ new: row }) => {
         const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
@@ -743,7 +749,7 @@ export default function LiveRoomPage() {
           giftId: giftRow.gift_id,
           senderId: giftRow.sender_id,
           icon: gift.icon || "",
-          iconUrl: gift.icon_url || \`/api/gifts/icons/\${giftRow.gift_id}\`,
+          iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
           animationUrl: gift.animation_url || null,
           animationType: validPresentation ? presentation : "none",
           senderAvatarUrl: sender?.avatar_url || null,
@@ -764,7 +770,7 @@ export default function LiveRoomPage() {
           const pendingCount = giftQueueCountRef.current;
 
           if (presentation === "banner") {
-            const comboKey = \`\${giftRow.sender_id}:\${giftRow.gift_id}\`;
+            const comboKey = `${giftRow.sender_id}:${giftRow.gift_id}`;
             const recent = recentBannerCombosRef.current.get(comboKey);
             const withinComboWindow = !!recent && now - recent.updatedAt < 5000;
             const comboQuantity = withinComboWindow ? recent.quantity + animation.quantity : animation.quantity;
@@ -793,9 +799,9 @@ export default function LiveRoomPage() {
         }
 
         const giftMessage: ChatMessage = {
-          id: \`gift-\${giftRow.id}\`,
+          id: `gift-${giftRow.id}`,
           name: senderName,
-          text: \`a envoyé \${animation.quantity > 1 ? \`\${animation.quantity} × \` : ""}\${animation.name} !\`,
+          text: `a envoyé ${animation.quantity > 1 ? `${animation.quantity} × ` : ""}${animation.name} !`,
           avatar: sender?.avatar_url || null,
           isGift: true,
           userId: giftRow.sender_id,
