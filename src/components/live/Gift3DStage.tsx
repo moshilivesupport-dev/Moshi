@@ -69,12 +69,14 @@ export default function Gift3DStage({
   animationStyle,
   animationTier,
   reducedMotion = false,
+  fallbackSrc,
 }: {
   modelUrl: string;
   giftName: string;
   animationStyle?: string | null;
   animationTier?: string | null;
   reducedMotion?: boolean;
+  fallbackSrc?: string;
 }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -92,7 +94,11 @@ export default function Gift3DStage({
   }, []);
 
   if (failed) {
-    return (
+    return fallbackSrc ? (
+      <div className="flex h-full w-full items-center justify-center">
+        <img src={fallbackSrc} alt={giftName} className="h-full w-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" />
+      </div>
+    ) : (
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-white/60">
         <Sparkles className="h-7 w-7 text-fuchsia-300" />
         <span className="text-[10px] font-semibold">Modèle 3D momentanément indisponible</span>
