@@ -31,7 +31,7 @@ function loadModelViewer(): Promise<void> {
       const finish = () => {
         if (settled) return;
         settled = true;
-        void customElements.whenDefined("model-viewer").then(resolve, reject);
+        void customElements.whenDefined("model-viewer").then(() => resolve(), reject);
       };
       const fail = () => {
         if (settled) return;
