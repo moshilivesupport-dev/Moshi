@@ -1,7 +1,17 @@
+import os
+import sys
+from pathlib import Path
+
+# Blender's bundled Python does not always inherit the runner's user site-packages.
+# Inject the isolated dependency directory before the glTF importer loads NumPy.
+numpy_path = os.environ.get("BLENDER_NUMPY_PATH")
+if numpy_path and numpy_path not in sys.path:
+    sys.path.insert(0, numpy_path)
+print("Moshi audit Python:", sys.version)
+print("Moshi audit NumPy path:", numpy_path)
+
 import bpy
 import math
-import os
-from pathlib import Path
 from mathutils import Vector
 
 MODEL_DIR = Path("public/gifts/models")
