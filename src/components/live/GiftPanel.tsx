@@ -436,7 +436,7 @@ export default function GiftPanel({
             role="dialog" aria-modal="true" aria-label="Cadeaux Moshi"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 260 }}
-            className="fixed inset-x-0 bottom-0 z-[70] flex h-[60dvh] max-h-[68dvh] min-h-[420px] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] shadow-[0_-18px_70px_rgba(0,0,0,.5)]"
+            className="fixed inset-x-0 bottom-0 z-[70] flex h-[60dvh] max-h-[68dvh] min-h-[min(420px,60dvh)] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] shadow-[0_-18px_70px_rgba(0,0,0,.5)]"
           >
             <div className="shrink-0 border-b border-white/10 px-4 pb-3 pt-2" onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => closeBySwipe(event.changedTouches[0]?.clientY ?? 0)}>
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/20" />
@@ -462,9 +462,9 @@ export default function GiftPanel({
 
             <div className="shrink-0 border-b border-white/10 px-2 py-1.5">
               <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_30px] items-stretch gap-1">
-                {giftTiers.slice(0, 3).map((item, index) => (
+                {giftTiers.slice(0, 3).map((item) => (
                   <button key={item.id} type="button" onClick={() => { setTier(item.id); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={panelTab === "catalog" && tier === item.id} className={cn("flex min-w-0 flex-col items-center justify-center rounded-xl px-0.5 py-1.5 text-center", panelTab === "catalog" && tier === item.id ? "moshi-gradient text-white" : "bg-white/[0.045] text-white/65")}>
-                    <span className="truncate text-[10px] font-extrabold">{["Populaire", "Premium", "Élite"][index]}</span>
+                    <span className="truncate text-[10px] font-extrabold">{item.typeAnimation === "banner" ? "Populaire" : item.typeAnimation === "overlay" ? "Premium" : "Élite"}</span>
                     <span className="mt-0.5 whitespace-nowrap text-[7px] font-semibold leading-tight opacity-80">{item.priceMin.toLocaleString("fr-FR")}–{item.priceMax.toLocaleString("fr-FR")} coins</span>
                   </button>
                 ))}
