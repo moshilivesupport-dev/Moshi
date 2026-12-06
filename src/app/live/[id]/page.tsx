@@ -104,6 +104,14 @@ interface GiftAnimationConfig {
   max_visible_fullscreen: number;
 }
 
+const DEFAULT_GIFT_ANIMATION_CONFIG: GiftAnimationConfig = {
+  combo_window_ms: 5000,
+  max_pending_animations: 10,
+  max_visible_banners: 3,
+  max_visible_overlays: 1,
+  max_visible_fullscreen: 1,
+};
+
 interface GiftAnimationItem {
   id: string;
   giftId: string;
@@ -124,6 +132,7 @@ interface GiftAnimationItem {
   animationTier: string | null;
   animationDurationMs: number;
   soundKey: string | null;
+  soundUrl?: string | null;
   animationStyle: string | null;
 }
 
@@ -179,8 +188,8 @@ export default function LiveRoomPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<GiftAnimationItem[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<GiftAnimationItem[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<GiftAnimationItem[]>([]);
-  const [giftAnimationConfig, setGiftAnimationConfig] = useState<GiftAnimationConfig | null>(null);
-  const giftAnimationConfigRef = useRef<GiftAnimationConfig | null>(null);
+  const [giftAnimationConfig, setGiftAnimationConfig] = useState<GiftAnimationConfig>(DEFAULT_GIFT_ANIMATION_CONFIG);
+  const giftAnimationConfigRef = useRef<GiftAnimationConfig>(DEFAULT_GIFT_ANIMATION_CONFIG);
   const giftQueueCountRef = useRef(0);
   const activeBannerIdsRef = useRef(new Set<string>());
   const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
@@ -721,8 +730,8 @@ export default function LiveRoomPage() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    giftAnimationConfigRef.current = null;
-    setGiftAnimationConfig(null);
+    giftAnimationConfigRef.current = DEFAULT_GIFT_ANIMATION_CONFIG;
+    setGiftAnimationConfig(DEFAULT_GIFT_ANIMATION_CONFIG);
     void supabase.from("gift_animation_config")
       .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
       .eq("id", true)
@@ -762,16 +771,18 @@ export default function LiveRoomPage() {
         if (!giftRow?.id || seenGiftIds.has(giftRow.id)) return;
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
-          supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+          supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,animation_duration_ms,sound_key,sound_url,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
           supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
 
-        const tierId = gift.coin_tier === "populaire" ? "popular" : gift.coin_tier;
         const { data: tier } = await supabase
           .from("gift_tiers")
           .select("type_animation")
-          .eq("id", tierId)
+          .lte("price_min", Number(gift.price || 0))
+          .gte("price_max", Number(gift.price || 0))
+          .order("sort_order", { ascending: true })
+          .limit(1)
           .maybeSingle();
         const presentation = tier?.type_animation;
         const validPresentation = presentation === "banner" || presentation === "overlay" || presentation === "fullscreen";
@@ -792,9 +803,10 @@ export default function LiveRoomPage() {
           quantity: Number(giftRow.quantity || 1),
           price: Number(gift.price || 0),
           category: gift.category || "fantaisie",
-          animationTier: gift.animation_tier || null,
+          animationTier: presentation || null,
           animationDurationMs: Number(gift.animation_duration_ms || 0),
           soundKey: gift.sound_key || null,
+          soundUrl: gift.sound_url || null,
           animationStyle: gift.animation_style || null,
         };
 
@@ -805,7 +817,7 @@ export default function LiveRoomPage() {
             .eq("id", true)
             .maybeSingle();
           if (configData) {
-            animationConfig = configData as GiftAnimationConfig;
+            animationConfig = { ...DEFAULT_GIFT_ANIMATION_CONFIG, ...(configData as GiftAnimationConfig), combo_window_ms: Number(configData.combo_window_ms) > 0 ? Number(configData.combo_window_ms) : 5000, max_pending_animations: 10, max_visible_banners: 3, max_visible_overlays: 1, max_visible_fullscreen: 1 };
             giftAnimationConfigRef.current = animationConfig;
             setGiftAnimationConfig(animationConfig);
           }
@@ -835,11 +847,29 @@ export default function LiveRoomPage() {
             }
             // Au-delà de 10 éléments en attente, les petits cadeaux restent comptés sans animation.
           } else if (presentation === "overlay") {
-            giftQueueCountRef.current += 1;
-            setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+            // Réserver d'abord une place à l'effet Premium, puis ajouter son bandeau si la file le permet.
+            let added = 0;
+            if (pendingCount + added < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              added += 1;
+              setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+            }
+            if (pendingCount + added < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
+            }
           } else {
-            giftQueueCountRef.current += 1;
-            setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+            // Même priorité pour l'effet Elite : ne jamais dépasser la capacité totale de la file.
+            let added = 0;
+            if (pendingCount + added < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              added += 1;
+              setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
+            }
+            if (pendingCount + added < animationConfig.max_pending_animations) {
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, presentationType: "banner" }]);
+            }
           }
         }
 
