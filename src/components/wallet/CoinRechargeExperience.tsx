@@ -171,6 +171,9 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setPaymentExpiresAt(data.expires_at ? new Date(data.expires_at).getTime() : null);
     if (data.pack_id) setSelectedId(data.pack_id);
     if (data.status === "paid" || data.status === "refunded") {
+      setOfferVisible(false);
+      setOfferEndsAt(null);
+      setRemaining("");
       const { data: wallet } = await supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle();
       const nextBalance = Number(wallet?.coins_balance || 0);
       setBalance(nextBalance);
