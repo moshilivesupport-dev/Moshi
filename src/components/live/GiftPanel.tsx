@@ -369,7 +369,7 @@ export default function GiftPanel({
   };
 
   const beginLongPress = (gift: Gift) => {
-    if (gift.price > 100 || selectedGift?.id !== gift.id) return;
+    if (gift.animationTier !== "banner" || selectedGift?.id !== gift.id) return;
     if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
     longPressTimer.current = window.setTimeout(() => {
       setComboReady(true);
@@ -477,7 +477,7 @@ export default function GiftPanel({
                       <motion.div key={gift.id} layout className={cn("relative flex min-w-0 flex-col items-center rounded-[17px] border p-2 text-center transition", selected ? "border-transparent bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20 shadow-[0_0_0_1px_rgba(232,121,249,.65),0_0_18px_rgba(168,85,247,.2)]" : "border-white/[0.07] bg-white/[0.035]")}>
                         <button type="button" disabled={sending} onPointerDown={() => beginLongPress(gift)} onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerLeave={clearLongPress} onClick={() => {
                           if (selected) {
-                            if (gift.price <= 100) { setComboReady(true); setComboProgressKey((value) => value + 1); window.setTimeout(() => setComboReady(false), 3000); }
+                            if (gift.animationTier === "banner") { setComboReady(true); setComboProgressKey((value) => value + 1); window.setTimeout(() => setComboReady(false), 3000); }
                             return;
                           }
                           setSelectedGift(gift); setQuantity(1); setComboReady(false);
@@ -516,7 +516,7 @@ export default function GiftPanel({
                     <span className="min-w-4 text-center text-[11px] font-bold text-white">{quantity}</span>
                     <button type="button" disabled={sending || quantity >= maxQuantity} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))} aria-label="Augmenter la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">+</button>
                   </div>
-                  {comboReady && selectedGift.price <= 100 && canAfford && (
+                  {comboReady && selectedGift.animationTier === "banner" && canAfford && (
                     <button key={comboProgressKey} type="button" aria-label="Renvoyer le cadeau en combo" disabled={sending} onClick={() => void handleSend(true)} className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500 via-violet-500 to-sky-400 text-[10px] font-black text-white shadow-[0_0_18px_rgba(217,70,239,.45)]">
                       <svg viewBox="0 0 48 48" className="absolute inset-0 h-full w-full -rotate-90"><circle cx="24" cy="24" r="21" fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="2.5" /><motion.circle cx="24" cy="24" r="21" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="132" initial={{ strokeDashoffset: 0 }} animate={{ strokeDashoffset: 132 }} transition={{ duration: 3, ease: "linear" }} /></svg>
                       COMBO
