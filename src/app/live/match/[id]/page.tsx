@@ -642,7 +642,7 @@ export default function LiveMatchPage() {
       .then(({ data, error }) => {
         if (cancelled) return;
         if (error || !data) { console.error("Configuration des animations cadeaux indisponible :", error); return; }
-        const config = { ...DEFAULT_MATCH_GIFT_CONFIG, ...(data as MatchGiftAnimationConfig), combo_window_ms: Number(data.combo_window_ms) > 0 ? Number(data.combo_window_ms) : 5000, max_pending_animations: Number(data.max_pending_animations) > 0 ? Number(data.max_pending_animations) : 10, max_visible_banners: Number(data.max_visible_banners) > 0 ? Number(data.max_visible_banners) : 3, max_visible_overlays: Number(data.max_visible_overlays) > 0 ? Number(data.max_visible_overlays) : 1, max_visible_fullscreen: Number(data.max_visible_fullscreen) > 0 ? Number(data.max_visible_fullscreen) : 1 };
+        const config = { ...DEFAULT_MATCH_GIFT_CONFIG, ...(data as MatchGiftAnimationConfig), combo_window_ms: Number(data.combo_window_ms) > 0 ? Number(data.combo_window_ms) : 5000, max_pending_animations: 10, max_visible_banners: 3, max_visible_overlays: 1, max_visible_fullscreen: 1 };
         giftAnimationConfigRef.current = config;
         setGiftAnimationConfig(config);
       });
@@ -733,7 +733,7 @@ export default function LiveMatchPage() {
               .eq("id", true)
               .maybeSingle();
             if (configData) {
-              animationConfig = { ...DEFAULT_MATCH_GIFT_CONFIG, ...(configData as MatchGiftAnimationConfig), combo_window_ms: Number(configData.combo_window_ms) > 0 ? Number(configData.combo_window_ms) : 5000, max_pending_animations: Number(configData.max_pending_animations) > 0 ? Number(configData.max_pending_animations) : 10, max_visible_banners: Number(configData.max_visible_banners) > 0 ? Number(configData.max_visible_banners) : 3, max_visible_overlays: Number(configData.max_visible_overlays) > 0 ? Number(configData.max_visible_overlays) : 1, max_visible_fullscreen: Number(configData.max_visible_fullscreen) > 0 ? Number(configData.max_visible_fullscreen) : 1 };
+              animationConfig = { ...DEFAULT_MATCH_GIFT_CONFIG, ...(configData as MatchGiftAnimationConfig), combo_window_ms: Number(configData.combo_window_ms) > 0 ? Number(configData.combo_window_ms) : 5000, max_pending_animations: 10, max_visible_banners: 3, max_visible_overlays: 1, max_visible_fullscreen: 1 };
               giftAnimationConfigRef.current = animationConfig;
               setGiftAnimationConfig(animationConfig);
             }
