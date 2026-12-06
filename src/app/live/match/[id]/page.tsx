@@ -58,6 +58,14 @@ type Donor = {
   profile?: Profile | null;
 };
 
+type MatchGiftAnimationConfig = {
+  combo_window_ms: number;
+  max_pending_animations: number;
+  max_visible_banners: number;
+  max_visible_overlays: number;
+  max_visible_fullscreen: number;
+};
+
 type MatchGiftAnimation = {
   id: string;
   giftId: string;
@@ -306,12 +314,14 @@ export default function LiveMatchPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<MatchGiftAnimation[]>([]);
+  const [giftAnimationConfig, setGiftAnimationConfig] = useState<MatchGiftAnimationConfig | null>(null);
+  const giftAnimationConfigRef = useRef<MatchGiftAnimationConfig | null>(null);
   const giftQueueCountRef = useRef(0);
   const activeBannerIdsRef = useRef(new Set<string>());
   const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
-  const activePremiumGift = giftPremiumQueue[0] ?? null;
-  const activeEliteGift = giftEliteQueue[0] ?? null;
-  const visibleGiftBanners = giftBannerQueue.slice(0, 3);
+  const activePremiumGift = giftAnimationConfig?.max_visible_overlays ? giftPremiumQueue[0] ?? null : null;
+  const activeEliteGift = giftAnimationConfig?.max_visible_fullscreen ? giftEliteQueue[0] ?? null : null;
+  const visibleGiftBanners = giftBannerQueue.slice(0, giftAnimationConfig?.max_visible_banners ?? 0);
 
   const finishGiftAnimation = useCallback((type: "banner" | "overlay" | "fullscreen", giftId: string) => {
     giftQueueCountRef.current = Math.max(0, giftQueueCountRef.current - 1);
