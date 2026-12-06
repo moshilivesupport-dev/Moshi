@@ -3,7 +3,6 @@
 import { createElement, useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 
-import type { CSSProperties, HTMLAttributes } from "react";
 import { Sparkles } from "lucide-react";
 
 declare global {
