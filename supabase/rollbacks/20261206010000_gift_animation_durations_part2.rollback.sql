@@ -6,5 +6,6 @@ set animation_duration_ms = b.animation_duration_ms,
 from public.gift_animation_part2_duration_backup b
 where b.gift_id = g.id;
 
+drop table if exists public.gift_animation_config;
 drop table if exists public.gift_animation_part2_duration_backup;
 commit;
