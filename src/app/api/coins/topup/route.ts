@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     const [{ data: pack }, { data: profile }, { data: offer }, { data: priorPaid }, { data: economy }, { data: operatorLimit }] = await Promise.all([
       isCustom ? Promise.resolve({ data: null }) : admin.from("coin_packs").select("id,name,coins,price_fcfa,bonus,is_active").eq("id", packId).eq("is_active", true).maybeSingle(),
       admin.from("profiles").select("full_name,username,preferred_language,created_at").eq("id", user.id).maybeSingle(),
-      admin.from("recharge_offers").select("is_active,bonus_percent,duration_days,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
+      admin.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,duration_days,offer_starts_at,max_per_transaction_xof,max_per_day_xof").eq("id", true).maybeSingle(),
       admin.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       admin.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_fcfa,min_purchase_coins,large_purchase_confirmation_coins").eq("id", true).single(),
       admin.from("payment_limits").select("max_transaction_fcfa,max_daily_fcfa").eq("operator", operator).eq("is_active", true).maybeSingle(),
@@ -124,15 +125,18 @@ export async function POST(request: Request) {
     }
 
     const firstTopup = (priorPaid || []).length === 0;
-    const offerStillValid = Boolean(offer?.is_active && profile?.created_at &&
-      Date.now() <= new Date(profile.created_at).getTime() + Number(offer.duration_days || 7) * 86400000);
+    const profileCreatedAt = profile?.created_at ? new Date(profile.created_at).getTime() : 0;
+    const configuredOfferStart = offer?.offer_starts_at ? new Date(offer.offer_starts_at).getTime() : profileCreatedAt;
+    const offerStartAt = Math.max(profileCreatedAt, configuredOfferStart);
+    const offerStillValid = Boolean(offer?.is_active && offerStartAt > 0 && Date.now() <= offerStartAt + Number(offer.duration_days || 7) * 86400000);
     const isFirstTopup = firstTopup && offerStillValid;
-    const offerBonus = isFirstTopup ? Math.floor(coins * Number(offer?.bonus_percent || 0) / 100) : 0;
+    const offerBonus = isFirstTopup ? Math.min(Math.floor(coins * Number(offer?.bonus_percent || 0) / 100), Number(offer?.bonus_max_coins || 10000)) : 0;
+    const payerPhoneHash = createHash("sha256").update(phone).digest("hex");
 
     reference = "MOSHIC" + Date.now().toString(36).toUpperCase() + crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
     const { data: topup, error: insertError } = await admin.from("coin_topups").insert({
       user_id: user.id, pack_id: isCustom ? null : pack!.id, custom_coins: isCustom ? coins : null, coins, bonus, offer_bonus: offerBonus,
-      is_first_topup: isFirstTopup, amount_xof: amountXof, currency: "XOF",
+      is_first_topup: isFirstTopup, payer_phone_hash: payerPhoneHash, amount_xof: amountXof, currency: "XOF",
       status: "pending", merchant_transaction_id: reference, operator, country_code: "TG",
       payment_method: operator,
     }).select("id").single();
