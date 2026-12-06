@@ -2,7 +2,7 @@ name: Generate Moshi 3D gift catalog
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/tiktok-style-gift-live]
     paths:
       - "scripts/generate-gift-models.mjs"
       - "scripts/generate-gift-models-blender.py"
@@ -19,10 +19,10 @@ jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main
+      - name: Checkout requested branch
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -73,7 +73,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A artifacts/gift-visual-audit
-          if git diff --cached --quiet; then echo "No preview changes"; else git commit -m "Add visual audit previews for all 242 gifts"; git push origin main; fi
+          if git diff --cached --quiet; then echo "No preview changes"; else git commit -m "Add visual audit previews for all 242 gifts"; git push origin "${GITHUB_REF_NAME}"; fi
       - name: Commit all generated models
         run: |
           git config user.name "github-actions[bot]"
