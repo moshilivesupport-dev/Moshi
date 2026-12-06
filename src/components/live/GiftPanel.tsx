@@ -127,7 +127,7 @@ export default function GiftPanel({
       .eq("id", true)
       .maybeSingle();
 
-    if (error || tierError || animationConfigError || !animationConfig) {
+    if (error || tierError) {
       console.error("Chargement cadeaux:", error || tierError);
       setGifts([]);
       setGiftTiers([]);
@@ -145,8 +145,9 @@ export default function GiftPanel({
       sortOrder: Number(item.sort_order),
     })).filter((item) => item.name && Number.isInteger(item.priceMin) && Number.isInteger(item.priceMax));
     setGiftTiers(normalizedTiers);
-    setComboWindowMs(Number(animationConfig.combo_window_ms));
-    setComboPressMs(Number(animationConfig.combo_press_ms));
+    setComboWindowMs(Number(animationConfig?.combo_window_ms || 0));
+    setComboPressMs(Number(animationConfig?.combo_press_ms || 0));
+    if (animationConfigError || !animationConfig) console.warn("Configuration des combos cadeaux non disponible avant migration Partie 2.", animationConfigError);
 
     const normalized: Gift[] = (data || [])
       .filter((item) => item.id && item.name && Number(item.price) > 0)
