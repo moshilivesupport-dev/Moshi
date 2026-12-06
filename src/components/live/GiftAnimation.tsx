@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import Gift3DStage from "@/components/live/Gift3DStage";
@@ -29,6 +29,17 @@ interface GiftAnimationProps {
   } | null;
   onComplete: () => void;
   stackIndex?: number;
+}
+
+function GiftImage({ src, fallback, alt = "", className = "" }: { src: string; fallback: string; alt?: string; className?: string }) {
+  const [currentSrc, setCurrentSrc] = useState(src || fallback);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setCurrentSrc(src || fallback); setFailed(false); }, [src, fallback]);
+  if (failed) return null;
+  return <img src={currentSrc} alt={alt} className={className} onError={() => {
+    if (currentSrc !== fallback) setCurrentSrc(fallback);
+    else setFailed(true);
+  }} />;
 }
 
 type LottiePlayer = { destroy: () => void };
@@ -73,11 +84,11 @@ function GiftVisual({ gift, reducedMotion, elite }: { gift: NonNullable<GiftAnim
   const url = gift.animationUrl || "";
   const video = /\.(mp4|webm|mov)(\?|$)/i.test(url);
   const fallback = gift.iconUrl || ("/api/gifts/icons/" + (gift.id || "gift"));
-  if (reducedMotion) return <img src={fallback} alt="" className="h-full w-full object-contain" />;
+  if (reducedMotion) return <GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain" />;
   if (elite && gift.modelUrl) return <Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} animationStyle={gift.animationStyle} animationTier="fullscreen" fallbackSrc={fallback} />;
   if (url && video) return <video src={url} autoPlay muted playsInline className="h-full w-full object-contain" />;
   if (url) return <GiftLottie url={url} />;
-  return <motion.img src={fallback} alt="" className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.38)]" animate={{ y: [0, -14, 0], scale: [0.92, 1.08, 0.92], filter: ["drop-shadow(0 0 8px rgba(236,72,153,.2))", "drop-shadow(0 0 28px rgba(168,85,247,.8))", "drop-shadow(0 0 12px rgba(59,130,246,.3))"] }} transition={{ duration: 1.8, repeat: 2, ease: "easeInOut" }} />;
+  return <motion.div className="h-full w-full" animate={{ y: [0, -14, 0], scale: [0.92, 1.08, 0.92], filter: ["drop-shadow(0 0 8px rgba(236,72,153,.2))", "drop-shadow(0 0 28px rgba(168,85,247,.8))", "drop-shadow(0 0 12px rgba(59,130,246,.3))"] }} transition={{ duration: 1.8, repeat: 2, ease: "easeInOut" }}><GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.38)]" /></motion.div>;
 }
 
 export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: GiftAnimationProps) {
@@ -156,7 +167,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
           <motion.div initial={reducedMotion ? false : { x: -90, opacity: 0, scale: 0.88 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: -100, opacity: 0, scale: 0.92 }} transition={{ type: "spring", stiffness: 220, damping: 22 }} className="relative flex min-h-[46px] items-center gap-2 rounded-full border border-white/10 bg-black/35 py-1 pl-1.5 pr-0 text-white shadow-lg backdrop-blur-md">
             {avatar ? <img src={avatar} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" /> : <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pink-500 via-violet-500 to-sky-500 text-xs font-black">{initial}</span>}
             <span className="flex min-w-0 flex-col pr-1 leading-tight"><strong className="max-w-[155px] truncate text-[11px] font-extrabold">{gift.senderName}</strong><span className="max-w-[155px] truncate text-[9px] text-white/75">a envoyé {gift.name}</span></span>
-            <img src={image} alt="" className="relative -mr-3 h-[52px] w-[52px] shrink-0 object-contain drop-shadow-[0_5px_12px_rgba(0,0,0,.4)]" />
+            <GiftImage src={image} fallback={"/api/gifts/icons/" + (gift.id || "gift")} className="relative -mr-3 h-[52px] w-[52px] shrink-0 object-contain drop-shadow-[0_5px_12px_rgba(0,0,0,.4)]" />
             <motion.strong key={count} initial={reducedMotion ? false : { scale: 1.65, y: -4 }} animate={{ scale: 1, y: 0 }} className="relative z-10 -ml-1 min-w-[42px] pr-3 text-center text-[22px] font-black italic text-transparent [background:linear-gradient(110deg,#fb71b8,#a78bfa,#60a5fa)] bg-clip-text">×{count}</motion.strong>
           </motion.div>
         )}
