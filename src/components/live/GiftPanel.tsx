@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import CoinRechargeExperience from "@/components/wallet/CoinRechargeExperience";
 
 interface Gift {
   id: string;
@@ -537,18 +538,12 @@ export default function GiftPanel({
               {!canAfford && selectedGift && <p className="mt-1 text-[10px] font-semibold text-rose-300">Il te manque {missingCoins.toLocaleString("fr-FR")} coins</p>}
             </div>
           </motion.section>
-          {rechargeOpen && (
-            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#F8F7FC] px-6 text-[#241A35]" role="dialog" aria-modal="true" aria-labelledby="moshi-recharge-placeholder-title">
-              <button type="button" onClick={() => setRechargeOpen(false)} aria-label="Retour aux cadeaux" className="absolute right-4 top-[max(env(safe-area-inset-top),16px)] flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm"><X size={20}/></button>
-              <div className="w-full max-w-sm text-center">
-                <MoshiCoin size={54}/>
-                <h2 id="moshi-recharge-placeholder-title" className="mt-5 text-2xl font-black">Recharge bientôt disponible</h2>
-                <p className="mt-3 text-sm leading-relaxed text-[#71677F]">La page de recharge Moshi sera activée dans la prochaine partie.</p>
-                <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm font-bold shadow-sm">Coins nécessaires : {rechargeRequiredCoins.toLocaleString("fr-FR")} minimum</p>
-                <button type="button" onClick={() => setRechargeOpen(false)} className="moshi-gradient mt-6 w-full rounded-full px-5 py-3 text-sm font-extrabold text-white">Retour aux cadeaux</button>
-              </div>
-            </div>
-          )}
+          <CoinRechargeExperience
+            isOpen={rechargeOpen}
+            onClose={() => setRechargeOpen(false)}
+            initialGiftPrice={rechargeRequiredCoins}
+            onSuccess={(nextBalance) => setLiveBalance(nextBalance)}
+          />
         </>
       )}
     </AnimatePresence>
