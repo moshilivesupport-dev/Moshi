@@ -131,7 +131,7 @@ export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: Gift
   const audioContextRef = useRef<AudioContext | null>(null);
   const onCompleteRef = useRef(onComplete);
   const { settings } = useMoshiSettings();
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [soundVolume, setSoundVolume] = useState(0.65);
   const reducedMotion = settings.reducedMotion || settings.dataSaver;
 
