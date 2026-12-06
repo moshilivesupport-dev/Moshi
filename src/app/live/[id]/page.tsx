@@ -730,8 +730,8 @@ export default function LiveRoomPage() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    giftAnimationConfigRef.current = null;
-    setGiftAnimationConfig(null);
+    giftAnimationConfigRef.current = DEFAULT_GIFT_ANIMATION_CONFIG;
+    setGiftAnimationConfig(DEFAULT_GIFT_ANIMATION_CONFIG);
     void supabase.from("gift_animation_config")
       .select("combo_window_ms,max_pending_animations,max_visible_banners,max_visible_overlays,max_visible_fullscreen")
       .eq("id", true)
