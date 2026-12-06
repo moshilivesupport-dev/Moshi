@@ -98,6 +98,12 @@ const TIER_ICONS: Record<string, typeof Flame> = {
 
 const QUANTITY_OPTIONS = [1, 10, 99] as const;
 
+const MAX_GIFTS_PER_PRICE: Record<string, number> = {
+  populaire: 3,
+  premium: 6,
+  elite: 5,
+};
+
 export default function GiftPanel({
   isOpen,
   onClose,
@@ -357,9 +363,22 @@ export default function GiftPanel({
   };
 
   const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
-  const filteredGifts = useMemo(() => gifts
-    .filter((gift) => gift.coinTier === activeTierId && (selectedCategory === "tous" || gift.category === selectedCategory))
-    .sort((a, b) => a.price - b.price), [gifts, activeTierId, selectedCategory]);
+
+  // Limite par prix : 3 en Populaire, 6 en Premium, 5 en Élite.
+  const filteredGifts = useMemo(() => {
+    const limit = MAX_GIFTS_PER_PRICE[activeTierId];
+    const countByPrice = new Map<number, number>();
+    return gifts
+      .filter((gift) => gift.coinTier === activeTierId)
+      .sort((a, b) => a.price - b.price || a.name.localeCompare(b.name, "fr"))
+      .filter((gift) => {
+        if (!limit) return true;
+        const count = (countByPrice.get(gift.price) || 0) + 1;
+        countByPrice.set(gift.price, count);
+        return count <= limit;
+      })
+      .filter((gift) => selectedCategory === "tous" || gift.category === selectedCategory);
+  }, [gifts, activeTierId, selectedCategory]);
 
   // Comme dans la maquette : un cadeau est toujours présélectionné dans la barre d'envoi.
   useEffect(() => {
