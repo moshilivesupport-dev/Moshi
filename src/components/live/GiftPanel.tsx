@@ -93,7 +93,7 @@ export default function GiftPanel({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [tier, setTier] = useState("all");
+  const [tier, setTier] = useState("popular");
   const [selectedCategory, setSelectedCategory] = useState("tous");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
@@ -468,15 +468,37 @@ export default function GiftPanel({
             )}
 
             <div className="shrink-0 border-b border-white/10 px-3 py-2">
-              <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <button type="button" onClick={() => { setTier(giftTiers[0]?.id || "all"); setSelectedCategory("tous"); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); }} aria-pressed={panelTab === "catalog" && selectedCategory === "tous"} className={cn("shrink-0 rounded-full border px-3.5 py-2 text-[10px] font-extrabold transition", panelTab === "catalog" && selectedCategory === "tous" ? "border-transparent bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 text-white shadow-[0_0_16px_rgba(217,70,239,.2)]" : "border-white/10 bg-white/[0.045] text-white/70")}>🔥 Populaire</button>
-                {THEME_CATEGORIES.map((item) => {
-                  const active = selectedCategory === item.id;
-                  const emoji: Record<string,string> = { animaux:"🐾", royal:"👑", vehicules:"🚘", nourriture:"🍰", maisons:"🏰", amour:"💗", fin_annee:"🎉", ceremonies:"🎊", nature:"🌿", fantaisie:"✨", musique:"🎵" };
-                  const shortLabels: Record<string,string> = { animaux:"Animaux", royal:"Royal", vehicules:"Véhicules", nourriture:"Gourmandises", maisons:"Maisons", amour:"Amour", fin_annee:"Fêtes", ceremonies:"Cérémonies", nature:"Nature", fantaisie:"Fantaisie", musique:"Musique" };
-                  return <button key={item.id} type="button" onClick={() => { setTier("all"); setSelectedCategory(item.id); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); }} aria-pressed={active} className={cn("shrink-0 rounded-full border px-3 py-2 text-[10px] font-bold transition", active ? "border-fuchsia-300/50 bg-fuchsia-400/15 text-white shadow-[0_0_12px_rgba(217,70,239,.16)]" : "border-white/10 bg-white/[0.045] text-white/65")}>{emoji[item.id]} {shortLabels[item.id]}</button>;
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { id: "popular", label: "🔥 Populaire" },
+                  { id: "premium", label: "💎 Premium" },
+                  { id: "elite", label: "👑 Élite" },
+                  { id: "all", label: "Tout" },
+                ].map((item) => {
+                  const active = panelTab === "catalog" && tier === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setTier(item.id);
+                        setSelectedCategory("tous");
+                        setPanelTab("catalog");
+                        setSelectedGift(null);
+                        setQuantity(1);
+                      }}
+                      aria-pressed={active}
+                      className={cn(
+                        "min-w-0 rounded-full border px-2 py-2.5 text-[10px] font-extrabold transition",
+                        active
+                          ? "border-transparent bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 text-white shadow-[0_0_16px_rgba(217,70,239,.2)]"
+                          : "border-white/10 bg-white/[0.045] text-white/70"
+                      )}
+                    >
+                      <span className="block truncate">{item.label}</span>
+                    </button>
+                  );
                 })}
-                <button type="button" onClick={() => { setPanelTab("bag"); setSelectedGift(null); }} aria-pressed={panelTab === "bag"} className={cn("shrink-0 rounded-full border px-3 py-2 text-[10px] font-bold", panelTab === "bag" ? "border-sky-300/50 bg-sky-400/15 text-white" : "border-white/10 bg-white/[0.045] text-white/65")}>🎁 Mon sac ({activeBagItems.length})</button>
               </div>
             </div>
 
