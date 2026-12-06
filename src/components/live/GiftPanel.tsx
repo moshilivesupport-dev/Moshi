@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import CoinRechargeExperience from "@/components/wallet/CoinRechargeExperience";
 
 interface Gift {
   id: string;
@@ -28,6 +27,15 @@ interface Gift {
   animationDurationMs?: number | null;
   soundKey?: string | null;
   animationStyle?: string | null;
+}
+
+interface GiftTier {
+  id: string;
+  name: string;
+  priceMin: number;
+  priceMax: number;
+  typeAnimation: "banner" | "overlay" | "fullscreen";
+  sortOrder: number;
 }
 
 interface GiftRecipient {
@@ -63,12 +71,6 @@ const THEME_CATEGORIES = [
   { id: "musique", label: "Musique & spectacle" },
 ] as const;
 
-const COIN_TIERS = [
-  { id: "populaire", label: "Populaire", range: "10 - 100 coins" },
-  { id: "premium", label: "Premium", range: "200 - 1 000 coins" },
-  { id: "elite", label: "Élite", range: "2 000 - 500 000 coins" },
-] as const;
-
 export default function GiftPanel({
   isOpen,
   onClose,
@@ -82,10 +84,11 @@ export default function GiftPanel({
   const longPressTimer = useRef<number | null>(null);
 
   const [gifts, setGifts] = useState<Gift[]>([]);
+  const [giftTiers, setGiftTiers] = useState<GiftTier[]>([]);
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [tier, setTier] = useState<(typeof COIN_TIERS)[number]["id"]>("populaire");
+  const [tier, setTier] = useState("populaire");
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [recipients, setRecipients] = useState<GiftRecipient[]>([]);
@@ -98,7 +101,7 @@ export default function GiftPanel({
   const [bagNotice, setBagNotice] = useState("");
   const [bagNow, setBagNow] = useState(Date.now());
   const [rechargeOpen, setRechargeOpen] = useState(false);
-  const [rechargeGiftPrice, setRechargeGiftPrice] = useState(0);
+  const [rechargeRequiredCoins, setRechargeRequiredCoins] = useState(1000);
   const [liveBalance, setLiveBalance] = useState(balance);
 
   const loadGifts = useCallback(async () => {
@@ -112,13 +115,29 @@ export default function GiftPanel({
       .in("category", THEME_CATEGORIES.map((item) => item.id))
       .order("price", { ascending: true });
 
-    if (error) {
-      console.error("Chargement cadeaux:", error);
+    const { data: tierRows, error: tierError } = await supabase
+      .from("gift_tiers")
+      .select("id,name,price_min,price_max,type_animation,sort_order")
+      .order("sort_order", { ascending: true });
+
+    if (error || tierError) {
+      console.error("Chargement cadeaux:", error || tierError);
       setGifts([]);
-      setLoadError(error.message || "Impossible de charger les cadeaux.");
+      setGiftTiers([]);
+      setLoadError((error || tierError)?.message || "Impossible de charger les cadeaux.");
       setLoading(false);
       return;
     }
+
+    const normalizedTiers: GiftTier[] = (tierRows || []).map((item) => ({
+      id: item.id === "popular" ? "populaire" : String(item.id),
+      name: String(item.name || ""),
+      priceMin: Number(item.price_min),
+      priceMax: Number(item.price_max),
+      typeAnimation: item.type_animation,
+      sortOrder: Number(item.sort_order),
+    })).filter((item) => item.name && Number.isInteger(item.priceMin) && Number.isInteger(item.priceMax));
+    setGiftTiers(normalizedTiers);
 
     const normalized: Gift[] = (data || [])
       .filter((item) => item.id && item.name && Number(item.price) > 0)
@@ -273,11 +292,11 @@ export default function GiftPanel({
     finally { setBagSendingId(null); }
   };
 
-  const activeTierId = COIN_TIERS.find((item) => item.id === tier)?.id || "populaire";
-  const filteredGifts = useMemo(() => gifts.filter((gift) => {
-    const giftTier = gift.coinTier || (gift.price <= 100 ? "populaire" : gift.price <= 1000 ? "premium" : "elite");
-    return giftTier === activeTierId;
-  }), [gifts, activeTierId]);
+  const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
+  const activeTier = giftTiers.find((item) => item.id === activeTierId) || null;
+  const filteredGifts = useMemo(() => gifts
+    .filter((gift) => gift.coinTier === activeTierId)
+    .sort((a, b) => a.price - b.price), [gifts, activeTierId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -319,6 +338,8 @@ export default function GiftPanel({
     !!selectedGift &&
     maxQuantity >= quantity &&
     totalPrice <= safeBalance;
+  const missingCoins = Math.max(0, totalPrice - safeBalance);
+  const requiredRechargeCoins = Math.max(1000, missingCoins);
 
   const handleSend = async (keepOpen = false) => {
     if (!selectedGift || !canAfford || sending) return;
@@ -385,7 +406,7 @@ export default function GiftPanel({
                 <div className="min-w-0">
                   <h2 className="text-[17px] font-extrabold leading-tight text-white">Cadeaux Moshi</h2>
                   <p className="mt-0.5 text-[11px] text-white/45">Fais plaisir à ton créateur préféré</p>
-                  <button type="button" onClick={() => { setRechargeGiftPrice(0); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
+                  <button type="button" onClick={() => { setRechargeRequiredCoins(1000); setRechargeOpen(true); }} className="mt-1 text-left text-[10px] font-bold text-amber-200">Ton portefeuille · {safeBalance.toLocaleString("fr-FR")} coins</button>
                 </div>
                 <button type="button" onClick={handleClose} disabled={sending} aria-label="Fermer" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-90"><X size={19} /></button>
               </div>
@@ -413,10 +434,10 @@ export default function GiftPanel({
                 <button type="button" onClick={() => setPanelTab("bag")} aria-pressed={panelTab === "bag"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Mon sac ({bagItems.length})</button>
               </div>
               {panelTab === "catalog" && <div className="grid grid-cols-3 gap-2">
-                {COIN_TIERS.map((item) => (
+                {giftTiers.map((item) => (
                   <button key={item.id} type="button" onClick={() => { setTier(item.id); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={tier === item.id} className={cn("flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-1.5 py-2 text-center transition", tier === item.id ? "moshi-gradient text-white shadow-[0_4px_18px_rgba(190,70,235,.25)]" : "border border-white/10 bg-white/[0.05] text-white/65")}>
-                    <span className="text-[12px] font-extrabold leading-tight">{item.label}</span>
-                    <span className="mt-1 whitespace-nowrap text-[9px] font-semibold leading-tight opacity-80">{item.range}</span>
+                    <span className="text-[12px] font-extrabold leading-tight">{item.name}</span>
+                    <span className="mt-1 w-full whitespace-normal break-words text-[clamp(8px,2.4vw,10px)] font-semibold leading-tight opacity-85">{item.priceMin.toLocaleString("fr-FR")} - {item.priceMax.toLocaleString("fr-FR")} coins</span>
                   </button>
                 ))}
               </div>}
@@ -468,7 +489,7 @@ export default function GiftPanel({
                           <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
                           {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
                         </button>
-                        {selected && <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeGiftPrice(Math.max(1, selectedGift.price * quantity - safeBalance)); setRechargeOpen(true); } }} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
+                        {selected && <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeRequiredCoins(requiredRechargeCoins); setRechargeOpen(true); } }} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
                       </motion.div>
                     );
                   })}
@@ -479,11 +500,11 @@ export default function GiftPanel({
             </div>
             <div className="shrink-0 border-t border-white/10 bg-[#10091B] px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2.5">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-2">
-                  <MoshiCoin size={20} />
-                  <div className="min-w-0"><p className="text-[9px] font-semibold uppercase tracking-wide text-white/45">Solde disponible</p><p className="truncate text-[13px] font-extrabold tabular-nums text-amber-300">{safeBalance.toLocaleString("fr-FR")} coins</p></div>
-                </div>
-                <button type="button" onClick={() => { setRechargeGiftPrice(0); setRechargeOpen(true); }} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
+                <button type="button" onClick={() => { setRechargeRequiredCoins(1000); setRechargeOpen(true); }} className="flex min-w-0 items-center gap-2 text-left">
+                  <MoshiCoin size={22} />
+                  <span className="min-w-0"><span className="block text-[9px] font-semibold uppercase tracking-wide text-white/45">Solde disponible</span><span className="block break-words text-[clamp(10px,3vw,13px)] font-extrabold tabular-nums leading-tight text-amber-300">{safeBalance.toLocaleString("fr-FR")} coins</span></span>
+                </button>
+                <button type="button" onClick={() => { setRechargeRequiredCoins(1000); setRechargeOpen(true); }} className="moshi-gradient flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-lg"><Plus size={14} /> Recharger</button>
               </div>
               {selectedGift && (
                 <div className="mt-2 flex items-center justify-between gap-2">
@@ -504,15 +525,21 @@ export default function GiftPanel({
                   )}
                 </div>
               )}
-              {!canAfford && selectedGift && <p className="mt-1 text-[9px] text-rose-300">Solde insuffisant : recharge ton portefeuille pour envoyer ce cadeau.</p>}
+              {!canAfford && selectedGift && <p className="mt-1 text-[10px] font-semibold text-rose-300">Il te manque {missingCoins.toLocaleString("fr-FR")} coins</p>}
             </div>
           </motion.section>
-          <CoinRechargeExperience
-            isOpen={rechargeOpen}
-            initialGiftPrice={rechargeGiftPrice}
-            onClose={() => setRechargeOpen(false)}
-            onSuccess={(nextBalance) => { setLiveBalance(nextBalance); setRechargeOpen(false); }}
-          />
+          {rechargeOpen && (
+            <div className="fixed inset-0 z-[110] flex items-center justify-center bg-[#F8F7FC] px-6 text-[#241A35]" role="dialog" aria-modal="true" aria-labelledby="moshi-recharge-placeholder-title">
+              <button type="button" onClick={() => setRechargeOpen(false)} aria-label="Retour aux cadeaux" className="absolute right-4 top-[max(env(safe-area-inset-top),16px)] flex h-10 w-10 items-center justify-center rounded-full bg-white shadow-sm"><X size={20}/></button>
+              <div className="w-full max-w-sm text-center">
+                <MoshiCoin size={54}/>
+                <h2 id="moshi-recharge-placeholder-title" className="mt-5 text-2xl font-black">Recharge bientôt disponible</h2>
+                <p className="mt-3 text-sm leading-relaxed text-[#71677F]">La page de recharge Moshi sera activée dans la prochaine partie.</p>
+                <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm font-bold shadow-sm">Coins nécessaires : {rechargeRequiredCoins.toLocaleString("fr-FR")} minimum</p>
+                <button type="button" onClick={() => setRechargeOpen(false)} className="moshi-gradient mt-6 w-full rounded-full px-5 py-3 text-sm font-extrabold text-white">Retour aux cadeaux</button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </AnimatePresence>
@@ -525,7 +552,7 @@ function MoshiCoin({ size = 15 }: { size?: number }) {
       <defs><linearGradient id="moshi-coin-gold" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#FFF1A8" /><stop offset=".48" stopColor="#F7BE42" /><stop offset="1" stopColor="#B96B16" /></linearGradient></defs>
       <circle cx="12" cy="12" r="10" fill="url(#moshi-coin-gold)" stroke="#FFE8A0" strokeWidth="1.2" />
       <circle cx="12" cy="12" r="7" fill="none" stroke="#9B5B17" strokeOpacity=".7" strokeWidth="1" />
-      <path d="M8 9.2C8.8 7.8 11.7 7.2 13.7 8.4M8.2 14.7C9.3 16.1 12.5 16.7 14.8 15.2M12 6.5V17.5" fill="none" stroke="#8C4D12" strokeWidth="1.25" strokeLinecap="round" />
+      <path d="M7 16V8l5 5 5-5v8" fill="none" stroke="#8C4D12" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M7.2 8.1Q10 4.8 14.2 6.4" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
