@@ -32,7 +32,7 @@ interface CoinPack {
   is_popular: boolean | null;
 }
 
-interface CoinTopupHistory { id: string; created_at: string; coins: number; bonus: number; offer_bonus: number; amount_xof: number; status: string; pack_name: string }
+interface CoinTopupHistory { id: string; created_at: string; coins: number; bonus: number; offer_bonus: number; debt_recovered: number; amount_xof: number; status: string; pack_name: string }
 
 interface CryptoCurrency {
   code: string;
@@ -93,6 +93,7 @@ export default function WalletPage() {
   const [balance, setBalance] = useState(0);
   const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [bonusBalance, setBonusBalance] = useState(0);
+  const [coinDebtBalance, setCoinDebtBalance] = useState(0);
   const [topupHistory, setTopupHistory] = useState<CoinTopupHistory[]>([]);
   const [packs, setPacks] = useState<CoinPack[]>([]);
   const [currencies, setCurrencies] = useState<CryptoCurrency[]>([]);
@@ -153,7 +154,7 @@ export default function WalletPage() {
         ] = await Promise.all([
           supabase
             .from("wallets")
-            .select("coins_balance,purchased_coins_balance,bonus_coins_balance")
+            .select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance")
             .eq("user_id", user.id)
             .maybeSingle(),
 
@@ -166,7 +167,7 @@ export default function WalletPage() {
 
           supabase
             .from("coin_topups")
-            .select("id,created_at,coins,bonus,offer_bonus,amount_xof,status,coin_packs(name)")
+            .select("id,created_at,coins,bonus,offer_bonus,debt_recovered,amount_xof,status,coin_packs(name)")
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(30),
@@ -244,7 +245,8 @@ export default function WalletPage() {
         setBalance(Number(wallet?.coins_balance ?? 0));
         setPurchasedBalance(Number(wallet?.purchased_coins_balance ?? 0));
         setBonusBalance(Number(wallet?.bonus_coins_balance ?? 0));
-        setTopupHistory((topupRows || []).map((row: any) => ({ id: row.id, created_at: row.created_at, coins: Number(row.coins || 0), bonus: Number(row.bonus || 0), offer_bonus: Number(row.offer_bonus || 0), amount_xof: Number(row.amount_xof || 0), status: String(row.status || ""), pack_name: row.coin_packs?.name || "Montant personnalisé" })));
+        setCoinDebtBalance(Number(wallet?.coin_debt_balance ?? 0));
+        setTopupHistory((topupRows || []).map((row: any) => ({ id: row.id, created_at: row.created_at, coins: Number(row.coins || 0), bonus: Number(row.bonus || 0), offer_bonus: Number(row.offer_bonus || 0), debt_recovered: Number(row.debt_recovered || 0), amount_xof: Number(row.amount_xof || 0), status: String(row.status || ""), pack_name: row.coin_packs?.name || "Montant personnalisé" })));
 
         setPacks(
           (packData ?? []).map((pack) => ({
@@ -703,6 +705,7 @@ export default function WalletPage() {
           <p className="relative mt-1 text-[11px] font-semibold text-white/85">
             {formatMoney(purchasedBalance)} achetés · {formatMoney(bonusBalance)} bonus
           </p>
+          {coinDebtBalance > 0 && <p className="relative mt-1 text-[11px] font-semibold text-white/90">{formatMoney(coinDebtBalance)} coins à régulariser sur les prochaines recharges</p>}
 
           <div className="relative mt-5 flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2">
             <ShieldCheck
@@ -722,7 +725,7 @@ export default function WalletPage() {
           <h2 className="text-sm font-extrabold text-moshi-text">Historique des recharges</h2>
           <Link href="/wallet/coins" className="text-[11px] font-bold text-violet-700 underline">Recharger</Link>
         </div>
-        {topupHistory.length === 0 ? <p className="text-xs text-gray-500">Aucune recharge Mobile Money pour le moment.</p> : <div className="space-y-3">{topupHistory.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-xs font-bold text-moshi-text">{item.pack_name}</p><p className="mt-0.5 text-[10px] text-gray-500">{new Date(item.created_at).toLocaleDateString("fr-FR")} · {formatMoney(item.coins)} coins achetés</p>{item.bonus + item.offer_bonus > 0 && <p className="text-[10px] font-semibold text-violet-600">+{formatMoney(item.bonus + item.offer_bonus)} coins bonus</p>}</div><div className="shrink-0 text-right"><p className="text-xs font-extrabold text-moshi-text">{formatMoney(item.amount_xof)} FCFA</p><p className="text-[10px] text-gray-500">{item.status === "paid" ? "Confirmée" : item.status === "pending" ? "En attente" : item.status === "refunded" ? "Remboursée" : item.status}</p></div></div>)}</div>}
+        {topupHistory.length === 0 ? <p className="text-xs text-gray-500">Aucune recharge Mobile Money pour le moment.</p> : <div className="space-y-3">{topupHistory.map((item) => <div key={item.id} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3 last:border-0 last:pb-0"><div className="min-w-0"><p className="truncate text-xs font-bold text-moshi-text">{item.pack_name}</p><p className="mt-0.5 text-[10px] text-gray-500">{new Date(item.created_at).toLocaleDateString("fr-FR")} · {formatMoney(item.coins)} coins achetés</p>{item.bonus + item.offer_bonus > 0 && <p className="text-[10px] font-semibold text-violet-600">+{formatMoney(item.bonus + item.offer_bonus)} coins bonus</p>}{item.debt_recovered > 0 && <p className="text-[10px] font-semibold text-violet-700">{formatMoney(item.debt_recovered)} coins affectés à la régularisation</p>}</div><div className="shrink-0 text-right"><p className="text-xs font-extrabold text-moshi-text">{formatMoney(item.amount_xof)} FCFA</p><p className="text-[10px] text-gray-500">{item.status === "paid" ? "Confirmée" : item.status === "pending" ? "En attente" : item.status === "refunded" ? "Remboursée" : item.status}</p></div></div>)}</div>}
       </section>
 
       {/* ERREURS */}
