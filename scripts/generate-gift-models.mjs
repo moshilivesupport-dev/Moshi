@@ -220,6 +220,9 @@ function build(gift,index) {
   buffers:[{byteLength:bin.length,uri:"data:application/octet-stream;base64,"+Buffer.from(bin).toString("base64")}],bufferViews:views,accessors};
  return JSON.stringify(doc);
 }
+const manifestPath=path.join(root,"artifacts/gift-catalog-manifest.json");
+fs.mkdirSync(path.dirname(manifestPath),{recursive:true});
+fs.writeFileSync(manifestPath,JSON.stringify(catalog.map(({name,slug,price,category})=>({name,slug,price,category})),null,2));
 const output=path.join(root,"public/gifts/models");fs.mkdirSync(output,{recursive:true});
 let made=0,skipped=0;
 for(let i=0;i<catalog.length;i++){const gift=catalog[i];if(existing.has(gift.name)){skipped++;continue;}
