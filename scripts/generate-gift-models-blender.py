@@ -296,7 +296,7 @@ def make_vehicle(slug, mats):
         cube("Race rear wing",(-1.18,0,1.22),(.12,1.62,.12),metal,.025)
         for y in (-.55,.55):
             rod("Race wing mount",(-1.18,y,.72),(-1.18,y,1.18),.035,metal)
-            cube("Race fender flare",(x if False else -.78,y,.68),(.5,.08,.28),body,.08)
+            cube("Race fender flare",(-.78,y,.68),(.5,.08,.28),body,.08)
         for x in (-.2,.2):
             cylinder("Race exhaust",( -1.34,x,.58),.07,.18,metal).rotation_euler[1]=math.pi/2
     else:
