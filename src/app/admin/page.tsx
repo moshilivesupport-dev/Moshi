@@ -12,6 +12,7 @@ import {
   CircleDollarSign,
   Gavel,
   Flag,
+  FileImage,
   LayoutDashboard,
   Package,
   Settings,
@@ -173,6 +174,12 @@ const activeShortcuts = [
     description: "Traiter les signalements des vidéos et commentaires.",
     href: "/admin/moderation",
     icon: Flag,
+  },
+  {
+    title: "Catalogue des cadeaux LIVE",
+    description: "Contrôler les icônes, animations, sons et paliers des cadeaux.",
+    href: "/admin/gifts/assets",
+    icon: FileImage,
   },
   {
     title: "Journal administratif",
