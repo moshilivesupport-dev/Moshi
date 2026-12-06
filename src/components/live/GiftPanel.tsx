@@ -86,6 +86,7 @@ export default function GiftPanel({
   const supabase = useMemo(() => createClient(), []);
   const touchStartY = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
+  const comboTimeoutRef = useRef<number | null>(null);
 
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [giftTiers, setGiftTiers] = useState<GiftTier[]>([]);
@@ -414,9 +415,10 @@ export default function GiftPanel({
     if (getGiftTier(gift)?.typeAnimation !== "banner" || selectedGift?.id !== gift.id) return;
     if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
     longPressTimer.current = window.setTimeout(() => {
+      if (comboTimeoutRef.current) window.clearTimeout(comboTimeoutRef.current);
       setComboReady(true);
       setComboProgressKey((value) => value + 1);
-      window.setTimeout(() => setComboReady(false), comboWindowMs);
+      comboTimeoutRef.current = window.setTimeout(() => setComboReady(false), comboWindowMs);
     }, comboPressMs);
   };
 
@@ -424,6 +426,11 @@ export default function GiftPanel({
     if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
     longPressTimer.current = null;
   };
+
+  useEffect(() => () => {
+    if (longPressTimer.current) window.clearTimeout(longPressTimer.current);
+    if (comboTimeoutRef.current) window.clearTimeout(comboTimeoutRef.current);
+  }, []);
 
   const closeBySwipe = (endY: number) => {
     if (touchStartY.current !== null && endY - touchStartY.current > 65) handleClose();
@@ -512,10 +519,9 @@ export default function GiftPanel({
                     return (
                       <motion.div key={gift.id} layout className={cn("relative flex min-w-0 flex-col items-center rounded-xl border p-1 text-center transition", selected ? "scale-[1.035] border-transparent bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20 shadow-[0_0_0_1px_rgba(232,121,249,.8),0_0_14px_rgba(168,85,247,.25)]" : "border-transparent bg-transparent")}>
                         <button type="button" disabled={sending} onPointerDown={() => beginLongPress(gift)} onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerLeave={clearLongPress} onClick={() => {
-                          if (selected) {
-                            if (getGiftTier(gift)?.typeAnimation === "banner") { setComboReady(true); setComboProgressKey((value) => value + 1); window.setTimeout(() => setComboReady(false), comboWindowMs); }
-                            return;
-                          }
+                          // Un simple tap ne déclenche pas un Combo : seul le maintien
+                          // continu pendant comboPressMs active le bouton Combo.
+                          if (selected) return;
                           setSelectedGift(gift); setQuantity(1); setComboReady(false);
                         }} aria-pressed={selected} className="flex w-full min-w-0 flex-col items-center gap-1">
                           <motion.span animate={selected ? { rotate: [0, 4, -4, 0], scale: [1, 1.05, 1] } : { rotate: 0, scale: 1 }} transition={selected ? { duration: comboWindowMs / 1000, repeat: Infinity, ease: "easeInOut" } : { duration: comboPressMs / 1000 }} className="flex h-[64px] w-full items-center justify-center">
