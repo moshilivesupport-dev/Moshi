@@ -96,6 +96,14 @@ interface GiftItem {
   price: number;
 }
 
+interface GiftAnimationConfig {
+  combo_window_ms: number;
+  max_pending_animations: number;
+  max_visible_banners: number;
+  max_visible_overlays: number;
+  max_visible_fullscreen: number;
+}
+
 interface GiftAnimationItem {
   id: string;
   giftId: string;
@@ -170,6 +178,8 @@ export default function LiveRoomPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<GiftAnimationItem[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<GiftAnimationItem[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<GiftAnimationItem[]>([]);
+  const [giftAnimationConfig, setGiftAnimationConfig] = useState<GiftAnimationConfig | null>(null);
+  const giftAnimationConfigRef = useRef<GiftAnimationConfig | null>(null);
   const giftQueueCountRef = useRef(0);
   const activeBannerIdsRef = useRef(new Set<string>());
   const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
@@ -185,9 +195,9 @@ export default function LiveRoomPage() {
   const [guestRequestLoading, setGuestRequestLoading] = useState(false);
   const [guestRequestSent, setGuestRequestSent] = useState(false);
 
-  const activePremiumGift = giftPremiumQueue[0] ?? null;
-  const activeEliteGift = giftEliteQueue[0] ?? null;
-  const visibleGiftBanners = giftBannerQueue.slice(0, 3);
+  const activePremiumGift = giftAnimationConfig?.max_visible_overlays ? giftPremiumQueue[0] ?? null : null;
+  const activeEliteGift = giftAnimationConfig?.max_visible_fullscreen ? giftEliteQueue[0] ?? null : null;
+  const visibleGiftBanners = giftBannerQueue.slice(0, giftAnimationConfig?.max_visible_banners ?? 0);
 
   const hostName =
     live?.profiles?.full_name ||
