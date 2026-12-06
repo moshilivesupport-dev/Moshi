@@ -70,6 +70,8 @@ export default function Gift3DStage({
   animationTier,
   reducedMotion = false,
   fallbackSrc,
+  fallbackIcon,
+  lazy = false,
 }: {
   modelUrl: string;
   giftName: string;
@@ -77,6 +79,8 @@ export default function Gift3DStage({
   animationTier?: string | null;
   reducedMotion?: boolean;
   fallbackSrc?: string;
+  fallbackIcon?: string | null;
+  lazy?: boolean;
 }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -94,14 +98,24 @@ export default function Gift3DStage({
   }, []);
 
   if (failed) {
-    return fallbackSrc ? (
+    return (
       <div className="flex h-full w-full items-center justify-center">
-        <img src={fallbackSrc} alt={giftName} className="h-full w-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]" />
-      </div>
-    ) : (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-white/60">
-        <Sparkles className="h-7 w-7 text-fuchsia-300" />
-        <span className="text-[10px] font-semibold">Modèle 3D momentanément indisponible</span>
+        {fallbackSrc && (
+          <img
+            src={fallbackSrc}
+            alt={giftName}
+            onError={(event) => { event.currentTarget.style.display = "none"; }}
+            className="h-full w-full object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,.35)]"
+          />
+        )}
+        {fallbackIcon ? (
+          <span className="text-[min(48px,70%)] leading-none" aria-label={giftName}>{fallbackIcon}</span>
+        ) : !fallbackSrc ? (
+          <div className="flex flex-col items-center gap-2 text-white/60">
+            <Sparkles className="h-7 w-7 text-fuchsia-300" />
+            <span className="text-[10px] font-semibold">Modèle 3D momentanément indisponible</span>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -145,7 +159,7 @@ export default function Gift3DStage({
             "environment-image": "neutral",
             "tone-mapping": "aces",
             "disable-zoom": true,
-            "loading": "eager",
+            "loading": lazy ? "lazy" : "eager",
             reveal: "auto",
             style: { width: "100%", height: "100%", background: "transparent", "--poster-color": "transparent" } as CSSProperties,
             onError: () => setFailed(true),
