@@ -103,6 +103,7 @@ export default function GiftPanel({
   const [bagSendingId, setBagSendingId] = useState<string | null>(null);
   const [bagNotice, setBagNotice] = useState("");
   const [bagNow, setBagNow] = useState(Date.now());
+  const previouslyAvailableBagIds = useRef<Set<string>>(new Set());
   const [rechargeOpen, setRechargeOpen] = useState(false);
   const [rechargeRequiredCoins, setRechargeRequiredCoins] = useState(1000);
   const [liveBalance, setLiveBalance] = useState(balance);
@@ -282,6 +283,7 @@ export default function GiftPanel({
       if (cancelled) return;
       const rows = (data || []).map((row: any) => ({ id: row.id, gift_id: row.gift_id, unlock_at: row.unlock_at, expires_at: row.expires_at, name: row.gifts?.name || "Cadeau Moshi", icon_url: row.gifts?.icon_url || null, price: Number(row.gifts?.price || 0) }));
       setBagItems(rows);
+      previouslyAvailableBagIds.current = new Set(rows.filter((row) => new Date(row.unlock_at).getTime() <= Date.now()).map((row) => row.id));
       const availableCount = rows.filter((row) => new Date(row.unlock_at).getTime() <= Date.now()).length;
       const lockedCount = rows.length - availableCount;
       if (availableCount > 0) setBagNotice(`${availableCount} cadeau${availableCount > 1 ? "x" : ""} offert${availableCount > 1 ? "s" : ""} ${availableCount > 1 ? "sont" : "est"} disponible${availableCount > 1 ? "s" : ""} dans ton sac.`);
@@ -291,6 +293,15 @@ export default function GiftPanel({
     void loadBag();
     return () => { cancelled = true; };
   }, [isOpen, supabase]);
+
+  const activeBagItems = useMemo(() => bagItems.filter((item) => new Date(item.expires_at).getTime() > bagNow), [bagItems, bagNow]);
+
+  useEffect(() => {
+    const nowAvailable = bagItems.filter((item) => new Date(item.unlock_at).getTime() <= bagNow && new Date(item.expires_at).getTime() > bagNow);
+    const newlyAvailable = nowAvailable.filter((item) => !previouslyAvailableBagIds.current.has(item.id));
+    if (newlyAvailable.length) setBagNotice(`${newlyAvailable.map((item) => item.name).join(", ")} ${newlyAvailable.length > 1 ? "sont maintenant disponibles" : "est maintenant disponible"} dans ton sac.`);
+    previouslyAvailableBagIds.current = new Set(nowAvailable.map((item) => item.id));
+  }, [bagItems, bagNow]);
 
   const sendBagGift = async (item: (typeof bagItems)[number]) => {
     if (!liveId || bagSendingId || new Date(item.unlock_at).getTime() > Date.now()) return;
@@ -441,7 +452,7 @@ export default function GiftPanel({
             <div className="shrink-0 border-b border-white/10 px-3 py-2.5">
               <div className="mb-2 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setPanelTab("catalog")} aria-pressed={panelTab === "catalog"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "catalog" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Cadeaux</button>
-                <button type="button" onClick={() => setPanelTab("bag")} aria-pressed={panelTab === "bag"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Mon sac ({bagItems.length})</button>
+                <button type="button" onClick={() => setPanelTab("bag")} aria-pressed={panelTab === "bag"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Mon sac ({activeBagItems.length})</button>
               </div>
               {panelTab === "catalog" && <div className="grid grid-cols-3 gap-2">
                 {giftTiers.map((item) => (
@@ -457,7 +468,7 @@ export default function GiftPanel({
               {panelTab === "bag" ? (
                 <div className="space-y-2">
                   {bagNotice && <p className="rounded-xl bg-white/[0.06] p-3 text-[10px] leading-relaxed text-white/65">{bagNotice}</p>}
-                  {bagItems.length === 0 ? <div className="py-8 text-center text-xs text-white/55">Ton sac est vide pour le moment.</div> : bagItems.map((item) => {
+                  {activeBagItems.length === 0 ? <div className="py-8 text-center text-xs text-white/55">Ton sac est vide pour le moment.</div> : activeBagItems.map((item) => {
                     const locked = new Date(item.unlock_at).getTime() > Date.now();
                     const hours = Math.max(1, Math.ceil((new Date(item.unlock_at).getTime() - bagNow) / 3600000));
                     const expiryHours = Math.max(1, Math.ceil((new Date(item.expires_at).getTime() - bagNow) / 3600000));
