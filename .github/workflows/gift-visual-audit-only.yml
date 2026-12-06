@@ -25,9 +25,10 @@ jobs:
           python -m pip install --disable-pip-version-check pillow
       - name: Install NumPy for Blender's Python runtime
         run: |
-          python -m pip install --disable-pip-version-check --no-cache-dir numpy
-          python -c "import numpy; print('NumPy:', numpy.__version__)"
-          echo "BLENDER_PYTHONPATH=$(python -m site --user-site)" >> "$GITHUB_ENV"
+          python -m pip install --disable-pip-version-check --no-cache-dir --target "$RUNNER_TEMP/blender-python-deps" numpy
+          python -c "import numpy; print('Runner NumPy:', numpy.__version__)"
+          echo "BLENDER_NUMPY_PATH=$RUNNER_TEMP/blender-python-deps" >> "$GITHUB_ENV"
+          blender --background --python-expr "import sys; print('Blender Python:', sys.version)"
       - name: Confirm catalog is exactly 242 GLTF files
         run: |
           count=$(find public/gifts/models -maxdepth 1 -type f -name '*.gltf' | wc -l)
@@ -35,7 +36,7 @@ jobs:
           test "$count" -eq 242
       - name: Render all 242 models with Blender
         env:
-          PYTHONPATH: ${{ env.BLENDER_PYTHONPATH }}
+          BLENDER_NUMPY_PATH: ${{ env.BLENDER_NUMPY_PATH }}
         run: blender --background --python scripts/render-gift-visual-audit-blender.py
       - name: Build category contact sheets
         run: python scripts/render-gift-visual-audit.py
