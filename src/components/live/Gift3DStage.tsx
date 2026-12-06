@@ -20,27 +20,56 @@ declare global {
 
 let modelViewerScript: Promise<void> | null = null;
 
-function loadModelViewer() {
+function loadModelViewer(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   if (customElements.get("model-viewer")) return Promise.resolve();
   if (!modelViewerScript) {
-    modelViewerScript = new Promise((resolve, reject) => {
+    const pending = new Promise<void>((resolve, reject) => {
       const existing = document.querySelector<HTMLScriptElement>('script[data-moshi-model-viewer="1.0.0"]');
       const script = existing || document.createElement("script");
-      const finish = () => resolve();
-      if (existing) {
-        if (customElements.get("model-viewer")) finish();
-        else existing.addEventListener("load", finish, { once: true });
-        existing.addEventListener("error", () => reject(new Error("Chargement du moteur 3D impossible.")), { once: true });
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        void customElements.whenDefined("model-viewer").then(resolve, reject);
+      };
+      const fail = () => {
+        if (settled) return;
+        settled = true;
+        reject(new Error("Chargement du moteur 3D impossible."));
+      };
+
+      if (customElements.get("model-viewer")) {
+        resolve();
         return;
       }
+      if (existing) {
+        if (existing.dataset.loaded === "true") {
+          finish();
+        } else {
+          existing.addEventListener("load", () => {
+            existing.dataset.loaded = "true";
+            finish();
+          }, { once: true });
+          existing.addEventListener("error", fail, { once: true });
+        }
+        return;
+      }
+
       script.type = "module";
       script.src = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js";
       script.async = true;
       script.dataset.moshiModelViewer = "1.0.0";
-      script.addEventListener("load", finish, { once: true });
-      script.addEventListener("error", () => reject(new Error("Chargement du moteur 3D impossible.")), { once: true });
+      script.addEventListener("load", () => {
+        script.dataset.loaded = "true";
+        finish();
+      }, { once: true });
+      script.addEventListener("error", fail, { once: true });
       document.head.appendChild(script);
+    });
+    modelViewerScript = pending.catch((error) => {
+      modelViewerScript = null;
+      throw error;
     });
   }
   return modelViewerScript;
