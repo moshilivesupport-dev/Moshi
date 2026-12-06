@@ -1,0 +1,468 @@
+import bpy
+import json
+import math
+import os
+import sys
+from mathutils import Vector
+
+ROOT = os.getcwd()
+MANIFEST = os.path.join(ROOT, "artifacts", "gift-catalog-manifest.json")
+OUT = os.path.join(ROOT, "public", "gifts", "models")
+os.makedirs(OUT, exist_ok=True)
+
+SPECIAL = {
+    "Couronne dorée", "Éléphant royal", "Phénix flamboyant",
+    "Dragon de cristal", "Hypercar légendaire", "Baleine géante",
+    "Banquet royal", "Banquet légendaire Moshi", "Collection automobile Moshi"
+}
+PALETTES = {
+    "animaux": ((.88,.52,.28,1),(.96,.80,.56,1),(.24,.56,.76,1),(.96,.68,.72,1)),
+    "royal": ((.90,.64,.16,1),(.66,.20,.44,1),(.14,.25,.48,1),(.88,.82,.64,1)),
+    "vehicules": ((.78,.10,.20,1),(.06,.36,.70,1),(.90,.66,.14,1),(.13,.16,.20,1)),
+    "nourriture": ((.86,.20,.22,1),(.96,.62,.20,1),(.38,.64,.28,1),(.94,.82,.62,1)),
+    "maisons": ((.86,.68,.50,1),(.70,.24,.34,1),(.22,.50,.58,1),(.90,.84,.70,1)),
+    "amour": ((.90,.14,.38,1),(.98,.58,.68,1),(.80,.68,.84,1),(.94,.80,.60,1)),
+    "fin_annee": ((.70,.10,.18,1),(.10,.40,.26,1),(.90,.68,.18,1),(.80,.88,.96,1)),
+    "ceremonies": ((.84,.58,.14,1),(.70,.18,.34,1),(.20,.30,.58,1),(.90,.84,.70,1)),
+    "nature": ((.18,.54,.30,1),(.94,.58,.64,1),(.12,.52,.70,1),(.88,.74,.30,1)),
+    "fantaisie": ((.44,.24,.80,1),(.14,.62,.82,1),(.88,.26,.62,1),(.80,.70,.96,1)),
+    "musique": ((.10,.12,.18,1),(.80,.60,.18,1),(.58,.16,.34,1),(.70,.76,.84,1)),
+}
+
+def clear_scene():
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for material in list(bpy.data.materials):
+        bpy.data.materials.remove(material)
+
+def make_material(name, color, metallic=.18, roughness=.32, emission=0.0):
+    mat = bpy.data.materials.new(name=name)
+    mat.diffuse_color = color
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = color
+        bsdf.inputs["Metallic"].default_value = metallic
+        bsdf.inputs["Roughness"].default_value = roughness
+        if "Emission" in bsdf.inputs:
+            bsdf.inputs["Emission"].default_value = color if emission else (0,0,0,1)
+        elif "Emission Color" in bsdf.inputs:
+            bsdf.inputs["Emission Color"].default_value = color if emission else (0,0,0,1)
+        if "Emission Strength" in bsdf.inputs:
+            bsdf.inputs["Emission Strength"].default_value = emission
+    return mat
+
+def finish(obj, name, mat, smooth=False, bevel=0.0):
+    obj.name = name
+    if mat:
+        obj.data.materials.append(mat)
+    if smooth and hasattr(obj.data, "polygons"):
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+    if bevel and obj.type == "MESH":
+        mod = obj.modifiers.new("Soft crafted edges", "BEVEL")
+        mod.width = bevel
+        mod.segments = 3
+        obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    return obj
+
+def sphere(name, loc, scale, mat, segments=32):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=24, location=loc)
+    obj=bpy.context.object
+    obj.scale=scale
+    return finish(obj,name,mat,True)
+
+def cube(name, loc, scale, mat, bevel=.06):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    obj=bpy.context.object
+    obj.scale=scale
+    return finish(obj,name,mat,False,bevel)
+
+def cylinder(name, loc, radius, depth, mat, bevel=.025, vertices=40):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
+    return finish(bpy.context.object,name,mat,True,bevel)
+
+def cone(name, loc, radius, depth, mat, vertices=32):
+    bpy.ops.mesh.primitive_cone_add(vertices=vertices, radius1=radius, radius2=.015, depth=depth, location=loc)
+    return finish(bpy.context.object,name,mat,True)
+
+def torus(name, loc, major, minor, mat, rotation=(0,0,0)):
+    bpy.ops.mesh.primitive_torus_add(major_segments=48, minor_segments=16, major_radius=major, minor_radius=minor, location=loc, rotation=rotation)
+    return finish(bpy.context.object,name,mat,True)
+
+def rod(name, a, b, radius, mat):
+    start,end=Vector(a),Vector(b)
+    direction=end-start
+    mid=(start+end)*.5
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius, depth=direction.length, location=mid)
+    obj=bpy.context.object
+    obj.rotation_mode="QUATERNION"
+    obj.rotation_quaternion=direction.to_track_quat("Z","Y")
+    return finish(obj,name,mat,True)
+
+def eye_pair(z=1.35, y=.42, spacing=.18, white=None, pupil=None):
+    sphere("Eye left",(-spacing,y,z),(.09,.07,.09),white)
+    sphere("Eye right",(spacing,y,z),(.09,.07,.09),white)
+    sphere("Pupil left",(-spacing,y+.055,z),(.04,.025,.05),pupil)
+    sphere("Pupil right",(spacing,y+.055,z),(.04,.025,.05),pupil)
+
+def wheel(name, x, y, z, radius, rubber, hub):
+    torus(name,(x,y,z),radius*.78,radius*.22,rubber,(0,math.pi/2,0))
+    cylinder(name+" hub",(x*1.006,y,z),radius*.48,.09,hub,vertices=32).rotation_euler[1]=math.pi/2
+
+def crown(gold, gem, scale=1.0):
+    torus("Crown band",(0,0,1.05*scale),.72*scale,.13*scale,gold)
+    for i in range(5):
+        a=2*math.pi*i/5
+        x,y=math.cos(a)*.62*scale,math.sin(a)*.62*scale
+        cone("Crown point",(x,y,1.42*scale),.17*scale,.7*scale,gold,24)
+        sphere("Crown jewel",(x,y,1.70*scale),(.12*scale,)*3,gem,24)
+    sphere("Crown center jewel",(0,-.72*scale,1.12*scale),(.2*scale,.1*scale,.2*scale),gem)
+
+def heart_shape(red, gold):
+    sphere("Heart lobe left",(-.28,0,1.0),(.48,.28,.48),red)
+    sphere("Heart lobe right",(.28,0,1.0),(.48,.28,.48),red)
+    cone("Heart point",(0,0,.62),.62,.9,red,48)
+    torus("Heart halo",(0,-.32,1.02),.82,.045,gold,(math.pi/2,0,0))
+
+def flower(stem, petal, center, height=1.25):
+    rod("Flower stem",(0,0,.05),(0,0,height-.28),.055,stem)
+    for i in range(8):
+        a=2*math.pi*i/8
+        sphere("Flower petal",(math.cos(a)*.36,math.sin(a)*.36,height),(.28,.16,.14),petal)
+    sphere("Flower center",(0,0,height),(.22,.22,.18),center)
+
+def gift_box(primary, ribbon, accent):
+    cube("Gift body",(0,0,.72),(1.35,1.05,1.05),primary,.1)
+    cube("Gift vertical ribbon",(0,-.01,.74),(.22,1.09,1.1),ribbon,.025)
+    cube("Gift cross ribbon",(0,0,1.25),(1.38,1.08,.2),ribbon,.025)
+    torus("Gift bow left",(-.2,0,1.48),.22,.07,accent,(math.pi/2,0,0))
+    torus("Gift bow right",(.2,0,1.48),.22,.07,accent,(math.pi/2,0,0))
+
+def make_animal(slug, mats):
+    body,accent,dark,light=mats
+    aquatic=any(x in slug for x in ("poisson","dauphin","requin","baleine","koi"))
+    bird=any(x in slug for x in ("perroquet","aigle","phenix","paon","flamant"))
+    reptile=any(x in slug for x in ("dragon","tigre"))
+    if aquatic:
+        sphere("Aquatic body",(0,0,1.0),(.95,.42,.48),body)
+        sphere("Aquatic head",(0,.32,1.18),(.38,.28,.34),body)
+        cone("Tail fin",(0,0,1.0),.42,.72,accent,4).rotation_euler[1]=math.pi/2
+        sphere("Dorsal fin",(0,0,1.48),(.18,.22,.32),accent)
+        sphere("Side fin left",(-.42,-.1,.78),(.38,.14,.18),accent)
+        sphere("Side fin right",(.42,-.1,.78),(.38,.14,.18),accent)
+        eye_pair(1.25,.34,.23,light,dark)
+    elif bird:
+        sphere("Bird body",(0,0,.9),(.55,.42,.72),body)
+        sphere("Bird head",(0,.06,1.58),(.36,.34,.38),body)
+        sphere("Wing left",(-.58,-.02,1.02),(.42,.16,.52),accent)
+        sphere("Wing right",(.58,-.02,1.02),(.42,.16,.52),accent)
+        cone("Beak",(0,.42,1.52),.16,.42,accent,24).rotation_euler[0]=math.pi/2
+        cone("Crest",(0,0,1.98),.14,.35,light)
+        rod("Leg left",(-.2,0,.48),(-.2,0,.12),.055,dark)
+        rod("Leg right",(.2,0,.48),(.2,0,.12),.055,dark)
+        eye_pair(1.62,.35,.16,light,dark)
+    else:
+        sphere("Animal torso",(0,0,.9),(.78,.46,.48),body)
+        sphere("Animal head",(0,.35,1.42),(.43,.38,.42),body)
+        for x in (-.48,.48):
+            for y in (-.22,.25):
+                rod("Leg",(x,y,.72),(x,y,.12),.13,accent)
+        if "lapin" in slug:
+            sphere("Long ear left",(-.22,.34,2.0),(.14,.17,.52),accent)
+            sphere("Long ear right",(.22,.34,2.0),(.14,.17,.52),accent)
+        elif "elephant" in slug:
+            sphere("Elephant ear left",(-.48,.15,1.45),(.35,.15,.42),accent)
+            sphere("Elephant ear right",(.48,.15,1.45),(.35,.15,.42),accent)
+            rod("Trunk",(0,.6,1.35),(0,.78,.62),.13,body)
+        elif "lion" in slug or "tigre" in slug:
+            for i in range(12):
+                a=2*math.pi*i/12
+                cone("Mane spike",(math.cos(a)*.42,.3,1.42+math.sin(a)*.42),.14,.38,accent)
+        elif "cheval" in slug:
+            sphere("Mane",(0,.28,1.62),(.18,.22,.58),dark)
+            rod("Tail",(.62,0,.98),(.92,0,.35),.07,dark)
+        elif "dragon" in slug:
+            sphere("Dragon wing left",(-.78,0,1.35),(.52,.12,.55),accent)
+            sphere("Dragon wing right",(.78,0,1.35),(.52,.12,.55),accent)
+            cone("Horn left",(-.2,.32,1.85),.13,.42,dark)
+            cone("Horn right",(.2,.32,1.85),.13,.42,dark)
+        else:
+            sphere("Ear left",(-.28,.35,1.82),(.16,.16,.26),accent)
+            sphere("Ear right",(.28,.35,1.82),(.16,.16,.26),accent)
+        sphere("Muzzle",(0,.68,1.25),(.24,.16,.18),light)
+        eye_pair(1.52,.68,.17,light,dark)
+        sphere("Nose",(0,.82,1.26),(.08,.05,.07),dark)
+
+def make_vehicle(slug, mats):
+    body,glass,metal,rubber=mats
+    if any(x in slug for x in ("moto","velo","scooter","kart")):
+        wheel("Front wheel",-.8,0,.48,.43,rubber,metal)
+        wheel("Rear wheel",.8,0,.48,.43,rubber,metal)
+        rod("Frame",(-.8,0,.48),(0,0,.9),.09,metal)
+        rod("Frame",(0,0,.9),(.8,0,.48),.09,metal)
+        rod("Frame",(-.25,0,.58),(.5,0,.58),.08,body)
+        cube("Seat",(.15,0,1.0),(.62,.3,.13),rubber,.08)
+        rod("Handlebar",(-.55,0,.9),(-.62,0,1.35),.055,metal)
+        rod("Handlebar",(-.85,0,1.35),(-.38,0,1.35),.05,metal)
+        if "moto" in slug:
+            sphere("Fuel tank",(-.05,0,1.0),(.42,.32,.26),body)
+    elif any(x in slug for x in ("jet","avion","helicoptere","vaisseau")):
+        cylinder("Fuselage",(0,0,1.0),.28,2.5,body).rotation_euler[1]=math.pi/2
+        sphere("Cockpit",(.78,0,1.15),(.4,.27,.25),glass)
+        cube("Main wings",(0,0,.92),(.45,2.5,.1),metal,.06)
+        cube("Tail wings",(-1.0,0,1.0),(.35,1.0,.08),body,.04)
+        if "helicoptere" in slug:
+            cube("Helicopter cabin",(.05,0,1.05),(.9,.55,.58),body,.16)
+            rod("Rotor mast",(0,0,1.4),(0,0,1.95),.06,metal)
+            cube("Rotor blade",(0,0,1.98),(2.2,.08,.035),metal,.02)
+            cube("Rotor blade cross",(0,0,1.98),(.08,2.2,.035),metal,.02)
+        if "vaisseau" in slug:
+            for x in (-.7,.7):
+                sphere("Engine",(x,0,.75),(.28,.3,.28),metal)
+    elif "yacht" in slug:
+        cube("Yacht hull",(0,0,.45),(2.5,.9,.55),body,.22)
+        cube("Deck",(0,0,.82),(2.0,.82,.16),metal,.06)
+        cube("Cabin",(0,0,1.18),(.95,.65,.58),glass,.1)
+        for x in (-.55,.55):
+            cube("Window",(x,-.34,1.22),(.32,.035,.22),metal,.02)
+        rod("Mast",(-.3,0,1.45),(-.3,0,2.25),.035,metal)
+    else:
+        cube("Car lower body",(0,0,.72),(2.45,1.08,.48),body,.16)
+        cube("Car cabin",(-.1,0,1.12),(1.25,.88,.52),glass,.14)
+        cube("Front bumper",(1.22,0,.58),(.18,1.0,.16),metal,.04)
+        cube("Rear bumper",(-1.22,0,.58),(.18,1.0,.16),metal,.04)
+        for x in (-.78,.82):
+            for y in (-.56,.56):
+                wheel("Car wheel",x,y,.48,.36,rubber,metal)
+        for y in (-.38,.38):
+            sphere("Headlight",(1.27,y,.82),(.09,.12,.1),metal)
+            cube("Tail light",(-1.28,y,.8),(.06,.16,.12),glass,.02)
+        cube("Front grille",(1.33,0,.63),(.04,.38,.16),metal,.02)
+
+def build_gift(gift):
+    category=gift["category"]
+    palette=PALETTES[category]
+    seed=sum((i+1)*ord(ch) for i,ch in enumerate(gift["slug"]))
+    variant=(seed%4)
+    mats=[make_material(gift["slug"]+"-mat-"+str(i),palette[(i+variant)%4],metallic=(.72 if i==2 else .28),roughness=(.22 if i==2 else .34),emission=(.12 if category=="fantaisie" and i==2 else 0)) for i in range(4)]
+    name=gift["slug"]
+    if category=="animaux":
+        make_animal(name,mats)
+    elif category=="vehicules":
+        make_vehicle(name,mats)
+    elif category=="royal":
+        if "sceptre" in name:
+            cylinder("Sceptre shaft",(0,0,.85),.07,1.7,mats[0])
+            sphere("Sceptre jewel",(0,0,1.8),(.28,.28,.28),mats[2])
+            crown(mats[0],mats[2],.42)
+        elif any(x in name for x in ("trone","salle","palais","royaume","empire","dynastie")):
+            cube("Throne seat",(0,0,.72),(1.2,.85,.3),mats[0],.12)
+            cube("Throne back",(0,-.36,1.45),(1.15,.25,1.45),mats[1],.12)
+            cube("Throne arm left",(-.58,0,1.0),(.18,.8,.7),mats[2],.08)
+            cube("Throne arm right",(.58,0,1.0),(.18,.8,.7),mats[2],.08)
+            crown(mats[0],mats[2],.45)
+        elif "medaille" in name:
+            torus("Medal ring",(0,0,1.0),.65,.16,mats[0])
+            cylinder("Medal face",(0,-.08,1.0),.53,.12,mats[1])
+            cone("Medal ribbon left",(-.24,0,.25),.18,.65,mats[2],4)
+            cone("Medal ribbon right",(.24,0,.25),.18,.65,mats[2],4)
+            sphere("Medal gem",(0,-.18,1.0),(.22,.08,.22),mats[3])
+        else:
+            crown(mats[0],mats[2],1.0)
+            torus("Royal halo",(0,0,.55),.92,.035,mats[3])
+    elif category=="nourriture":
+        if "donut" in name:
+            torus("Donut",(0,0,.9),.66,.3,mats[0])
+            for i in range(9):
+                a=2*math.pi*i/9
+                sphere("Sprinkle",(math.cos(a)*.68,math.sin(a)*.68,1.18),(.08,.035,.035),mats[2])
+        elif "pizza" in name:
+            cylinder("Pizza crust",(0,0,.45),1.0,.22,mats[3])
+            cylinder("Cheese",(0,0,.59),.9,.08,mats[1])
+            for i in range(10):
+                a=2*math.pi*i/10
+                sphere("Topping",(math.cos(a)*.58,math.sin(a)*.58,.68),(.13,.13,.07),mats[0])
+        elif "burger" in name:
+            sphere("Top bun",(0,0,1.2),(.9,.85,.36),mats[1])
+            cylinder("Patty",(0,0,.75),.82,.2,mats[0])
+            cylinder("Cheese",(0,0,.9),.9,.09,mats[2])
+            cylinder("Bottom bun",(0,0,.53),.84,.18,mats[3])
+            for i in range(8):
+                a=2*math.pi*i/8
+                sphere("Sesame",(math.cos(a)*.48,math.sin(a)*.38,1.48),(.04,.03,.02),mats[3])
+        elif "sushi" in name:
+            for i in range(5):
+                a=2*math.pi*i/5
+                sphere("Sushi piece",(math.cos(a)*.5,math.sin(a)*.5,.7),(.28,.24,.22),mats[i%4])
+        elif "fontaine" in name:
+            cylinder("Chocolate fountain base",(0,0,.25),.8,.3,mats[0])
+            cylinder("Fountain column",(0,0,.9),.16,1.2,mats[1])
+            for z,r in ((.55,.65),(1.0,.48),(1.42,.3)):
+                torus("Chocolate tier",(0,0,z),r,.13,mats[0])
+        else:
+            cylinder("Dessert base",(0,0,.45),.82,.35,mats[3])
+            cylinder("Dessert layer",(0,0,.82),.72,.42,mats[0])
+            sphere("Frosting",(0,0,1.18),(.76,.76,.28),mats[1])
+            for i in range(6):
+                a=2*math.pi*i/6
+                sphere("Decoration",(math.cos(a)*.48,math.sin(a)*.48,1.4),(.11,.11,.12),mats[2])
+    elif category=="maisons":
+        cube("Main building",(0,0,.72),(1.65,1.25,1.35),mats[0],.08)
+        bpy.ops.mesh.primitive_cone_add(vertices=4, radius1=1.18, radius2=.05, depth=.85, location=(0,0,1.82), rotation=(0,0,math.pi/4))
+        finish(bpy.context.object,"Roof",mats[1],False)
+        cube("Front door",(0,-.64,.45),(.34,.06,.78),mats[2],.03)
+        for x in (-.48,.48):
+            for z in (.75,1.15):
+                cube("Window",(x,-.66,z),(.3,.045,.25),mats[3],.025)
+        if any(x in name for x in ("chateau","palais","royaume","empire")):
+            for x in (-.9,.9):
+                cylinder("Tower",(x,0,1.25),.24,2.1,mats[2])
+                cone("Tower roof",(x,0,2.55),.34,.65,mats[1])
+        if "piscine" in name or "ile" in name:
+            cube("Pool",(0,.95,.18),(1.6,.65,.12),mats[3],.05)
+    elif category=="amour":
+        if "bague" in name:
+            torus("Ring",(0,0,.8),.58,.13,mats[0])
+            sphere("Diamond",(0,0,1.45),(.25,.25,.28),mats[2])
+            for x in (-.2,.2):
+                sphere("Side stone",(x,0,1.18),(.1,.1,.1),mats[3])
+        elif "rose" in name or "bouquet" in name:
+            for i in range(5):
+                a=2*math.pi*i/5
+                x,y=math.cos(a)*.3,math.sin(a)*.3
+                rod("Rose stem",(x,y,.1),(x,y,1.05),.035,mats[2])
+                for j in range(6):
+                    q=j*math.pi/3
+                    sphere("Rose petal",(x+math.cos(q)*.12,y+math.sin(q)*.12,1.2),(.15,.12,.1),mats[0])
+            cube("Bouquet wrap",(0,0,.55),(.75,.65,.55),mats[3],.12)
+        else:
+            heart_shape(mats[0],mats[2])
+            if "fleche" in name:
+                rod("Cupid arrow",(-1,-.05,1.1),(1,-.05,1.1),.035,mats[2])
+                cone("Arrow head",(1.05,-.05,1.1),.16,.4,mats[2]).rotation_euler[1]=math.pi/2
+    elif category=="fin_annee":
+        if "sapin" in name or "noel" in name:
+            cylinder("Tree trunk",(0,0,.25),.13,.5,mats[0])
+            for z,r in ((.65,.8),(1.15,.62),(1.62,.42)):
+                bpy.ops.mesh.primitive_cone_add(vertices=48,radius1=r,radius2=.03,depth=.85,location=(0,0,z))
+                finish(bpy.context.object,"Evergreen tier",mats[1],True)
+            sphere("Tree topper",(0,0,2.12),(.22,.22,.22),mats[2])
+        elif "bonhomme" in name:
+            sphere("Snow body",(0,0,.65),(.62,.62,.62),mats[3])
+            sphere("Snow head",(0,0,1.55),(.43,.43,.43),mats[3])
+            cone("Carrot nose",(0,-.42,1.55),.12,.42,mats[1]).rotation_euler[0]=math.pi/2
+            cylinder("Hat",(0,0,2.0),.3,.35,mats[0])
+            eye_pair(1.65,-.4,.16,mats[0],mats[0])
+        elif "flocon" in name:
+            for i in range(6):
+                a=i*math.pi/3
+                rod("Snowflake arm",(0,0,1.0),(math.cos(a)*.95,math.sin(a)*.95,1.0),.055,mats[3])
+                for side in (-1,1):
+                    p=(math.cos(a)*.62,math.sin(a)*.62,1.0)
+                    q=(p[0]+math.cos(a+side*.7)*.28,p[1]+math.sin(a+side*.7)*.28,1.0)
+                    rod("Snowflake branch",p,q,.035,mats[2])
+        else:
+            gift_box(mats[0],mats[2],mats[1])
+    elif category=="ceremonies":
+        if "ballon" in name:
+            sphere("Balloon",(0,0,1.35),(.52,.48,.68),mats[0])
+            cone("Balloon knot",(0,0,.65),.1,.2,mats[2])
+            rod("Balloon string",(0,0,.55),(0,0,.05),.018,mats[3])
+        elif "troph" in name or "medaille" in name:
+            cylinder("Trophy base",(0,0,.2),.48,.25,mats[2])
+            cylinder("Trophy stem",(0,0,.55),.13,.5,mats[0])
+            torus("Trophy cup",(0,0,1.0),.48,.18,mats[0])
+            for x in (-.45,.45):
+                rod("Trophy handle",(x,0,1.0),(x*.65,0,1.35),.08,mats[2])
+            sphere("Trophy jewel",(0,0,1.3),(.18,.18,.18),mats[3])
+        else:
+            cube("Event stage",(0,0,.3),(1.8,1.2,.35),mats[2],.08)
+            for x in (-.7,0,.7):
+                cylinder("Stage column",(x,0,.95),.12,1.0,mats[0])
+            torus("Event arch",(0,0,1.75),.95,.08,mats[3])
+    elif category=="nature":
+        if any(x in name for x in ("fleur","marguerite","tulipe","hibiscus","tournesol","lotus")):
+            flower(mats[2],mats[1],mats[0],1.45)
+        elif "papillon" in name:
+            sphere("Butterfly body",(0,0,1.0),(.12,.16,.65),mats[2])
+            for x in (-.48,.48):
+                sphere("Butterfly upper wing",(x,0,1.25),(.5,.14,.42),mats[1])
+                sphere("Butterfly lower wing",(x*.72,0,.72),(.34,.13,.32),mats[0])
+            rod("Antenna left",(-.08,0,1.55),(-.28,0,1.9),.025,mats[2])
+            rod("Antenna right",(.08,0,1.55),(.28,0,1.9),.025,mats[2])
+        elif any(x in name for x in ("arbre","foret","jardin")):
+            cylinder("Tree trunk",(0,0,.55),.16,1.1,mats[2])
+            for z,r in ((1.2,.75),(1.65,.58),(2.0,.38)):
+                sphere("Tree canopy",(0,0,z),(r,r,.48),mats[0])
+        else:
+            cube("Landscape base",(0,0,.25),(1.9,1.3,.25),mats[2],.16)
+            for i in range(5):
+                x=-.8+i*.4
+                sphere("Landscape hill",(x,0,.62+(.2 if i%2 else 0)),(.48,.42,.55),mats[0])
+            torus("Water ripple",(0,-.15,.48),.72,.055,mats[3])
+    elif category=="fantaisie":
+        if "potion" in name:
+            sphere("Potion bottle",(0,0,.8),(.46,.46,.65),mats[1])
+            cylinder("Bottle neck",(0,0,1.42),.18,.25,mats[3])
+            cylinder("Bottle cork",(0,0,1.62),.2,.18,mats[0])
+            torus("Bottle glow",(0,0,.8),.52,.035,mats[2])
+        elif "portail" in name or "dimension" in name:
+            torus("Magic portal",(0,0,1.0),.88,.16,mats[2],(math.pi/2,0,0))
+            torus("Inner portal ring",(0,-.04,1.0),.64,.07,mats[1],(math.pi/2,0,0))
+            sphere("Portal core",(0,-.08,1.0),(.48,.12,.48),mats[3])
+        elif "griffon" in name or "dragon" in name:
+            make_animal(name,mats)
+        else:
+            cone("Crystal spire",(0,0,1.05),.55,2.1,mats[2],6)
+            for x,y,z in ((-.5,0,.65),(.5,0,.75),(0,.4,.55)):
+                cone("Crystal shard",(x,y,z),.25,1.2,mats[1],6)
+            torus("Magic orbit",(0,0,.9),.9,.045,mats[3],(math.pi/2,0,0))
+    elif category=="musique":
+        if "guitare" in name or "violon" in name:
+            sphere("Instrument body",(0,0,.65),(.5,.2,.65),mats[0])
+            sphere("Instrument upper body",(0,0,1.15),(.34,.18,.38),mats[0])
+            cube("Instrument neck",(0,0,1.8),(.16,.16,1.25),mats[2],.025)
+            cube("Headstock",(0,0,2.45),(.3,.18,.28),mats[1],.04)
+            for i in range(4):
+                cube("String",(-.06+i*.04,-.105,1.5),(.012,.012,1.7),mats[3],.002)
+        elif "piano" in name:
+            cube("Piano case",(0,0,.72),(1.9,.9,.75),mats[0],.12)
+            cube("Keyboard",(0,-.48,1.12),(1.65,.12,.08),mats[3],.02)
+            for i in range(14):
+                x=-.75+i*.115
+                cube("White key",(x,-.57,1.17),(.105,.22,.07),mats[3],.008)
+            for i in range(13):
+                if i%7 not in (2,6):
+                    cube("Black key",(-.69+i*.115,-.62,1.22),(.055,.12,.07),mats[0],.006)
+        elif "microphone" in name:
+            cylinder("Microphone handle",(0,0,.8),.12,1.25,mats[2])
+            sphere("Microphone head",(0,0,1.55),(.22,.22,.3),mats[3])
+            torus("Microphone grille",(0,0,1.55),.2,.025,mats[1])
+        else:
+            cylinder("Drum shell",(0,0,.72),.62,.8,mats[0])
+            torus("Drum rim",(0,0,1.14),.62,.06,mats[2])
+            for x in (-.35,.35):
+                rod("Drum stick",(x,-.2,1.25),(x+.35,-.2,1.85),.035,mats[3])
+    if not bpy.context.scene.objects:
+        sphere("Gift core",(0,0,1),(.6,.6,.6),mats[0])
+    # Keep the object centered and avoid oversized floating display bases.
+    bpy.ops.object.select_all(action="SELECT")
+    for obj in bpy.context.selected_objects:
+        obj.select_set(True)
+    filepath=os.path.join(OUT,name+".gltf")
+    bpy.ops.export_scene.gltf(filepath=filepath, export_format="GLTF_EMBEDDED", export_yup=True, export_apply=True, export_normals=True, export_materials="EXPORT")
+    return filepath
+
+with open(MANIFEST,"r",encoding="utf-8") as handle:
+    catalog=json.load(handle)
+generated=0
+for gift in catalog:
+    if gift["name"] in SPECIAL:
+        continue
+    clear_scene()
+    build_gift(gift)
+    generated+=1
+    if generated%25==0:
+        print("Blender gift models:",generated,"/ 233",flush=True)
+print("Blender 3D catalog complete:",generated,"generated; 9 handcrafted assets preserved.")
