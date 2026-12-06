@@ -28,7 +28,6 @@ interface Gift {
   soundUrl?: string | null;
   price: number;
   category: string;
-  animationTier?: string | null;
   animationDurationMs?: number | null;
   soundKey?: string | null;
   animationStyle?: string | null;
@@ -185,7 +184,6 @@ export default function GiftPanel({
         category: THEME_CATEGORIES.some((entry) => entry.id === item.category)
           ? String(item.category)
           : "animaux",
-        animationTier: item.animation_tier || null,
         animationDurationMs: Number(item.animation_duration_ms || 0) || null,
         soundKey: item.sound_key || null,
         soundUrl: item.sound_url || null,
