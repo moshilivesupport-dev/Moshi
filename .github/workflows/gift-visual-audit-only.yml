@@ -5,6 +5,8 @@ on:
     branches: [feat/tiktok-style-gift-live]
     paths:
       - ".github/workflows/gift-visual-audit-only.yml"
+      - "scripts/render-gift-visual-audit.py"
+      - "scripts/render-gift-visual-audit-blender.py"
   workflow_dispatch:
 
 permissions:
