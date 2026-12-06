@@ -1,0 +1,59 @@
+name: Generate Moshi 3D gift catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate-gift-models.mjs"
+      - "supabase/migrations/20261205202644_moshi_virtual_gifts_242_and_creator_split.sql"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate 3D models
+        run: node scripts/generate-gift-models.mjs
+      - name: Validate generated glTF assets
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const dir='public/gifts/models';
+          const files=fs.readdirSync(dir).filter(x=>x.endsWith('.gltf'));
+          const errors=[];
+          for (const file of files) {
+            const doc=JSON.parse(fs.readFileSync(path.join(dir,file),'utf8'));
+            if(doc.asset?.version!=='2.0'||!doc.meshes?.length||!doc.materials?.length||!doc.buffers?.[0]?.uri?.startsWith('data:')) errors.push(file);
+            const uri=doc.buffers?.[0]?.uri||'';
+            const encoded=uri.split(',')[1]||'';
+            const bytes=Buffer.from(encoded,'base64').length;
+            if(bytes!==doc.buffers[0].byteLength) errors.push(file+':buffer-length');
+          }
+          if(errors.length) throw new Error(errors.join(', '));
+          if(files.length!==242) throw new Error('Expected 242 model files; found '+files.length);
+          console.log('Validated '+files.length+' glTF 2.0 models');
+          NODE
+      - name: Commit all generated models
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/gifts/models/*.gltf
+          if git diff --cached --quiet; then
+            echo "No model files changed"
+          else
+            git commit -m "Generate complete 242-gift 3D model catalog"
+            git push origin main
+          fi
