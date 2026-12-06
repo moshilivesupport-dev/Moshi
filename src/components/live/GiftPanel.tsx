@@ -92,6 +92,7 @@ export default function GiftPanel({
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [tier, setTier] = useState("populaire");
+  const [selectedCategory, setSelectedCategory] = useState("tous");
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [recipients, setRecipients] = useState<GiftRecipient[]>([]);
@@ -333,8 +334,8 @@ export default function GiftPanel({
 
   const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
   const filteredGifts = useMemo(() => gifts
-    .filter((gift) => gift.coinTier === activeTierId)
-    .sort((a, b) => a.price - b.price), [gifts, activeTierId]);
+    .filter((gift) => gift.coinTier === activeTierId && (selectedCategory === "tous" || gift.category === selectedCategory))
+    .sort((a, b) => a.price - b.price), [gifts, activeTierId, selectedCategory]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -471,14 +472,24 @@ export default function GiftPanel({
                 <button type="button" onClick={() => setPanelTab("catalog")} aria-pressed={panelTab === "catalog"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "catalog" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Cadeaux</button>
                 <button type="button" onClick={() => setPanelTab("bag")} aria-pressed={panelTab === "bag"} className={cn("rounded-xl py-2 text-xs font-extrabold", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.06] text-white/60")}>Mon sac ({activeBagItems.length})</button>
               </div>
-              {panelTab === "catalog" && <div className="grid grid-cols-3 gap-2">
-                {giftTiers.map((item) => (
-                  <button key={item.id} type="button" onClick={() => { setTier(item.id); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={tier === item.id} className={cn("flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-1.5 py-2 text-center transition", tier === item.id ? "moshi-gradient text-white shadow-[0_4px_18px_rgba(190,70,235,.25)]" : "border border-white/10 bg-white/[0.05] text-white/65")}>
-                    <span className="text-[12px] font-extrabold leading-tight">{item.name}</span>
-                    <span className="mt-1 w-full whitespace-normal break-words text-[clamp(8px,2.4vw,10px)] font-semibold leading-tight opacity-85">{item.priceMin.toLocaleString("fr-FR")} - {item.priceMax.toLocaleString("fr-FR")} coins</span>
-                  </button>
-                ))}
-              </div>}
+              {panelTab === "catalog" && (
+                <>
+                  <div className="mb-2 grid grid-cols-3 gap-2">
+                    {giftTiers.map((item) => (
+                      <button key={item.id} type="button" onClick={() => { setTier(item.id); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={tier === item.id} className={cn("flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl px-1.5 py-2 text-center transition", tier === item.id ? "moshi-gradient text-white shadow-[0_4px_18px_rgba(190,70,235,.25)]" : "border border-white/10 bg-white/[0.05] text-white/65")}>
+                        <span className="text-[12px] font-extrabold leading-tight">{item.name}</span>
+                        <span className="mt-1 w-full whitespace-normal break-words text-[clamp(8px,2.4vw,10px)] font-semibold leading-tight opacity-85">{item.priceMin.toLocaleString("fr-FR")} - {item.priceMax.toLocaleString("fr-FR")} coins</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1.5" aria-label="Thèmes des cadeaux">
+                    <button type="button" onClick={() => { setSelectedCategory("tous"); setSelectedGift(null); }} aria-pressed={selectedCategory === "tous"} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[10px] font-extrabold transition", selectedCategory === "tous" ? "moshi-gradient text-white" : "border border-white/10 bg-white/[0.05] text-white/60")}>Tous</button>
+                    {THEME_CATEGORIES.map((item) => (
+                      <button key={item.id} type="button" onClick={() => { setSelectedCategory(item.id); setSelectedGift(null); }} aria-pressed={selectedCategory === item.id} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[10px] font-extrabold transition", selectedCategory === item.id ? "moshi-gradient text-white" : "border border-white/10 bg-white/[0.05] text-white/60")}>{item.label}</button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 pt-2">
