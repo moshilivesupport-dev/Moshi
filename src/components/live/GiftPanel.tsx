@@ -20,6 +20,7 @@ interface Gift {
   icon: string | null;
   iconUrl: string;
   animationUrl?: string | null;
+  modelUrl?: string | null;
   animationType?: "none" | "banner" | "overlay" | "fullscreen";
   coinTier?: "populaire" | "premium" | "elite" | null;
   price: number;
@@ -115,7 +116,7 @@ export default function GiftPanel({
 
     const { data, error } = await supabase
       .from("gifts")
-      .select("id,name,icon,icon_url,animation_url,animation_type,coin_tier,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
+      .select("id,name,icon,icon_url,animation_url,model_url,animation_type,coin_tier,price,category,animation_tier,animation_duration_ms,sound_key,animation_style")
       .eq("is_active", true)
       .in("category", THEME_CATEGORIES.map((item) => item.id))
       .order("price", { ascending: true });
@@ -173,6 +174,7 @@ export default function GiftPanel({
         icon: item.icon || null,
         iconUrl: item.icon_url || `/api/gifts/icons/${item.id}`,
         animationUrl: item.animation_url || null,
+        modelUrl: item.model_url || null,
         animationType: item.animation_type || "none",
         coinTier: item.coin_tier || null,
         price: Number(item.price),
