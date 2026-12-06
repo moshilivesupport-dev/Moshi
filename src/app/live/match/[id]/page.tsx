@@ -620,6 +620,13 @@ export default function LiveMatchPage() {
     void loadLive();
     void loadDonors();
 
+    giftQueueCountRef.current = 0;
+    activeBannerIdsRef.current.clear();
+    recentBannerCombosRef.current.clear();
+    setGiftBannerQueue([]);
+    setGiftPremiumQueue([]);
+    setGiftEliteQueue([]);
+    const seenGiftIds = new Set<string>();
     const channel = supabase
       .channel(`match-page-${id}`)
       .on(
@@ -649,7 +656,8 @@ export default function LiveMatchPage() {
         async ({ new: row }) => {
           void loadDonors();
           const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
-          if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id) return;
+          if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id || seenGiftIds.has(giftRow.id)) return;
+          seenGiftIds.add(giftRow.id);
           const [{ data: gift }, { data: sender }] = await Promise.all([
             supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
             supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
