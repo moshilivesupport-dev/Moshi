@@ -306,17 +306,20 @@ export default function LiveMatchPage() {
   const [giftBannerQueue, setGiftBannerQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftPremiumQueue, setGiftPremiumQueue] = useState<MatchGiftAnimation[]>([]);
   const [giftEliteQueue, setGiftEliteQueue] = useState<MatchGiftAnimation[]>([]);
-  const giftEffectsCountRef = useRef(0);
+  const giftQueueCountRef = useRef(0);
+  const activeBannerIdsRef = useRef(new Set<string>());
+  const recentBannerCombosRef = useRef(new Map<string, { id: string; quantity: number; updatedAt: number }>());
   const activePremiumGift = giftPremiumQueue[0] ?? null;
   const activeEliteGift = giftEliteQueue[0] ?? null;
   const visibleGiftBanners = giftBannerQueue.slice(0, 3);
 
   const finishGiftAnimation = useCallback((type: "banner" | "overlay" | "fullscreen", giftId: string) => {
+    giftQueueCountRef.current = Math.max(0, giftQueueCountRef.current - 1);
     if (type === "banner") {
+      activeBannerIdsRef.current.delete(giftId);
       setGiftBannerQueue((previous) => previous.filter((item) => item.id !== giftId));
       return;
     }
-    giftEffectsCountRef.current = Math.max(0, giftEffectsCountRef.current - 1);
     if (type === "overlay") setGiftPremiumQueue((previous) => previous.filter((item) => item.id !== giftId));
     else setGiftEliteQueue((previous) => previous.filter((item) => item.id !== giftId));
   }, []);
@@ -648,10 +651,14 @@ export default function LiveMatchPage() {
           const giftRow = row as { id: string; gift_id: string; sender_id: string; quantity: number };
           if (!giftRow?.id || !giftRow.gift_id || !giftRow.sender_id) return;
           const [{ data: gift }, { data: sender }] = await Promise.all([
-            supabase.from("gifts").select("name,icon,icon_url,animation_url,animation_type,price,category,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
+            supabase.from("gifts").select("name,icon,icon_url,animation_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
             supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
           ]);
           if (!gift?.name) return;
+          const tierId = gift.coin_tier === "populaire" ? "popular" : gift.coin_tier;
+          const { data: tier } = await supabase.from("gift_tiers").select("type_animation").eq("id", tierId).maybeSingle();
+          const presentation = tier?.type_animation;
+          if (presentation !== "banner" && presentation !== "overlay" && presentation !== "fullscreen") return;
           const animation: MatchGiftAnimation = {
             id: giftRow.id,
             giftId: giftRow.gift_id,
@@ -659,7 +666,7 @@ export default function LiveMatchPage() {
             icon: gift.icon || "",
             iconUrl: gift.icon_url || `/api/gifts/icons/${giftRow.gift_id}`,
             animationUrl: gift.animation_url || null,
-            animationType: gift.animation_type || (Number(gift.price || 0) <= 100 ? "banner" : Number(gift.price || 0) <= 1000 ? "overlay" : "fullscreen"),
+            animationType: presentation,
             senderAvatarUrl: sender?.avatar_url || null,
             updatedAt: Date.now(),
             name: gift.name,
@@ -668,32 +675,32 @@ export default function LiveMatchPage() {
             price: Number(gift.price || 0),
             category: gift.category || "fantaisie",
             animationTier: gift.animation_tier || null,
-            animationDurationMs: Number(gift.animation_duration_ms || 5200),
+            animationDurationMs: Number(gift.animation_duration_ms || 0),
             soundKey: gift.sound_key || null,
             animationStyle: gift.animation_style || null,
           };
           const now = Date.now();
-          const bannerItem: MatchGiftAnimation = { ...animation, presentationType: "banner" };
-          setGiftBannerQueue((previous) => {
-            if (previous.some((item) => item.id === animation.id)) return previous;
-            const comboIndex = animation.price <= 100
-              ? previous.findIndex((item) => item.price <= 100 && item.giftId === animation.giftId && item.senderId === animation.senderId && now - item.updatedAt <= 5000)
-              : -1;
-            if (comboIndex >= 0) {
-              return previous.map((item, index) => index === comboIndex
-                ? { ...item, quantity: item.quantity + animation.quantity, updatedAt: now }
-                : item);
+          const pendingCount = giftQueueCountRef.current;
+          if (presentation === "banner") {
+            const comboKey = `${giftRow.sender_id}:${giftRow.gift_id}`;
+            const recent = recentBannerCombosRef.current.get(comboKey);
+            const withinComboWindow = !!recent && now - recent.updatedAt < 5000;
+            const comboQuantity = withinComboWindow ? recent.quantity + animation.quantity : animation.quantity;
+            const comboId = withinComboWindow && activeBannerIdsRef.current.has(recent.id) ? recent.id : animation.id;
+            if (withinComboWindow && activeBannerIdsRef.current.has(recent.id)) {
+              setGiftBannerQueue((previous) => previous.map((item) => item.id === recent.id ? { ...item, quantity: comboQuantity, updatedAt: now } : item));
+              recentBannerCombosRef.current.set(comboKey, { id: recent.id, quantity: comboQuantity, updatedAt: now });
+            } else if (pendingCount < 10) {
+              activeBannerIdsRef.current.add(comboId);
+              giftQueueCountRef.current += 1;
+              setGiftBannerQueue((previous) => [...previous, { ...animation, id: comboId, quantity: comboQuantity, updatedAt: now, presentationType: "banner" }]);
+              recentBannerCombosRef.current.set(comboKey, { id: comboId, quantity: comboQuantity, updatedAt: now });
             }
-            return [...previous, bannerItem];
-          });
-
-          if (animation.price > 100 && animation.price <= 1000) {
-            if (giftEffectsCountRef.current < 10) {
-              giftEffectsCountRef.current += 1;
-              setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
-            }
-          } else if (animation.price > 1000) {
-            giftEffectsCountRef.current += 1;
+          } else if (presentation === "overlay") {
+            giftQueueCountRef.current += 1;
+            setGiftPremiumQueue((previous) => [...previous, { ...animation, presentationType: "overlay" }]);
+          } else {
+            giftQueueCountRef.current += 1;
             setGiftEliteQueue((previous) => [...previous, { ...animation, presentationType: "fullscreen" }]);
           }
         }
