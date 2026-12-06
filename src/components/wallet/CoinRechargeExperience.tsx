@@ -6,7 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { Check, ChevronDown, Loader2, ShieldCheck, Smartphone, X } from "lucide-react";
 
-type Pack = { id: string; name: string; coins: number; bonus: number; price_fcfa: number; is_popular: boolean; sort_order: number };
+type Pack = { id: string; name: string; coins: number; bonus: number; price_fcfa: number; tag: string | null; is_popular: boolean; sort_order: number };
 type Offer = { is_active: boolean; bonus_percent: number; gift_count: number; gift_release_hours: number; gift_validity_days: number; duration_days: number };
 type Props = { isOpen?: boolean; onClose?: () => void; initialGiftPrice?: number; onSuccess?: (balance: number) => void; fullPage?: boolean };
 
@@ -46,13 +46,13 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/auth/login"); return; }
     const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }] = await Promise.all([
-      supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
+      supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,tag,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
       supabase.from("profiles").select("phone,created_at").eq("id", user.id).maybeSingle(),
       supabase.from("wallets").select("coins_balance").eq("user_id", user.id).maybeSingle(),
       supabase.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       supabase.from("recharge_offers").select("is_active,bonus_percent,gift_count,gift_release_hours,gift_validity_days,duration_days").eq("id", true).maybeSingle(),
     ]);
-    const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
+    const list = (packRows || []).map((p) => ({ ...p, coins: Number(p.coins), bonus: Number(p.bonus || 0), price_fcfa: Number(p.price_fcfa), tag: p.tag || null, is_popular: Boolean(p.is_popular), sort_order: Number(p.sort_order || 0) })) as Pack[];
     setPacks(list);
     setBalance(Number(wallet?.coins_balance || 0));
     setPhone(profile?.phone || "");
@@ -190,7 +190,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
                 const pct = pack.coins ? Math.floor((bonus / pack.coins) * 100) : 0;
                 return <button key={pack.id} onClick={() => setSelectedId(pack.id)} aria-pressed={isSelected} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${isSelected ? "border-violet-400 bg-[#F2EDFF] shadow-[0_0_0_1px_rgba(139,92,246,.25)]" : "border-[#EEEAF4] bg-white"}`}>
                   <CoinMark size={32}/>
-                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-black">{money(pack.coins)} coins</span>{bonus>0 && <span className={`mt-1 inline-flex rounded-full ${COIN_GRADIENT} px-2 py-0.5 text-[9px] font-black text-white`}>+{pct}% offerts</span>}{pack.is_popular && <span className="ml-1 inline-flex rounded-full bg-[#FFF2D3] px-2 py-0.5 text-[9px] font-black text-[#95621A]">Populaire</span>}</span>
+                  <span className="min-w-0 flex-1"><span className="block text-[15px] font-black">{money(pack.coins)} coins</span>{bonus>0 && <span className={`mt-1 inline-flex rounded-full ${COIN_GRADIENT} px-2 py-0.5 text-[9px] font-black text-white`}>+{pct}% offerts</span>}{(pack.tag || (pack.is_popular ? "Populaire" : null)) && <span className="ml-1 inline-flex rounded-full bg-[#FFF2D3] px-2 py-0.5 text-[9px] font-black text-[#95621A]">{pack.tag || "Populaire"}</span>}</span>
                   <span className="shrink-0 text-right text-[13px] font-black">{money(pack.price_fcfa)}<span className="block text-[9px] font-semibold text-[#8B879B]">FCFA</span></span>
                   {isSelected && <span className="absolute sr-only">Sélectionné</span>}
                 </button>;
