@@ -49,14 +49,16 @@ declare global {
   }
 }
 
-function GiftLottie({ url, fallback }: { url: string; fallback: string }) {
+function GiftLottie({ url, src, fallback }: { url: string; src: string; fallback: string }) {
   const [failed, setFailed] = useState(false);
   const host = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     let player: LottiePlayer | null = null;
     let cancelled = false;
+    let script: HTMLScriptElement | null = null;
     const start = () => {
-      if (cancelled || !window.lottie || !host.current) return;
+      if (cancelled) return;
+      if (!window.lottie || !host.current) { setFailed(true); return; }
       void fetch(url, { cache: "force-cache" })
         .then((response) => { if (!response.ok) throw new Error("Lottie indisponible"); return response.json(); })
         .then((animationData) => {
@@ -64,33 +66,55 @@ function GiftLottie({ url, fallback }: { url: string; fallback: string }) {
         })
         .catch(() => { if (!cancelled) setFailed(true); });
     };
+    const onLoad = () => start();
+    const onError = () => { if (!cancelled) setFailed(true); };
     if (window.lottie) start();
     else {
-      const existing = document.querySelector<HTMLScriptElement>('script[data-moshi-lottie="5.12.2"]');
-      const script = existing || document.createElement("script");
-      if (!existing) {
+      script = document.querySelector<HTMLScriptElement>('script[data-moshi-lottie="5.12.2"]');
+      if (script) {
+        if (script.dataset.loaded === "true") start();
+        else {
+          script.addEventListener("load", onLoad);
+          script.addEventListener("error", onError);
+        }
+      } else {
+        script = document.createElement("script");
         script.src = "https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js";
         script.async = true;
         script.dataset.moshiLottie = "5.12.2";
+        script.addEventListener("load", () => { script!.dataset.loaded = "true"; onLoad(); }, { once: true });
+        script.addEventListener("error", onError, { once: true });
         document.head.appendChild(script);
       }
-      script.addEventListener("load", start, { once: true });
     }
-    return () => { cancelled = true; player?.destroy(); host.current?.replaceChildren(); };
+    return () => {
+      cancelled = true;
+      player?.destroy();
+      host.current?.replaceChildren();
+      script?.removeEventListener("load", onLoad);
+      script?.removeEventListener("error", onError);
+    };
   }, [url]);
-  if (failed) return <GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain" />;
+  if (failed) return <GiftImage src={src} fallback={fallback} className="h-full w-full object-contain" />;
   return <div ref={host} aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto h-full w-full" />;
+}
+
+function GiftVideo({ url, src, fallback }: { url: string; src: string; fallback: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <GiftImage src={src} fallback={fallback} className="h-full w-full object-contain" />;
+  return <video src={url} autoPlay muted playsInline onError={() => setFailed(true)} className="h-full w-full object-contain" />;
 }
 
 function GiftVisual({ gift, reducedMotion, elite }: { gift: NonNullable<GiftAnimationProps["gift"]>; reducedMotion: boolean; elite: boolean }) {
   const url = gift.animationUrl || "";
   const video = /\.(mp4|webm|mov)(\?|$)/i.test(url);
-  const fallback = gift.iconUrl || ("/api/gifts/icons/" + (gift.id || "gift"));
-  if (reducedMotion) return <GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain" />;
-  if (elite && gift.modelUrl) return <Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} animationStyle={gift.animationStyle} animationTier="fullscreen" fallbackSrc={fallback} />;
-  if (url && video) return <video src={url} autoPlay muted playsInline onError={(event) => { event.currentTarget.style.display = "none"; const fallbackImage = document.createElement("img"); fallbackImage.src = fallback; fallbackImage.className = "h-full w-full object-contain"; fallbackImage.alt = ""; event.currentTarget.parentElement?.appendChild(fallbackImage); }} className="h-full w-full object-contain" />;
-  if (url) return <GiftLottie url={url} fallback={fallback} />;
-  return <motion.div className="h-full w-full" animate={{ y: [0, -14, 0], scale: [0.92, 1.08, 0.92], filter: ["drop-shadow(0 0 8px rgba(236,72,153,.2))", "drop-shadow(0 0 28px rgba(168,85,247,.8))", "drop-shadow(0 0 12px rgba(59,130,246,.3))"] }} transition={{ duration: 1.8, repeat: 2, ease: "easeInOut" }}><GiftImage src={fallback} fallback={fallback} className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.38)]" /></motion.div>;
+  const fallback = "/api/gifts/icons/" + (gift.id || "gift");
+  const imageSrc = gift.iconUrl || fallback;
+  if (reducedMotion) return <GiftImage src={imageSrc} fallback={fallback} className="h-full w-full object-contain" />;
+  if (elite && gift.modelUrl) return <Gift3DStage modelUrl={gift.modelUrl} giftName={gift.name} animationStyle={gift.animationStyle} animationTier="fullscreen" fallbackSrc={imageSrc} />;
+  if (url && video) return <GiftVideo url={url} src={imageSrc} fallback={fallback} />;
+  if (url) return <GiftLottie url={url} src={imageSrc} fallback={fallback} />;
+  return <motion.div className="h-full w-full" animate={{ y: [0, -14, 0], scale: [0.92, 1.08, 0.92], filter: ["drop-shadow(0 0 8px rgba(236,72,153,.2))", "drop-shadow(0 0 28px rgba(168,85,247,.8))", "drop-shadow(0 0 12px rgba(59,130,246,.3))"] }} transition={{ duration: 1.8, repeat: 2, ease: "easeInOut" }}><GiftImage src={imageSrc} fallback={fallback} className="h-full w-full object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,.38)]" /></motion.div>;
 }
 
 export default function GiftAnimation({ gift, onComplete, stackIndex = 0 }: GiftAnimationProps) {
