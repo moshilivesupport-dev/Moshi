@@ -93,7 +93,7 @@ export default function GiftPanel({
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [tier, setTier] = useState("populaire");
+  const [tier, setTier] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("tous");
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
@@ -334,10 +334,10 @@ export default function GiftPanel({
     finally { setBagSendingId(null); }
   };
 
-  const activeTierId = giftTiers.some((item) => item.id === tier) ? tier : giftTiers[0]?.id || "populaire";
+  const activeTierId = tier;
   const getGiftTier = useCallback((gift: Gift) => giftTiers.find((item) => gift.price >= item.priceMin && gift.price <= item.priceMax), [giftTiers]);
   const filteredGifts = useMemo(() => gifts
-    .filter((gift) => getGiftTier(gift)?.id === activeTierId && (selectedCategory === "tous" || gift.category === selectedCategory))
+    .filter((gift) => (activeTierId === "all" || getGiftTier(gift)?.id === activeTierId) && (selectedCategory === "tous" || gift.category === selectedCategory))
     .sort((a, b) => a.price - b.price), [gifts, getGiftTier, activeTierId, selectedCategory]);
 
   useEffect(() => {
@@ -438,10 +438,17 @@ export default function GiftPanel({
             transition={{ type: "spring", damping: 30, stiffness: 260 }}
             className="fixed inset-x-0 bottom-0 z-[70] flex h-[60dvh] max-h-[68dvh] min-h-[min(420px,60dvh)] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] shadow-[0_-18px_70px_rgba(0,0,0,.5)]"
           >
-            <div className="shrink-0 border-b border-white/10 px-4 pb-3 pt-2" onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => closeBySwipe(event.changedTouches[0]?.clientY ?? 0)}>
+            <div className="shrink-0 border-b border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(217,70,239,.13),transparent_48%),radial-gradient(ellipse_at_top_right,rgba(59,130,246,.12),transparent_48%)] px-4 pb-3 pt-2" onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => closeBySwipe(event.changedTouches[0]?.clientY ?? 0)}>
               <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/20" />
-              <div className="flex items-center justify-end">
-                <button type="button" onClick={handleClose} disabled={sending} aria-label="Fermer" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-90"><X size={16} /></button>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2"><GiftIcon size={19} className="text-fuchsia-300" /><h2 className="truncate text-[17px] font-black tracking-tight text-white">Catalogue cadeaux</h2></div>
+                  <p className="mt-0.5 text-[10px] text-white/50">Envoie un cadeau et soutiens ton créateur préféré ✨</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button type="button" onClick={() => { setRechargeRequiredCoins(minimumCoinPurchase); setRechargeOpen(true); }} className="flex items-center gap-1.5 rounded-full border border-fuchsia-300/25 bg-white/[0.07] px-3 py-2 text-[10px] font-extrabold text-white shadow-[0_0_18px_rgba(217,70,239,.12)]"><MoshiCoin size={16}/>{safeBalance.toLocaleString("fr-FR")} <Plus size={12}/></button>
+                  <button type="button" onClick={handleClose} disabled={sending} aria-label="Fermer" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white transition active:scale-90"><X size={16} /></button>
+                </div>
               </div>
             </div>
 
@@ -460,18 +467,16 @@ export default function GiftPanel({
               </div>
             )}
 
-            <div className="shrink-0 border-b border-white/10 px-2 py-1.5">
-              <div className="grid grid-cols-[repeat(4,minmax(0,1fr))_30px] items-stretch gap-1">
-                {giftTiers.slice(0, 3).map((item) => (
-                  <button key={item.id} type="button" onClick={() => { setTier(item.id); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); setComboReady(false); }} aria-pressed={panelTab === "catalog" && tier === item.id} className={cn("flex min-w-0 flex-col items-center justify-center rounded-xl px-0.5 py-1.5 text-center", panelTab === "catalog" && tier === item.id ? "moshi-gradient text-white" : "bg-white/[0.045] text-white/65")}>
-                    <span className="truncate text-[10px] font-extrabold">{item.typeAnimation === "banner" ? "Populaire" : item.typeAnimation === "overlay" ? "Premium" : "Élite"}</span>
-                    <span className="mt-0.5 whitespace-nowrap text-[7px] font-semibold leading-tight opacity-80">{item.priceMin.toLocaleString("fr-FR")}–{item.priceMax.toLocaleString("fr-FR")} coins</span>
-                  </button>
-                ))}
-                <button type="button" onClick={() => { setPanelTab("bag"); setSelectedGift(null); }} aria-pressed={panelTab === "bag"} className={cn("flex min-w-0 flex-col items-center justify-center rounded-xl px-0.5 py-1.5 text-center", panelTab === "bag" ? "moshi-gradient text-white" : "bg-white/[0.045] text-white/65")}>
-                  <span className="truncate text-[10px] font-extrabold">Mon sac</span><span className="mt-0.5 text-[7px] font-semibold leading-tight opacity-80">{activeBagItems.length} cadeaux</span>
-                </button>
-                <button type="button" onClick={() => setFilterOpen(true)} aria-label="Filtrer par thème" className="flex h-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white/75"><SlidersHorizontal size={15}/></button>
+            <div className="shrink-0 border-b border-white/10 px-3 py-2">
+              <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button type="button" onClick={() => { setTier(giftTiers[0]?.id || "all"); setSelectedCategory("tous"); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); }} aria-pressed={panelTab === "catalog" && selectedCategory === "tous"} className={cn("shrink-0 rounded-full border px-3.5 py-2 text-[10px] font-extrabold transition", panelTab === "catalog" && selectedCategory === "tous" ? "border-transparent bg-gradient-to-r from-fuchsia-500 via-violet-500 to-sky-500 text-white shadow-[0_0_16px_rgba(217,70,239,.2)]" : "border-white/10 bg-white/[0.045] text-white/70")}>🔥 Populaire</button>
+                {THEME_CATEGORIES.map((item) => {
+                  const active = selectedCategory === item.id;
+                  const emoji: Record<string,string> = { animaux:"🐾", royal:"👑", vehicules:"🚘", nourriture:"🍰", maisons:"🏰", amour:"💗", fin_annee:"🎉", ceremonies:"🎊", nature:"🌿", fantaisie:"✨", musique:"🎵" };
+                  const shortLabels: Record<string,string> = { animaux:"Animaux", royal:"Royal", vehicules:"Véhicules", nourriture:"Gourmandises", maisons:"Maisons", amour:"Amour", fin_annee:"Fêtes", ceremonies:"Cérémonies", nature:"Nature", fantaisie:"Fantaisie", musique:"Musique" };
+                  return <button key={item.id} type="button" onClick={() => { setTier("all"); setSelectedCategory(item.id); setPanelTab("catalog"); setSelectedGift(null); setQuantity(1); }} aria-pressed={active} className={cn("shrink-0 rounded-full border px-3 py-2 text-[10px] font-bold transition", active ? "border-fuchsia-300/50 bg-fuchsia-400/15 text-white shadow-[0_0_12px_rgba(217,70,239,.16)]" : "border-white/10 bg-white/[0.045] text-white/65")}>{emoji[item.id]} {shortLabels[item.id]}</button>;
+                })}
+                <button type="button" onClick={() => { setPanelTab("bag"); setSelectedGift(null); }} aria-pressed={panelTab === "bag"} className={cn("shrink-0 rounded-full border px-3 py-2 text-[10px] font-bold", panelTab === "bag" ? "border-sky-300/50 bg-sky-400/15 text-white" : "border-white/10 bg-white/[0.045] text-white/65")}>🎁 Mon sac ({activeBagItems.length})</button>
               </div>
             </div>
 
@@ -503,26 +508,26 @@ export default function GiftPanel({
               ) : filteredGifts.length === 0 ? (
                 <div className="flex flex-col items-center py-10 text-center"><GiftIcon size={32} className="mb-2 text-white/30" /><p className="text-xs text-white/60">Aucun cadeau dans cette gamme de Coins.</p></div>
               ) : (
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-3 gap-2 px-1">
                   {filteredGifts.map((gift) => {
                     const selected = selectedGift?.id === gift.id;
                     return (
-                      <motion.div key={gift.id} layout className={cn("relative flex min-w-0 flex-col items-center rounded-xl border p-1 text-center transition", selected ? "scale-[1.035] border-transparent bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20 shadow-[0_0_0_1px_rgba(232,121,249,.8),0_0_14px_rgba(168,85,247,.25)]" : "border-transparent bg-transparent")}>
+                      <motion.div key={gift.id} layout className={cn("relative flex min-w-0 flex-col items-center rounded-2xl border p-2 text-center transition", selected ? "scale-[1.025] border-fuchsia-300/80 bg-gradient-to-br from-fuchsia-500/20 via-violet-500/15 to-sky-500/20 shadow-[0_0_0_1px_rgba(232,121,249,.45),0_0_14px_rgba(168,85,247,.2)]" : "border-white/[0.07] bg-white/[0.035]")}>
                         <button type="button" disabled={sending} onPointerDown={() => beginLongPress(gift)} onPointerUp={clearLongPress} onPointerCancel={clearLongPress} onPointerLeave={clearLongPress} onClick={() => {
                           // Un simple tap ne déclenche pas un Combo : seul le maintien
                           // continu pendant comboPressMs active le bouton Combo.
                           if (selected) return;
                           setSelectedGift(gift); setQuantity(1); setComboReady(false);
                         }} aria-pressed={selected} className="flex w-full min-w-0 flex-col items-center gap-1">
-                          <motion.span animate={selected ? { rotate: [0, 4, -4, 0], scale: [1, 1.05, 1] } : { rotate: 0, scale: 1 }} transition={selected ? { duration: comboWindowMs / 1000, repeat: Infinity, ease: "easeInOut" } : { duration: comboPressMs / 1000 }} className="flex h-[64px] w-full items-center justify-center">
+                          <motion.span animate={selected ? { rotate: [0, 4, -4, 0], scale: [1, 1.05, 1] } : { rotate: 0, scale: 1 }} transition={selected ? { duration: comboWindowMs / 1000, repeat: Infinity, ease: "easeInOut" } : { duration: comboPressMs / 1000 }} className="flex h-[82px] w-full items-center justify-center">
                             <img src={gift.iconUrl} alt={gift.name} loading="eager" decoding="async" draggable={false}
                               onError={(event) => { const fallback = "/api/gifts/icons/" + gift.id; if (event.currentTarget.src !== new URL(fallback, window.location.origin).href) event.currentTarget.src = fallback; else event.currentTarget.style.visibility = "hidden"; }}
-                              className="h-[68px] w-[68px] max-w-full object-contain drop-shadow-[0_5px_10px_rgba(0,0,0,.34)]" />
+                              className="h-[82px] w-[82px] max-w-full object-contain drop-shadow-[0_7px_14px_rgba(0,0,0,.4)]" />
                           </motion.span>
-                          <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[12px] font-semibold leading-[15px] text-white/90">{gift.name}</span>
-                          {!selected && <span className="flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>}
+                          <span className="line-clamp-2 min-h-[30px] w-full break-words text-center text-[11px] font-bold leading-[14px] text-white/90">{gift.name}</span>
+                          <span className="mt-1 flex items-center justify-center gap-1 text-[11px] font-extrabold tabular-nums text-amber-300"><MoshiCoin /> {gift.price.toLocaleString("fr-FR")}</span>
                         </button>
-                        {selected && <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeRequiredCoins(requiredRechargeCoins); setRechargeOpen(true); } }} className="moshi-gradient mt-1 flex min-h-7 w-full items-center justify-center rounded-lg px-1.5 text-[10px] font-extrabold text-white shadow-lg disabled:opacity-50">{sending ? "Envoi…" : canAfford ? "Envoyer" : "Recharger"}</button>}
+                        {selected && <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-400 to-sky-400 text-white shadow-lg"><Check size={12}/></span>}
                       </motion.div>
                     );
                   })}
@@ -533,14 +538,19 @@ export default function GiftPanel({
             </div>
 
             {selectedGift && (
-              <div className="shrink-0 flex items-center justify-between gap-2 border-t border-white/10 bg-[#160D25] px-3 py-1.5">
-                <div className="flex min-w-0 items-center gap-2"><span className="truncate text-[10px] font-bold text-white/80">{selectedGift.name}</span><span className="shrink-0 text-[9px] text-amber-300">{(selectedGift.price * quantity).toLocaleString("fr-FR")} coins</span></div>
-                <div className="flex shrink-0 items-center gap-2 rounded-full bg-white/10 px-2 py-1">
-                  <button type="button" disabled={sending || quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="Diminuer la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">−</button>
-                  <span className="min-w-4 text-center text-[11px] font-bold text-white">{quantity}</span>
-                  <button type="button" disabled={sending || quantity >= maxQuantity} onClick={() => setQuantity((value) => Math.min(maxQuantity, value + 1))} aria-label="Augmenter la quantité" className="px-1 text-sm font-black text-white disabled:opacity-30">+</button>
+              <div className="shrink-0 border-t border-fuchsia-200/15 bg-[linear-gradient(110deg,rgba(217,70,239,.13),rgba(91,33,182,.16),rgba(14,165,233,.12))] px-3 py-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-black/20 p-1"><img src={selectedGift.iconUrl} alt={selectedGift.name} className="h-full w-full object-contain"/></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11px] font-extrabold text-white">{selectedGift.name}</p>
+                    <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-amber-300"><MoshiCoin size={13}/>{(selectedGift.price * quantity).toLocaleString("fr-FR")} Coins</p>
+                    <div className="mt-1 flex items-center gap-1">
+                      {[1,10,99].map((value) => <button key={value} type="button" disabled={sending || maxQuantity < value} onClick={() => setQuantity(value)} className={cn("rounded-full px-2.5 py-1 text-[9px] font-extrabold", quantity === value ? "moshi-gradient text-white" : "bg-white/10 text-white/70 disabled:opacity-30")}>x{value}</button>)}
+                    </div>
+                  </div>
+                  <button type="button" disabled={sending} onClick={() => { if (canAfford) void handleSend(); else { setRechargeRequiredCoins(requiredRechargeCoins); setRechargeOpen(true); } }} className="moshi-gradient flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-[11px] font-black text-white shadow-[0_0_18px_rgba(217,70,239,.24)] disabled:opacity-50">{sending ? "…" : canAfford ? <><GiftIcon size={14}/> Envoyer</> : "Recharger"}</button>
                 </div>
-                {comboReady && getGiftTier(selectedGift)?.typeAnimation === "banner" && canAfford && <button key={comboProgressKey} type="button" aria-label="Combo" disabled={sending} onClick={() => void handleSend(true)} className="moshi-gradient rounded-full px-3 py-1.5 text-[9px] font-black text-white">COMBO</button>}
+                {comboReady && getGiftTier(selectedGift)?.typeAnimation === "banner" && canAfford && <button key={comboProgressKey} type="button" aria-label="Combo" disabled={sending} onClick={() => void handleSend(true)} className="mt-1 rounded-full bg-white/10 px-3 py-1 text-[9px] font-black text-white">COMBO prêt · toucher pour envoyer</button>}
               </div>
             )}
             {!canAfford && selectedGift && <p className="shrink-0 bg-[#160D25] px-3 pb-1 text-[9px] font-semibold text-rose-300">Il te manque {missingCoins.toLocaleString("fr-FR")} coins</p>}
