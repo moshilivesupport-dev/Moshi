@@ -2,17 +2,12 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Image from "next/image";
-import {
-  ArrowLeft,
-  Radio,
-  Loader2,
-  Package,
-  Check,
-} from "lucide-react";
+import { Radio, Loader2 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
+import LivePreLiveSetup, { type SetupProduct } from "@/components/live/LivePreLiveSetup";
+import { applyLiveSetup, type LiveSetupConfig } from "@/lib/live/liveSettings";
 
 type ProductImage = {
   key?: string;
@@ -182,7 +177,7 @@ function StartLiveForm() {
     };
   }, [mode, router, supabase]);
 
-  const handleStart = async () => {
+  const handleStart = async (config: LiveSetupConfig) => {
     if (!userId || starting) return;
 
     const cleanTitle = title.trim();
@@ -225,6 +220,11 @@ function StartLiveForm() {
         throw new Error("Supabase n'a pas retourné l'identifiant du direct.");
       }
 
+      // Catégorie, audience, couverture, filtre, commentaires : enregistrés dans lives.settings.
+      // Une erreur ici ne doit pas empêcher le direct de démarrer.
+      const settingsError = await applyLiveSetup(supabase, data, userId, config);
+      if (settingsError) console.error("Réglages du live non enregistrés :", settingsError);
+
       router.push(`/live/${data}`);
     } catch (error: any) {
       console.error("Création du direct :", error);
@@ -238,8 +238,8 @@ function StartLiveForm() {
 
   if (loading) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-moshi-bg">
-        <Loader2 className="w-10 h-10 text-moshi-purple animate-spin" />
+      <div className="min-h-[100dvh] flex items-center justify-center bg-black">
+        <Loader2 className="w-10 h-10 text-moshi-pink animate-spin" />
       </div>
     );
   }
@@ -248,8 +248,8 @@ function StartLiveForm() {
     return (
       <main className="min-h-[100dvh] bg-moshi-bg p-5 flex items-center justify-center">
         <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-sm text-center">
-          <div className="w-14 h-14 mx-auto rounded-full bg-red-50 flex items-center justify-center">
-            <Radio className="text-red-500" size={26} />
+          <div className="w-14 h-14 mx-auto rounded-full bg-moshi-pink/15 flex items-center justify-center">
+            <Radio className="text-moshi-pink" size={26} />
           </div>
           <h1 className="text-lg font-extrabold mt-4">
             Live vendeur indisponible
@@ -258,7 +258,7 @@ function StartLiveForm() {
           <button
             type="button"
             onClick={() => router.push("/")}
-            className="mt-6 w-full rounded-xl bg-moshi-purple text-white py-3 font-bold"
+            className="mt-6 w-full rounded-xl bg-moshi-gradient text-white py-3 font-bold"
           >
             Retour à l'accueil
           </button>
@@ -267,191 +267,29 @@ function StartLiveForm() {
     );
   }
 
+  const setupProducts: SetupProduct[] = products.map((product) => ({
+    id: product.id,
+    title: product.title,
+    priceLabel: formatMoney(product.price),
+    stock: product.stock,
+    imageUrl: getProductImage(product.images),
+  }));
+
   return (
-    <main className="min-h-[100dvh] bg-moshi-bg pb-32">
-      <header className="px-4 py-4 flex items-center justify-between bg-white shadow-sm sticky top-0 z-20">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          aria-label="Retour"
-          className="p-2 rounded-full hover:bg-gray-100"
-        >
-          <ArrowLeft className="w-6 h-6" />
-        </button>
-
-        <h1 className="text-lg font-bold">
-          {mode === "vendeur" ? "Live vendeur" : "Live simple"}
-        </h1>
-
-        <div className="w-10" />
-      </header>
-
-      <div className="p-5 max-w-md mx-auto space-y-5">
-        <div className="rounded-2xl bg-white p-4 border border-gray-100">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center">
-              <Radio className="text-red-500" size={22} />
-            </div>
-            <div>
-              <p className="font-extrabold text-gray-900">
-                {mode === "vendeur" ? "Présente ta boutique" : "Démarre ton direct"}
-              </p>
-              <p className="text-xs text-gray-500">
-                Prépare ton titre avant de commencer.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label
-            htmlFor="live-title"
-            className="text-xs font-bold text-gray-500 ml-1"
-          >
-            Titre du live
-          </label>
-          <input
-            id="live-title"
-            type="text"
-            maxLength={100}
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="Ex : Nouvelle collection d'été"
-            className="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-gray-200 focus:border-moshi-purple outline-none text-sm font-medium"
-          />
-          <p className="text-right text-[10px] text-gray-400 mt-1">
-            {title.length}/100
-          </p>
-        </div>
-
-        <div>
-          <label
-            htmlFor="live-description"
-            className="text-xs font-bold text-gray-500 ml-1"
-          >
-            Description (facultatif)
-          </label>
-          <textarea
-            id="live-description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={3}
-            maxLength={1000}
-            placeholder="Décris ce que tu vas présenter..."
-            className="w-full mt-1 px-4 py-3 rounded-xl bg-white border border-gray-200 focus:border-moshi-purple outline-none text-sm font-medium resize-none"
-          />
-        </div>
-
-        {mode === "vendeur" && sellerApproved && (
-          <section>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-bold text-gray-500 ml-1">
-                Épingler un produit
-              </label>
-              {selectedProduct && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedProduct(null)}
-                  className="text-xs font-bold text-red-500"
-                >
-                  Retirer
-                </button>
-              )}
-            </div>
-
-            {products.length === 0 ? (
-              <div className="bg-white p-4 rounded-xl border border-gray-100 flex items-center gap-3 text-sm text-gray-500">
-                <Package size={20} className="text-gray-400" />
-                Aucun produit actif en stock dans ta boutique.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {products.map((product) => {
-                  const imageUrl = getProductImage(product.images);
-                  const selected = selectedProduct === product.id;
-
-                  return (
-                    <button
-                      key={product.id}
-                      type="button"
-                      onClick={() =>
-                        setSelectedProduct(selected ? null : product.id)
-                      }
-                      className={`relative p-2 rounded-xl border-2 transition-all text-left ${
-                        selected
-                          ? "border-moshi-purple bg-purple-50"
-                          : "border-gray-200 bg-white"
-                      }`}
-                    >
-                      <div className="w-full h-28 rounded-lg overflow-hidden bg-gray-100 mb-2 relative">
-                        {imageUrl ? (
-                          <Image
-                            src={imageUrl}
-                            alt={product.title}
-                            fill
-                            sizes="(max-width: 640px) 45vw, 180px"
-                            className="object-cover"
-                            unoptimized
-                          />
-                        ) : (
-                          <Package className="absolute inset-0 m-auto text-gray-300" />
-                        )}
-                      </div>
-
-                      {selected && (
-                        <span className="absolute top-3 right-3 w-6 h-6 rounded-full bg-moshi-purple text-white flex items-center justify-center">
-                          <Check size={14} />
-                        </span>
-                      )}
-
-                      <p className="text-xs font-bold truncate">
-                        {product.title}
-                      </p>
-                      <p className="text-[11px] text-moshi-purple font-extrabold mt-1">
-                        {formatMoney(product.price)}
-                      </p>
-                      <p className="text-[10px] text-gray-400 mt-1">
-                        Stock : {product.stock}{product.store_name ? ` · ${product.store_name}` : ""}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {pageError && (
-          <div
-            role="alert"
-            className="rounded-xl bg-red-50 border border-red-100 p-3 text-xs text-red-700"
-          >
-            {pageError}
-          </div>
-        )}
-      </div>
-
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-100 pb-safe">
-        <button
-          type="button"
-          onClick={() => void handleStart()}
-          disabled={starting || title.trim().length < 3}
-          className="w-full bg-red-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-red-200/50 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {starting ? (
-            <>
-              <Loader2 className="animate-spin" />
-              Préparation du direct...
-            </>
-          ) : (
-            <>
-              <Radio size={20} />
-              Lancer le live
-            </>
-          )}
-        </button>
-      </div>
-    </main>
+    <LivePreLiveSetup
+      mode={mode}
+      title={title}
+      onTitleChange={setTitle}
+      description={description}
+      onDescriptionChange={setDescription}
+      products={setupProducts}
+      selectedProduct={selectedProduct}
+      onSelectProduct={setSelectedProduct}
+      error={pageError}
+      starting={starting}
+      onStart={handleStart}
+      onCancel={() => router.back()}
+    />
   );
 }
 
@@ -459,8 +297,8 @@ export default function StartLivePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[100dvh] flex items-center justify-center bg-moshi-bg">
-          <Loader2 className="w-10 h-10 text-moshi-purple animate-spin" />
+        <div className="min-h-[100dvh] flex items-center justify-center bg-black">
+          <Loader2 className="w-10 h-10 text-moshi-pink animate-spin" />
         </div>
       }
     >
