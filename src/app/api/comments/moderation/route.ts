@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     let user: User | null = null;
     const authorization = request.headers.get("authorization") || "";
-    const bearer = authorization.match(/^Bearer\\s+(.+)$/i)?.[1]?.trim();
+    const bearer = authorization.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
 
     if (bearer) {
       const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
