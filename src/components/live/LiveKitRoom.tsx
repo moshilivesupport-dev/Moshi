@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   LiveKitRoom,
   RoomAudioRenderer,
@@ -11,6 +11,7 @@ import {
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
 import { Track, VideoPresets, VideoQuality as LiveKitVideoQuality } from "livekit-client";
+import type { LocalVideoTrack, TrackProcessor } from "livekit-client";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import { createClient } from "@/lib/supabase/client";
 import {
@@ -23,11 +24,69 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+/**
+ * Applique un filtre CSS (couleur + lissage « beauté ») à la caméra publiée, pour que les spectateurs le voient.
+ * Fonctionne là où canvas 2D supporte `ctx.filter` (Chrome, Android, Firefox, Safari récent) ;
+ * ailleurs la vidéo passe sans filtre.
+ */
+class MoshiFilterProcessor {
+  name = "moshi-filter";
+  processedTrack?: MediaStreamTrack;
+  filter = "none";
+  private video: HTMLVideoElement | null = null;
+  private timer: number | null = null;
+
+  async init(opts: { track: MediaStreamTrack }) {
+    await this.start(opts.track);
+  }
+
+  async restart(opts: { track: MediaStreamTrack }) {
+    this.stop();
+    await this.start(opts.track);
+  }
+
+  async destroy() {
+    this.stop();
+  }
+
+  private async start(track: MediaStreamTrack) {
+    const trackSettings = track.getSettings();
+    const width = trackSettings.width || 1280;
+    const height = trackSettings.height || 720;
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.srcObject = new MediaStream([track]);
+    await video.play().catch(() => undefined);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    this.video = video;
+    this.processedTrack = canvas.captureStream(30).getVideoTracks()[0];
+    this.timer = window.setInterval(() => {
+      if (!ctx || video.readyState < 2) return;
+      ctx.filter = this.filter;
+      ctx.drawImage(video, 0, 0, width, height);
+    }, 33);
+  }
+
+  private stop() {
+    if (this.timer !== null) window.clearInterval(this.timer);
+    this.timer = null;
+    this.processedTrack?.stop();
+    this.processedTrack = undefined;
+    if (this.video) this.video.srcObject = null;
+    this.video = null;
+  }
+}
+
 export type LiveMediaControls = {
   microphoneEnabled: boolean;
   cameraEnabled: boolean;
   toggleMicrophone: () => Promise<void>;
   toggleCamera: () => Promise<void>;
+  flipCamera: () => Promise<void>;
 };
 
 type Props = {
@@ -36,6 +95,8 @@ type Props = {
   isHost: boolean;
   onControlsReady?: (controls: LiveMediaControls | null) => void;
   onViewerCountChange?: (count: number) => void;
+  /** Filtre CSS appliqué à la caméra publiée (ex. « sepia(0.3) »). */
+  videoFilter?: string;
 };
 
 type TokenResponse = {
@@ -64,6 +125,7 @@ export default function LiveKitRoomComponent({
   participantName,
   onControlsReady,
   onViewerCountChange,
+  videoFilter,
 }: Props) {
   const [tokenData, setTokenData] = useState<TokenResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -259,6 +321,7 @@ export default function LiveKitRoomComponent({
         matchLayout={matchLayout}
         onControlsReady={onControlsReady}
         onViewerCountChange={onViewerCountChange}
+        videoFilter={videoFilter}
       />
     </LiveKitRoom>
   );
@@ -310,6 +373,7 @@ function LiveVideoLayout({
   matchLayout,
   onControlsReady,
   onViewerCountChange,
+  videoFilter,
 }: {
   hostId: string;
   moderatorIds: string[];
@@ -317,6 +381,7 @@ function LiveVideoLayout({
   matchLayout: MatchLayout;
   onControlsReady?: (controls: LiveMediaControls | null) => void;
   onViewerCountChange?: (count: number) => void;
+  videoFilter?: string;
 }) {
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
@@ -465,6 +530,51 @@ function LiveVideoLayout({
     return () => { cancelled = true; };
   }, [canPublish, localParticipant, settings.sellerUploadQuality]);
 
+  const facingRef = useRef<"user" | "environment">("user");
+  const processorRef = useRef<{ processor: MoshiFilterProcessor; track: LocalVideoTrack } | null>(null);
+
+  async function flipCamera() {
+    if (!canPublish) return;
+    try {
+      const track = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined;
+      if (!track) return;
+      const next = facingRef.current === "user" ? "environment" : "user";
+      await track.restartTrack({ facingMode: next });
+      facingRef.current = next;
+    } catch (error) {
+      console.error("Retourner la caméra :", error);
+    }
+  }
+
+  useEffect(() => {
+    if (!canPublish) return;
+    const track = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined;
+    if (!track) return;
+    const wanted = videoFilter && videoFilter !== "none" ? videoFilter : null;
+    void (async () => {
+      try {
+        const current = processorRef.current;
+        if (current && current.track !== track) processorRef.current = null;
+        if (wanted) {
+          if (processorRef.current) {
+            processorRef.current.processor.filter = wanted;
+          } else {
+            const processor = new MoshiFilterProcessor();
+            processor.filter = wanted;
+            processorRef.current = { processor, track };
+            await track.setProcessor(processor as unknown as TrackProcessor<Track.Kind.Video>);
+          }
+        } else if (processorRef.current) {
+          processorRef.current = null;
+          await track.stopProcessor();
+        }
+      } catch (error) {
+        console.error("Filtre caméra :", error);
+        processorRef.current = null;
+      }
+    })();
+  }, [canPublish, localParticipant, videoFilter, cameraEnabled]);
+
   async function toggleMicrophone() {
     if (!canPublish) return;
     try {
@@ -488,6 +598,7 @@ function LiveVideoLayout({
       cameraEnabled: localParticipant.isCameraEnabled,
       toggleMicrophone,
       toggleCamera,
+      flipCamera,
     });
   }, [
     canPublish,
