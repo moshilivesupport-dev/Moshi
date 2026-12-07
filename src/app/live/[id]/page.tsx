@@ -11,17 +11,12 @@ import type { MouseEvent } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
-import Link from "next/link";
 import dynamic from "next/dynamic";
 
 import { createClient } from "@/lib/supabase/client";
 import LiveModeratorManager from "@/components/live/LiveModeratorManager";
-import LiveRoleBadge from "@/components/live/LiveRoleBadge"; // 1. Import ajouté
-import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 import {
-  Eye,
-  Heart,
   ShoppingBag,
   Mic,
   MicOff,
@@ -30,11 +25,6 @@ import {
   UserPlus,
   Users,
   ShieldCheck,
-  Gift,
-  MoreHorizontal,
-  Send,
-  Smile,
-  Crown,
   Music,
   Share2,
   X,
@@ -43,10 +33,14 @@ import {
   Store,
   Copy,
   Check,
-  // ShieldCheck retiré de l'import
+  Settings,
+  BarChart3,
+  HelpCircle,
+  Eye,
+  RefreshCw,
 } from "lucide-react";
 
-import { cn, getFlag } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import GiftPanel from "@/components/live/GiftPanel";
 import GiftAnimation from "@/components/live/GiftAnimation";
 import Soundboard from "@/components/live/Soundboard";
@@ -55,6 +49,28 @@ import LiveGuestManager from "@/components/live/LiveGuestManager";
 import LiveGuestRequestsPanel from "@/components/live/LiveGuestRequestsPanel";
 import LiveMatchPanel, { BoxingGloves } from "@/components/live/LiveMatchPanel";
 import LiveTapSync from "@/components/live/LiveTapSync";
+import LiveTopBar from "@/components/live/LiveTopBar";
+import LiveChatFeed from "@/components/live/LiveChatFeed";
+import LiveBottomBar from "@/components/live/LiveBottomBar";
+import LiveProductCard from "@/components/live/LiveProductCard";
+import LiveShopSheet from "@/components/live/LiveShopSheet";
+import LiveSettingsSheet from "@/components/live/LiveSettingsSheet";
+import LiveViewersSheet, { type LiveViewer } from "@/components/live/LiveViewersSheet";
+import LivePollCard from "@/components/live/LivePollCard";
+import LivePollComposer from "@/components/live/LivePollComposer";
+import LiveQuestionsSheet from "@/components/live/LiveQuestionsSheet";
+import LiveEndHostScreen, { type HostEndStats } from "@/components/live/LiveEndHostScreen";
+import LiveEndViewerScreen from "@/components/live/LiveEndViewerScreen";
+import {
+  DEFAULT_LIVE_SETTINGS,
+  buildFilterCss,
+  getCommentBlockReason,
+  parseLiveSettings,
+  saveLiveSettings,
+  type LivePoll,
+  type LiveSettings,
+  type LiveUserRef,
+} from "@/lib/live/liveSettings";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
 import type { LiveMediaControls } from "@/components/live/LiveKitRoom";
@@ -135,9 +151,7 @@ export default function LiveRoomPage() {
   const supabase = useMemo(() => createClient(), []);
   const { settings: moshiSettings } = useMoshiSettings();
 
-  const chatEndRef = useRef<HTMLDivElement>(null);
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
-  const commentLongPressRef = useRef<number | null>(null);
   const giftChannelRef = useRef<RealtimeChannel | null>(null);
   const pendingGiftRequestRef = useRef<{ signature: string; requestId: string } | null>(null);
 
@@ -172,6 +186,7 @@ export default function LiveRoomPage() {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isEndLiveConfirmOpen, setIsEndLiveConfirmOpen] = useState(false);
   const [isLiveProductsOpen, setIsLiveProductsOpen] = useState(false);
+  const [isShopSheetOpen, setIsShopSheetOpen] = useState(false);
   const [liveSellerProducts, setLiveSellerProducts] = useState<any[]>([]);
   const [liveProductsLoading, setLiveProductsLoading] = useState(false);
   const [liveProductSaving, setLiveProductSaving] = useState(false);
@@ -195,6 +210,30 @@ export default function LiveRoomPage() {
   const [shareCopied, setShareCopied] = useState(false);
   const [guestRequestLoading, setGuestRequestLoading] = useState(false);
   const [guestRequestSent, setGuestRequestSent] = useState(false);
+
+  // Réglages, spectateurs, sondage, questions, écrans de fin
+  const settingsRef = useRef<LiveSettings>(DEFAULT_LIVE_SETTINGS);
+  const [liveSettings, setLiveSettings] = useState<LiveSettings>(DEFAULT_LIVE_SETTINGS);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isViewersOpen, setIsViewersOpen] = useState(false);
+  const [isPollComposerOpen, setIsPollComposerOpen] = useState(false);
+  const [isQuestionsOpen, setIsQuestionsOpen] = useState(false);
+  const [presenceViewers, setPresenceViewers] = useState<LiveViewer[]>([]);
+  const [pollCounts, setPollCounts] = useState<Record<string, number>>({});
+  const [myPollVote, setMyPollVote] = useState<string | null>(null);
+  const pollReloadTimerRef = useRef<number | null>(null);
+  const lastSentAtRef = useRef(0);
+  const peakViewersRef = useRef(0);
+  const followersAtStartRef = useRef<number | null>(null);
+  const [hostStats, setHostStats] = useState<HostEndStats | null>(null);
+  const [endedForViewer, setEndedForViewer] = useState(false);
+  const [accessDenied, setAccessDenied] = useState<"blocked" | "followers" | null>(null);
+
+  const applySettings = useCallback((next: LiveSettings) => {
+    settingsRef.current = next;
+    setLiveSettings(next);
+  }, []);
 
   const activePremiumGift = giftAnimationConfig?.max_visible_overlays ? giftPremiumQueue[0] ?? null : null;
   const activeEliteGift = giftAnimationConfig?.max_visible_fullscreen ? giftEliteQueue[0] ?? null : null;
@@ -309,10 +348,10 @@ export default function LiveRoomPage() {
     const rect = e.currentTarget.getBoundingClientRect();
 
     const gradients = [
-      { start: "#FF39B8", end: "#B026FF" },
-      { start: "#FF58D0", end: "#8B35FF" },
-      { start: "#F725A5", end: "#6D28D9" },
-      { start: "#FF72C6", end: "#A855FF" },
+      { start: "#FF8FB1", end: "#9D7BEA" },
+      { start: "#FF8FB1", end: "#60A5FA" },
+      { start: "#FF7AA2", end: "#9D7BEA" },
+      { start: "#FFA3C0", end: "#9D7BEA" },
     ];
 
     const gradient =
@@ -426,6 +465,11 @@ export default function LiveRoomPage() {
         setIsHost(user?.id === liveData.host_id);
         setLikeCount(Number(liveData.like_count || 0));
 
+        const loadedSettings = parseLiveSettings(liveData.settings);
+        applySettings(loadedSettings);
+        const hostViewing = user?.id === liveData.host_id;
+        let followsHost = false;
+
         if (user) {
           const { data: userProfile } = await supabase
             .from("profiles")
@@ -460,10 +504,24 @@ export default function LiveRoomPage() {
               .eq("following_id", liveData.host_id)
               .maybeSingle();
 
+            followsHost = !!follow;
+
             if (!cancelled) {
               setIsFollowing(!!follow);
             }
           }
+        }
+
+        if (!hostViewing && loadedSettings.audience === "followers" && !followsHost) {
+          setAccessDenied("followers");
+        }
+
+        if (hostViewing) {
+          const { count } = await supabase
+            .from("follows")
+            .select("follower_id", { count: "exact", head: true })
+            .eq("following_id", liveData.host_id);
+          followersAtStartRef.current = count ?? 0;
         }
 
         await loadTopDonors();
@@ -487,7 +545,7 @@ export default function LiveRoomPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, router, supabase, loadTopDonors]);
+  }, [id, router, supabase, loadTopDonors, applySettings]);
 
   // VÉRIFICATION DU RÔLE DE MODÉRATEUR
   useEffect(() => {
@@ -569,7 +627,7 @@ export default function LiveRoomPage() {
     };
   }, [id, currentUser?.id, supabase]);
 
-  // SYNCHRONISATION DES J'AIME EN TEMPS RÉEL
+  // SYNCHRONISATION DU LIVE EN TEMPS RÉEL : J'aime, réglages, fin du direct
   useEffect(() => {
     if (!id) return;
 
@@ -586,9 +644,20 @@ export default function LiveRoomPage() {
         (payload) => {
           const updatedLive = payload.new as {
             like_count?: number;
+            status?: string;
+            settings?: unknown;
           };
 
           setLikeCount(Number(updatedLive.like_count || 0));
+
+          // L'hôte est le seul à écrire les réglages : il garde sa copie locale.
+          if (!isHost && updatedLive.settings !== undefined) {
+            applySettings(parseLiveSettings(updatedLive.settings));
+          }
+
+          if (!isHost && updatedLive.status === "ended") {
+            setEndedForViewer(true);
+          }
         }
       )
       .subscribe();
@@ -596,7 +665,7 @@ export default function LiveRoomPage() {
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [id, supabase]);
+  }, [id, supabase, isHost, applySettings]);
 
   // ACTUALISATION DU TOP DONATEURS EN TEMPS RÉEL
   useEffect(() => {
@@ -862,16 +931,24 @@ export default function LiveRoomPage() {
     };
   }, [id, supabase, loadTopDonors]);
 
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
   // ENVOYER UN MESSAGE
   const handleSendMessage = async () => {
     const content = chatMessage.trim().slice(0, 500);
     if (!content || !currentUser?.id || !id) return;
     if (!chatReady || !chatChannelRef.current) {
       alert("Connexion au chat en cours. Réessaie dans un instant.");
+      return;
+    }
+    const blockReason = getCommentBlockReason({
+      settings: settingsRef.current,
+      userId: currentUser.id,
+      isFollowing,
+      isPrivileged: isHost || isModerator,
+      lastSentAt: lastSentAtRef.current,
+      content,
+    });
+    if (blockReason) {
+      alert(blockReason);
       return;
     }
     const { error } = await supabase.from("live_messages").insert({
@@ -884,6 +961,7 @@ export default function LiveRoomPage() {
       alert(error.message || "Le commentaire n'a pas pu être envoyé.");
       return;
     }
+    lastSentAtRef.current = Date.now();
     setChatMessage("");
   };
 
@@ -1214,6 +1292,275 @@ export default function LiveRoomPage() {
     }
   };
 
+  // BLOQUÉ PENDANT LE LIVE : le spectateur est sorti immédiatement
+  useEffect(() => {
+    if (!currentUser?.id || isHost) return;
+    if (liveSettings.blocked.some((user) => user.id === currentUser.id)) {
+      setAccessDenied("blocked");
+    }
+  }, [liveSettings.blocked, currentUser?.id, isHost]);
+
+  // LISTE DES SPECTATEURS (présence en temps réel)
+  useEffect(() => {
+    if (!id || !live?.id || accessDenied || endedForViewer || hostStats) return;
+    const hostId = live.host_id as string;
+    const key = currentUser?.id ?? `guest-${Math.random().toString(36).slice(2)}`;
+    const channel = supabase.channel(`live-presence-${id}`, { config: { presence: { key } } });
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        const state = channel.presenceState() as Record<
+          string,
+          Array<{ userId?: string | null; name?: string; avatar?: string | null }>
+        >;
+        const list: LiveViewer[] = Object.entries(state)
+          .map(([presenceKey, metas]) => ({
+            id: presenceKey,
+            userId: metas[0]?.userId ?? null,
+            name: metas[0]?.name || "Spectateur",
+            avatar: metas[0]?.avatar ?? null,
+          }))
+          .filter((viewer) => viewer.userId !== hostId);
+        setPresenceViewers(list);
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          void channel.track({ userId: currentUser?.id ?? null, name: userName, avatar: userAvatar });
+        }
+      });
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [id, live?.id, live?.host_id, currentUser?.id, userName, userAvatar, supabase, accessDenied, endedForViewer, hostStats]);
+
+  // PIC DE SPECTATEURS (pour le bilan de l'hôte)
+  useEffect(() => {
+    peakViewersRef.current = Math.max(peakViewersRef.current, liveViewerCount, presenceViewers.length);
+  }, [liveViewerCount, presenceViewers.length]);
+
+  // RÉGLAGES DU LIVE : enregistrés dans lives.settings et diffusés en temps réel
+  const updateLiveSettings = useCallback(
+    async (next: LiveSettings): Promise<boolean> => {
+      if (!live?.id || !isHost) return false;
+      const previous = settingsRef.current;
+      applySettings(next);
+      setSettingsSaving(true);
+      const message = await saveLiveSettings(supabase, live.id, next);
+      setSettingsSaving(false);
+      if (message) {
+        applySettings(previous);
+        alert(message);
+        return false;
+      }
+      return true;
+    },
+    [live?.id, isHost, supabase, applySettings]
+  );
+
+  const authorRef = (message: ChatMessage): LiveUserRef | null =>
+    message.userId &&
+    message.userId !== live?.host_id &&
+    message.userId !== currentUser?.id &&
+    !moderatorIds.includes(message.userId)
+      ? { id: message.userId, name: message.name }
+      : null;
+
+  const toggleMuteUser = async (target: LiveUserRef | null) => {
+    if (!target || !isHost) return;
+    const current = settingsRef.current;
+    const muted = current.muted.some((user) => user.id === target.id)
+      ? current.muted.filter((user) => user.id !== target.id)
+      : [...current.muted, target].slice(-200);
+    await updateLiveSettings({ ...current, muted });
+  };
+
+  const blockUser = async (target: LiveUserRef | null) => {
+    if (!target || !isHost) return;
+    if (!window.confirm(`Bloquer ${target.name} ? Il sera retiré du live et ne pourra pas revenir.`)) return;
+    const current = settingsRef.current;
+    if (current.blocked.some((user) => user.id === target.id)) return;
+    const saved = await updateLiveSettings({
+      ...current,
+      blocked: [...current.blocked, target].slice(-500),
+      muted: current.muted.filter((user) => user.id !== target.id),
+    });
+    // Côté serveur : exclusion de LiveKit + refus d'un nouveau jeton.
+    if (saved) await callBlockApi(target.id, "block");
+  };
+
+  const callBlockApi = async (userId: string, action: "block" | "unblock") => {
+    try {
+      const response = await fetch("/api/live/block", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ live_id: id, user_id: userId, action }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        alert(result.error || "Le blocage n'a pas pu être appliqué côté serveur.");
+      }
+    } catch (error) {
+      console.error("Blocage serveur :", error);
+    }
+  };
+
+  // Réglages modifiés depuis la feuille : un spectateur débloqué retrouve l'accès côté serveur.
+  const handleSettingsChange = async (next: LiveSettings) => {
+    const removed = settingsRef.current.blocked.filter((user) => !next.blocked.some((u) => u.id === user.id));
+    const saved = await updateLiveSettings(next);
+    if (saved) for (const user of removed) await callBlockApi(user.id, "unblock");
+  };
+
+  const pinComment = async (message: { id: string; userId?: string | null; name: string; text: string; avatar: string | null }) => {
+    if (!isHost) return;
+    await updateLiveSettings({
+      ...settingsRef.current,
+      pinned: { id: message.id, userId: message.userId ?? null, name: message.name, text: message.text, avatar: message.avatar },
+    });
+    setActiveCommentMenuId(null);
+  };
+
+  const unpinComment = () => {
+    void updateLiveSettings({ ...settingsRef.current, pinned: null });
+  };
+
+  // SONDAGES
+  const activePoll = liveSettings.poll;
+
+  const loadPollVotes = useCallback(
+    async (pollId: string) => {
+      if (!id) return;
+      const { data, error } = await supabase
+        .from("live_poll_votes")
+        .select("option_id,user_id")
+        .eq("live_id", id)
+        .eq("poll_id", pollId)
+        .limit(5000);
+      if (error || !data) {
+        if (error) console.error("Chargement des votes :", error);
+        return;
+      }
+      const counts: Record<string, number> = {};
+      let mine: string | null = null;
+      data.forEach((row) => {
+        counts[row.option_id] = (counts[row.option_id] || 0) + 1;
+        if (row.user_id === currentUser?.id) mine = row.option_id;
+      });
+      setPollCounts(counts);
+      setMyPollVote(mine);
+    },
+    [id, supabase, currentUser?.id]
+  );
+
+  useEffect(() => {
+    if (!id || !activePoll?.id) {
+      setPollCounts({});
+      setMyPollVote(null);
+      return;
+    }
+    const pollId = activePoll.id;
+    void loadPollVotes(pollId);
+    const channel = supabase
+      .channel(`live-poll-${id}-${pollId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "live_poll_votes", filter: `live_id=eq.${id}` },
+        () => {
+          if (pollReloadTimerRef.current !== null) window.clearTimeout(pollReloadTimerRef.current);
+          pollReloadTimerRef.current = window.setTimeout(() => void loadPollVotes(pollId), 400);
+        }
+      )
+      .subscribe();
+    return () => {
+      if (pollReloadTimerRef.current !== null) window.clearTimeout(pollReloadTimerRef.current);
+      void supabase.removeChannel(channel);
+    };
+  }, [id, activePoll?.id, supabase, loadPollVotes]);
+
+  const launchPoll = async (poll: LivePoll) => {
+    if (await updateLiveSettings({ ...settingsRef.current, poll })) setIsPollComposerOpen(false);
+  };
+
+  const closePoll = () => {
+    const current = settingsRef.current;
+    if (current.poll) void updateLiveSettings({ ...current, poll: { ...current.poll, status: "closed" } });
+  };
+
+  const removePoll = () => {
+    void updateLiveSettings({ ...settingsRef.current, poll: null });
+  };
+
+  const handleVotePoll = async (optionId: string) => {
+    const poll = settingsRef.current.poll;
+    if (!poll || poll.status !== "open" || myPollVote) return;
+    if (!currentUser?.id) {
+      router.push("/auth/login");
+      return;
+    }
+    setMyPollVote(optionId);
+    setPollCounts((previous) => ({ ...previous, [optionId]: (previous[optionId] || 0) + 1 }));
+    const { error } = await supabase.from("live_poll_votes").insert({
+      live_id: id,
+      poll_id: poll.id,
+      user_id: currentUser.id,
+      option_id: optionId,
+    });
+    if (error && error.code !== "23505") {
+      console.error("Vote du sondage :", error);
+      alert("Ton vote n’a pas pu être enregistré.");
+    }
+    void loadPollVotes(poll.id);
+  };
+
+  // BILAN DE FIN DE LIVE (hôte)
+  const buildHostStats = async (): Promise<HostEndStats> => {
+    const startedRaw = live?.started_at || live?.created_at;
+    const startedMs = startedRaw ? new Date(startedRaw).getTime() : NaN;
+    const durationSeconds = Number.isFinite(startedMs) ? Math.max(0, Math.round((Date.now() - startedMs) / 1000)) : 0;
+
+    let giftCoins = 0;
+    let giftCount = 0;
+    const { data: giftRows } = await supabase.from("live_gifts").select("total_price,quantity").eq("live_id", live.id);
+    (giftRows || []).forEach((row) => {
+      giftCoins += Number(row.total_price || 0);
+      giftCount += Number(row.quantity || 1);
+    });
+
+    let newFollowers = 0;
+    const { count: followersNow } = await supabase
+      .from("follows")
+      .select("follower_id", { count: "exact", head: true })
+      .eq("following_id", live.host_id);
+    if (followersNow != null && followersAtStartRef.current != null) {
+      newFollowers = Math.max(0, followersNow - followersAtStartRef.current);
+    }
+
+    // Ventes : meilleure tentative, nécessite une colonne orders.live_id. Sinon « — » est affiché.
+    let sales: HostEndStats["sales"] = null;
+    if (isSellerLive) {
+      const { data: orderRows, error: ordersError } = await supabase.from("orders").select("*").eq("live_id", live.id);
+      if (!ordersError && orderRows) {
+        const amount = orderRows.reduce(
+          (sum, row) => sum + Number(row.total_amount ?? row.total ?? row.total_price ?? 0),
+          0
+        );
+        sales = { count: orderRows.length, amount: amount > 0 ? amount : null };
+      }
+    }
+
+    return {
+      durationSeconds,
+      peakViewers: Math.max(peakViewersRef.current, liveViewerCount, presenceViewers.length),
+      likes: likeCount,
+      newFollowers,
+      giftCoins,
+      giftCount,
+      sales,
+      showSales: isSellerLive,
+    };
+  };
+
   // TERMINER LE LIVE
   const handleEndLive = async () => {
     if (!live || !isHost) return;
@@ -1229,7 +1576,8 @@ export default function LiveRoomPage() {
       return;
     }
 
-    router.replace("/");
+    // Le bilan remplace la page : la caméra et le micro de l'hôte sont coupés.
+    setHostStats(await buildHostStats());
   };
 
   // ACHETER LE PRODUIT
@@ -1268,6 +1616,78 @@ export default function LiveRoomPage() {
     );
   }
 
+  if (hostStats) {
+    return (
+      <LiveEndHostScreen
+        hostName={hostName}
+        hostAvatar={live.profiles?.avatar_url}
+        stats={hostStats}
+        onClose={() => router.replace("/")}
+      />
+    );
+  }
+
+  if (endedForViewer) {
+    const startedRaw = live.started_at || live.created_at;
+    const startedMs = startedRaw ? new Date(startedRaw).getTime() : NaN;
+    return (
+      <LiveEndViewerScreen
+        hostName={hostName}
+        hostAvatar={live.profiles?.avatar_url}
+        durationSeconds={Number.isFinite(startedMs) ? Math.max(0, Math.round((Date.now() - startedMs) / 1000)) : null}
+        likes={likeCount}
+        canFollow={!!currentUser && !isHost}
+        isFollowing={isFollowing}
+        followLoading={followLoading}
+        onFollow={() => void handleFollow()}
+        onClose={() => router.replace("/")}
+      />
+    );
+  }
+
+  if (accessDenied) {
+    return (
+      <div className="flex h-[100dvh] flex-col items-center justify-center bg-black px-8 text-center text-white">
+        <p className="text-lg font-extrabold">
+          {accessDenied === "blocked" ? "Tu ne peux plus rejoindre ce live" : "Live réservé aux abonnés"}
+        </p>
+        <p className="mt-2 text-sm text-white/60">
+          {accessDenied === "blocked"
+            ? "L’hôte t’a retiré de ce direct."
+            : `Abonne-toi à ${hostName} pour rejoindre ce direct.`}
+        </p>
+        {accessDenied === "followers" && currentUser && (
+          <button
+            type="button"
+            disabled={followLoading}
+            onClick={async () => {
+              await handleFollow();
+              setAccessDenied(null);
+            }}
+            className="mt-6 rounded-full bg-moshi-gradient px-8 py-3 text-sm font-extrabold disabled:opacity-60"
+          >
+            Suivre {hostName}
+          </button>
+        )}
+        <button type="button" onClick={() => router.replace("/")} className="mt-3 rounded-full bg-white/10 px-8 py-3 text-sm font-bold">
+          Retour à l’accueil
+        </button>
+      </div>
+    );
+  }
+
+  const commentLockedMessage =
+    currentUser && !isHost && !isModerator
+      ? getCommentBlockReason({
+          settings: liveSettings,
+          userId: currentUser.id,
+          isFollowing,
+          isPrivileged: false,
+          lastSentAt: 0,
+          content: "",
+        })
+      : null;
+
   return (
     <main
       className="fixed inset-0 z-[100] h-[100dvh] w-full overflow-hidden bg-black text-white"
@@ -1282,6 +1702,7 @@ export default function LiveRoomPage() {
         isHost={isHost}
         onControlsReady={setMediaControls}
         onViewerCountChange={setLiveViewerCount}
+        videoFilter={isHost ? buildFilterCss(liveSettings.filterId, liveSettings.beauty) : undefined}
       />
 
       <div className="pointer-events-none absolute inset-0 z-[5] bg-gradient-to-b from-black/45 via-transparent to-black/65" />
@@ -1309,48 +1730,24 @@ export default function LiveRoomPage() {
         />
       )}
 
-      <header className="pointer-events-none absolute left-0 right-0 top-0 z-30 px-3 pt-[max(env(safe-area-inset-top),12px)]">
-        <div className="flex items-start justify-between gap-2">
-          <div className="pointer-events-auto flex min-w-0 max-w-[55%] items-center gap-2 rounded-full border border-white/10 bg-black/40 p-1.5 pr-3 backdrop-blur-xl">
-            <Link href={`/profile/${live.host_id}?returnToLive=${live.id}`} className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/25 bg-zinc-800" aria-label={`Voir le profil de ${hostName}`}>
-              {live.profiles?.avatar_url ? <Image src={live.profiles.avatar_url} alt={hostName} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-sm font-bold">{hostName.charAt(0)}</span>}
-            </Link>
-            <div className="min-w-0">
-              <div className="flex min-w-0 items-center gap-1">
-                <p className="max-w-[145px] truncate text-xs font-bold text-white">{hostName}</p>
-                {(live.profiles?.is_verified || live.profiles?.role === "admin") && <VerifiedBadge size={16} />}
-                {isHost && <LiveRoleBadge role="host" compact />}
-              </div>
-              <p className="mt-0.5 text-[10px] leading-none text-white/75">♥ {likeCount.toLocaleString("fr-FR")} J’aime</p>
-            </div>
-            {!isHost && (!isFollowing || followConfirmationVisible) && <button type="button" onClick={handleFollow} disabled={followLoading || isFollowing} className={"ml-1 shrink-0 rounded-full px-2.5 py-1.5 text-[9px] font-extrabold text-white transition-all duration-300 disabled:opacity-70 " + (isFollowing ? "bg-white/15 text-white/75" : "bg-gradient-to-r from-violet-600 via-fuchsia-500 to-sky-500")}>{followLoading ? "…" : isFollowing ? "Suivi ✓" : "+ Suivre"}</button>}
-          </div>
-
-          <div className="pointer-events-auto flex shrink-0 items-center gap-2">
-            <div className="flex -space-x-2">
-              {topDonors.slice(0,3).map((donor) => (
-                <div key={donor.id} className="relative h-6 w-6 overflow-hidden rounded-full border-2 border-zinc-950 bg-zinc-700">
-                  {donor.avatar_url ? <Image src={donor.avatar_url} alt={donor.username || "Spectateur"} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-[9px] font-bold">{(donor.username || donor.full_name || "?").charAt(0)}</span>}
-                </div>
-              ))}
-            </div>
-            <div className="flex h-7 items-center gap-1 rounded-full border border-white/10 bg-black/40 px-2 text-[10px] font-semibold backdrop-blur-xl">
-              <Eye size={13} className="text-white/85" />
-              <span className="tabular-nums">{liveViewerCount.toLocaleString("fr-FR")}</span>
-            </div>
-            {isHost && <button type="button" onClick={() => setIsEndLiveConfirmOpen(true)} aria-label="Quitter et terminer le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
-            {!isHost && <button type="button" onClick={() => router.back()} aria-label="Quitter le live" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><X size={19} /></button>}
-          </div>
-        </div>
-
-        <div className="pointer-events-auto mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-[10px] font-semibold text-white/90 backdrop-blur-xl">
-          <Crown size={12} className="fill-amber-400 text-amber-300" />
-          Top donateurs
-          {topDonors.length > 0 && <span className="text-white/55">· {topDonors.length}</span>}
-        </div>
-        {isModerator && !isHost && <div className="pointer-events-none mt-2 inline-flex items-center gap-1.5 rounded-full border border-violet-300/25 bg-black/40 px-2.5 py-1 text-[9px] font-bold text-violet-100 backdrop-blur-xl"><ShieldCheck size={11} className="text-fuchsia-300" /> Mode modérateur</div>}
-        {live.profiles?.country && <span className="ml-2 mt-1 inline-flex rounded-full border border-white/10 bg-black/35 px-2 py-1 text-[10px] text-white/75 backdrop-blur-xl">{getFlag(live.profiles.country)}</span>}
-      </header>
+      <LiveTopBar
+        liveId={live.id}
+        hostId={live.host_id}
+        hostName={hostName}
+        hostAvatar={live.profiles?.avatar_url}
+        hostCountry={live.profiles?.country}
+        hostVerified={!!(live.profiles?.is_verified || live.profiles?.role === "admin")}
+        isHost={isHost}
+        isModerator={isModerator}
+        likeCount={likeCount}
+        viewerCount={liveViewerCount}
+        topDonors={topDonors}
+        isFollowing={isFollowing}
+        followLoading={followLoading}
+        followConfirmationVisible={followConfirmationVisible}
+        onFollow={handleFollow}
+        onClose={() => (isHost ? setIsEndLiveConfirmOpen(true) : router.back())}
+      />
 
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
         {hearts.map((heart) => {
@@ -1401,38 +1798,34 @@ export default function LiveRoomPage() {
         })}
       </div>
 
-      <section className="pointer-events-none absolute bottom-[76px] left-3 z-30 flex max-h-[30dvh] w-[min(72%,320px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_78%,transparent_100%)] [scrollbar-width:none]">
-        {messages.slice(-12).map((message) => (
-          <div key={message.id} onTouchStart={() => { if (isModerator || isHost) { commentLongPressRef.current = window.setTimeout(() => setActiveCommentMenuId(message.id), 500); } }} onTouchEnd={() => { if (commentLongPressRef.current !== null) window.clearTimeout(commentLongPressRef.current); commentLongPressRef.current = null; }} onTouchMove={() => { if (commentLongPressRef.current !== null) window.clearTimeout(commentLongPressRef.current); commentLongPressRef.current = null; }} onContextMenu={(event) => { if (isModerator || isHost) { event.preventDefault(); setActiveCommentMenuId(message.id); } }} className="pointer-events-auto flex items-end gap-1.5">
-            <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-white/20 bg-zinc-800/90">
-              {message.avatar ? <Image src={message.avatar} alt={message.name} fill className="object-cover" unoptimized /> : <span className="flex h-full items-center justify-center text-[8px] font-bold">{message.name.charAt(0)}</span>}
-            </div>
-            <div className={cn("max-w-full rounded-2xl px-2.5 py-1.5 backdrop-blur-md", message.isGift ? "bg-gradient-to-r from-violet-600/65 to-pink-500/65" : message.isJoin ? "bg-sky-500/25" : "bg-black/35")}>
-              <div className="flex items-center gap-1">
-                {message.userId ? <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="max-w-[130px] truncate text-[11px] font-bold text-fuchsia-200">{message.name}</Link> : <p className={cn("max-w-[130px] truncate text-[11px] font-bold", message.isJoin ? "text-sky-200" : "text-fuchsia-200")}>{message.name}</p>}
-                {(message.userId === live.host_id || (message.userId && moderatorIds.includes(message.userId)) || (isModerator && message.userId === currentUser?.id)) && <LiveRoleBadge role={message.userId === live.host_id ? "host" : "moderator"} compact />}
-                <button type="button" onClick={() => setActiveCommentMenuId((current) => current === message.id ? null : message.id)} className="rounded-full p-0.5 text-white/70" aria-label={"Options du commentaire de " + message.name}><MoreHorizontal size={12} /></button>
-              </div>
-              <p className="break-words text-[12px] leading-snug text-white">{message.text}</p>
-              {activeCommentMenuId === message.id && (
-                <div className="pointer-events-auto absolute left-8 z-[80] mt-1 min-w-[180px] rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 text-white shadow-xl backdrop-blur-xl">
-                  <button type="button" onClick={() => handleReplyToComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Répondre</button>
-                  <button type="button" disabled={commentActionLoading} onClick={() => void handleReportComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">Signaler</button>
-                  <button type="button" disabled={commentActionLoading || !message.userId || message.userId === currentUser?.id} onClick={() => void handleFollowCommentAuthor(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10 disabled:opacity-50">S’abonner / ne plus suivre</button>
-                  {message.userId && <Link href={"/profile/" + message.userId + "?returnToLive=" + encodeURIComponent(id)} onClick={() => setActiveCommentMenuId(null)} className="block rounded-lg px-3 py-2 text-xs hover:bg-white/10">Voir le profil</Link>}
-                  <button type="button" onClick={() => handleTranslateComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs hover:bg-white/10">Traduire en français</button>
-                  {(isModerator || isHost) && message.userId !== live.host_id && !(message.userId && moderatorIds.includes(message.userId)) && <button type="button" disabled={commentActionLoading} onClick={() => void handleDeleteLiveComment(message)} className="block w-full rounded-lg px-3 py-2 text-left text-xs font-bold text-red-300 hover:bg-red-500/10 disabled:opacity-50">Supprimer le commentaire</button>}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-        <div ref={chatEndRef} />
-      </section>
+      <LiveChatFeed
+        liveId={live.id}
+        hostId={live.host_id}
+        moderatorIds={moderatorIds}
+        currentUserId={currentUser?.id ?? null}
+        isHost={isHost}
+        isModerator={isModerator}
+        messages={messages}
+        activeMenuId={activeCommentMenuId}
+        onMenuChange={setActiveCommentMenuId}
+        busy={commentActionLoading}
+        onReply={handleReplyToComment}
+        onReport={(message) => void handleReportComment(message)}
+        onFollowAuthor={(message) => void handleFollowCommentAuthor(message)}
+        onTranslate={handleTranslateComment}
+        onDelete={handleDeleteLiveComment}
+        pinned={liveSettings.pinned}
+        canHostActions={isHost}
+        mutedIds={liveSettings.muted.map((user) => user.id)}
+        onPin={(message) => void pinComment(message)}
+        onUnpin={unpinComment}
+        onMuteAuthor={(message) => { void toggleMuteUser(authorRef(message)); setActiveCommentMenuId(null); }}
+        onBlockAuthor={(message) => { void blockUser(authorRef(message)); setActiveCommentMenuId(null); }}
+      />
 
       {pendingCommentDeletion && (
         <div className="absolute inset-0 z-[110] flex items-center justify-center bg-black/75 p-5 backdrop-blur-sm">
-          <section role="dialog" aria-modal="true" aria-labelledby="delete-live-comment-title" className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#171020] p-5 shadow-2xl">
+          <section role="dialog" aria-modal="true" aria-labelledby="delete-live-comment-title" className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#111111] p-5 shadow-2xl">
             <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-red-500/15 text-red-300"><ShieldCheck size={22} /></div>
             <h2 id="delete-live-comment-title" className="text-base font-extrabold text-white">Supprimer ce commentaire ?</h2>
             <p className="mt-2 rounded-xl bg-white/[0.06] p-3 text-xs leading-relaxed text-white/70">{pendingCommentDeletion.text}</p>
@@ -1445,78 +1838,48 @@ export default function LiveRoomPage() {
         </div>
       )}
 
-      {live.product && (
-        <div className="pointer-events-auto absolute bottom-[calc(76px+30dvh)] left-3 right-3 z-40">
-          <button
-            onClick={handleBuyProduct}
-            className="flex w-full items-center gap-3 rounded-2xl bg-white/95 p-2.5 text-left text-zinc-900 shadow-xl"
-          >
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-100">
-              {live.product.image_url ? (
-                <Image
-                  src={live.product.image_url}
-                  alt={live.product.title || "Produit"}
-                  fill
-                  className="object-cover"
-                  unoptimized
-                />
-              ) : (
-                <ShoppingBag className="m-auto mt-4 text-zinc-400" />
-              )}
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <p className="text-[9px] font-bold text-pink-600">
-                Produit épinglé
-              </p>
-
-              <p className="truncate text-xs font-bold">
-                {live.product.title}
-              </p>
-
-              <p className="text-sm font-extrabold text-purple-700">
-                {Number(live.product.price || 0).toLocaleString("fr-FR")} FCFA
-              </p>
-            </div>
-
-            <span className="flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2 text-xs font-bold text-white">
-              <ShoppingBag size={14} />
-              Acheter
-            </span>
-          </button>
-        </div>
+      {isSellerLive && live.product && (
+        <LiveProductCard product={live.product} onBuy={handleBuyProduct} />
       )}
 
-      {isHost ? (
-        <div className="pointer-events-auto absolute bottom-0 left-0 right-0 z-50 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-3">
-          <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
-            <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 backdrop-blur-xl">
-              <Smile size={17} className="shrink-0 text-white/75" />
-              <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
-              <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={15} /></button>
-            </div>
-            <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 to-pink-500 text-white"><Gift size={20} /></button>
-            <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-xl"><Share2 size={19} /></button>
-            <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white backdrop-blur-xl"><MoreHorizontal size={21} /></button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <div className="pointer-events-auto absolute bottom-0 left-0 right-0 z-50 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2">
-            <div className="mx-auto flex w-full max-w-2xl items-center gap-2">
-              <div className="flex h-11 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-3 backdrop-blur-xl">
-                <Smile size={16} className="shrink-0 text-white/75" />
-                <input value={chatMessage} onChange={(e) => setChatMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") void handleSendMessage(); }} placeholder="Ajouter un commentaire…" aria-label="Écrire un commentaire" className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/65" />
-                <button type="button" onClick={() => void handleSendMessage()} aria-label="Envoyer le commentaire" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white"><Send size={15} /></button>
-              </div>
-              <button type="button" onClick={() => setIsGiftPanelOpen(true)} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-sky-500 text-white"><Gift size={20} /></button>
-              {!isHost && <button type="button" onClick={() => void handleQuickLike()} aria-label="J’aime" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-pink-400 backdrop-blur-xl"><Heart size={20} className="fill-pink-500" /><span className="absolute -top-1 -right-1 rounded-full bg-black/80 px-1 text-[8px] font-bold text-white">{likeCount.toLocaleString("fr-FR")}</span></button>}
-              <button type="button" onClick={handleShare} aria-label="Partager le live" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19} /></button>
-              <button type="button" onClick={() => setIsMoreOpen(true)} aria-label="Plus d’options" className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21} />{isModerator && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-gradient-to-r from-violet-500 to-pink-500" />}</button>
-            </div>
-          </div>
-        </>
+      {activePoll && (
+        <LivePollCard
+          poll={activePoll}
+          counts={pollCounts}
+          myVote={myPollVote}
+          canVote={!isHost && !!currentUser}
+          isHost={isHost}
+          onVote={(optionId) => void handleVotePoll(optionId)}
+          onClosePoll={closePoll}
+          onRemovePoll={removePoll}
+        />
       )}
+
+      <LiveBottomBar
+        isHost={isHost}
+        isModerator={isModerator}
+        chatMessage={chatMessage}
+        onChatChange={setChatMessage}
+        onSend={() => void handleSendMessage()}
+        onGift={() => setIsGiftPanelOpen(true)}
+        onShare={handleShare}
+        onMore={() => setIsMoreOpen(true)}
+        onLike={() => void handleQuickLike()}
+        likeCount={likeCount}
+        showShop={isSellerLive}
+        hasPinnedProduct={!!live.product}
+        commentLockedMessage={commentLockedMessage}
+        onShop={() => (isHost ? void openLiveProducts() : setIsShopSheetOpen(true))}
+      />
+
+      <LiveShopSheet
+        open={isShopSheetOpen && !isHost}
+        onClose={() => setIsShopSheetOpen(false)}
+        hostId={live.host_id}
+        pinnedProductId={live.product?.id ?? null}
+        onBuy={(productId) => router.push(`/shop/${productId}`)}
+      />
+
       {isEndLiveConfirmOpen && isHost && (
         <div className="absolute inset-0 z-[95] flex items-center justify-center bg-black/65 px-6 backdrop-blur-sm" onClick={() => setIsEndLiveConfirmOpen(false)}>
           <section role="dialog" aria-modal="true" aria-labelledby="end-live-title" className="w-full max-w-xs rounded-3xl border border-white/10 bg-zinc-950 p-5 text-center shadow-2xl" onClick={(event) => event.stopPropagation()}>
@@ -1536,10 +1899,11 @@ export default function LiveRoomPage() {
           <section className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950/95 p-5 pb-[max(env(safe-area-inset-bottom),24px)] backdrop-blur-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-white">Plus d’options</p><p className="mt-0.5 text-[10px] text-white/45">Interactions du live</p></div><button type="button" onClick={() => setIsMoreOpen(false)} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10"><X size={17}/></button></div>
             <button type="button" onClick={() => { setIsMoreOpen(false); void handleRequestToJoin(); }} disabled={guestRequestLoading || guestRequestSent} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left disabled:opacity-60">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-600/35 to-pink-500/35 text-fuchsia-200"><UserPlus size={19}/></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-600/35 to-pink-500/35 text-moshi-pink"><UserPlus size={19}/></span>
               <span className="min-w-0 flex-1"><span className="block text-xs font-bold text-white">{guestRequestSent ? "Demande envoyée" : "Demander à rejoindre"}</span><span className="mt-0.5 block text-[10px] text-white/45">{guestRequestLoading ? "Envoi de la demande…" : "Rejoindre le direct en tant qu’invité"}</span></span><span className="text-xs text-white/50">›</span>
             </button>
             <button type="button" onClick={handleShare} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><Share2 size={18}/></span><span className="text-xs font-bold text-white">Partager le live</span></button>
+            <button type="button" onClick={() => { setIsMoreOpen(false); setIsQuestionsOpen(true); }} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><HelpCircle size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-white">Poser une question</span><span className="mt-0.5 block text-[10px] text-white/45">Envoyée à l’hôte</span></span></button>
           </section>
         </div>
       )}
@@ -1575,6 +1939,9 @@ export default function LiveRoomPage() {
                       {mediaControls?.cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
                       {mediaControls?.cameraEnabled ? "Couper la caméra" : "Activer la caméra"}
                     </button>
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      <RefreshCw size={18} /> Retourner la caméra
+                    </button>
                   </div>
                 </section>
               )}
@@ -1585,6 +1952,7 @@ export default function LiveRoomPage() {
                 <div className="grid grid-cols-3 gap-2">
                   {isSellerLive && isHost && <button type="button" onClick={() => { setIsMoreOpen(false); void openLiveProducts(); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Package size={22} /><span className="text-[11px]">Produits</span></button>}
                   <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-invite")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><UserPlus size={22} /><span className="text-[11px]">Invités</span></button>
+                  <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guests")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Users size={22} /><span className="text-[11px]">Liste invités</span></button>
                   {isHost && <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-match")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><BoxingGloves /><span className="text-[11px]">Match</span></button>}
                   <button type="button" onClick={() => { setIsMoreOpen(false); window.dispatchEvent(new Event("moshi-open-guest-requests")); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                     <ClipboardList size={22} /><span className="text-[11px]">Demandes</span>
@@ -1594,6 +1962,10 @@ export default function LiveRoomPage() {
                       <ShieldCheck size={22} /><span className="text-[11px]">Modérateurs</span>
                     </button>
                   )}
+                  {isHost && <button type="button" onClick={() => { setIsMoreOpen(false); setIsSettingsOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Settings size={22} /><span className="text-[11px]">Réglages</span></button>}
+                  <button type="button" onClick={() => { setIsMoreOpen(false); setIsViewersOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><Eye size={22} /><span className="text-[11px]">Spectateurs</span></button>
+                  {isHost && <button type="button" onClick={() => { setIsMoreOpen(false); setIsPollComposerOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><BarChart3 size={22} /><span className="text-[11px]">Sondage</span></button>}
+                  {isHost && <button type="button" onClick={() => { setIsMoreOpen(false); setIsQuestionsOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3"><HelpCircle size={22} /><span className="text-[11px]">Questions</span></button>}
                   <button type="button" onClick={() => { setIsMoreOpen(false); setIsSoundboardOpen(true); }} className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/5 p-3">
                     <Music size={22} /><span className="text-[11px]">Musique</span>
                   </button>
@@ -1646,7 +2018,7 @@ export default function LiveRoomPage() {
               <button type="button" onClick={() => setIsLiveProductsOpen(false)} aria-label="Fermer"><X size={22} /></button>
             </div>
             {live.product && (
-              <button type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(null)} className="mb-3 w-full rounded-xl border border-pink-400/40 bg-pink-500/10 px-4 py-3 text-left text-sm font-semibold text-pink-200 disabled:opacity-50">
+              <button type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(null)} className="mb-3 w-full rounded-xl border border-moshi-pink/40 bg-moshi-pink/10 px-4 py-3 text-left text-sm font-semibold text-white disabled:opacity-50">
                 Retirer le produit actuellement épinglé
               </button>
             )}
@@ -1657,7 +2029,7 @@ export default function LiveRoomPage() {
                 <Package className="mx-auto mb-2 text-white/60" size={28} />
                 <p className="text-sm font-semibold">Aucun produit disponible</p>
                 <p className="mt-1 text-xs text-white/55">Ajoute des produits en stock dans ta boutique pour les présenter ici.</p>
-                <button type="button" onClick={() => router.push("/seller")} className="mt-4 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-5 py-2.5 text-xs font-bold">Ouvrir ma boutique</button>
+                <button type="button" onClick={() => router.push("/seller")} className="mt-4 rounded-full bg-gradient-to-r from-moshi-pink to-moshi-purple px-5 py-2.5 text-xs font-bold">Ouvrir ma boutique</button>
               </div>
             ) : (
               <div className="space-y-2">
@@ -1666,7 +2038,7 @@ export default function LiveRoomPage() {
                   const image = Array.isArray(product.images) ? product.images.find((item: any) => typeof item === "string" ? item.trim() : typeof item?.url === "string" && item.url.trim()) : null;
                   const imageUrl = typeof image === "string" ? image : image?.url || null;
                   return (
-                    <button key={product.id} type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(product)} className={cn("flex w-full items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-50", isPinned ? "border-purple-300 bg-purple-500/20" : "border-white/10 bg-white/5")}>
+                    <button key={product.id} type="button" disabled={liveProductSaving} onClick={() => void handlePinLiveProduct(product)} className={cn("flex w-full items-center gap-3 rounded-2xl border p-3 text-left disabled:opacity-50", isPinned ? "border-moshi-purple bg-moshi-purple/20" : "border-white/10 bg-white/5")}>
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/10">
                         {imageUrl ? <Image src={imageUrl} alt={product.title} width={56} height={56} className="h-full w-full object-cover" unoptimized /> : <Package size={22} className="text-white/50" />}
                       </div>
@@ -1733,6 +2105,44 @@ export default function LiveRoomPage() {
         }
         balance={walletBalance}
         liveId={live.id}
+      />
+
+      <LiveSettingsSheet
+        open={isHost && isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={liveSettings}
+        saving={settingsSaving}
+        onChange={(next) => void handleSettingsChange(next)}
+      />
+
+      <LiveViewersSheet
+        open={(isHost || isModerator) && isViewersOpen}
+        onClose={() => setIsViewersOpen(false)}
+        viewers={presenceViewers}
+        totalCount={liveViewerCount}
+        canManage={isHost}
+        moderatorIds={moderatorIds}
+        currentUserId={currentUser?.id ?? null}
+        mutedIds={liveSettings.muted.map((user) => user.id)}
+        onMute={(viewer) => void toggleMuteUser(viewer.userId ? { id: viewer.userId, name: viewer.name } : null)}
+        onBlock={(viewer) => void blockUser(viewer.userId ? { id: viewer.userId, name: viewer.name } : null)}
+      />
+
+      <LivePollComposer
+        open={isHost && isPollComposerOpen}
+        onClose={() => setIsPollComposerOpen(false)}
+        hasActivePoll={!!activePoll}
+        onLaunch={(poll) => void launchPoll(poll)}
+      />
+
+      <LiveQuestionsSheet
+        open={isQuestionsOpen}
+        onClose={() => setIsQuestionsOpen(false)}
+        supabase={supabase}
+        liveId={live.id}
+        currentUserId={currentUser?.id ?? null}
+        isHost={isHost}
+        onPin={(question) => void pinComment(question)}
       />
 
       <Soundboard
