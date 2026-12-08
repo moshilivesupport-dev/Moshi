@@ -29,7 +29,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   const [copied, setCopied] = useState(false);
   const headerTouchStartY = useRef<number | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/video/${videoId}` : `/videos/${videoId}`;
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/videos/${videoId}` : `/videos/${videoId}`;
 
   useEffect(() => {
     let active = true;
