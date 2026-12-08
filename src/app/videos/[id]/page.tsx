@@ -15,6 +15,7 @@ import {
   Bookmark,
   Download,
   Loader2,
+  Play,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
@@ -52,7 +53,8 @@ export default function VideoDetailPage() {
 
   const [video, setVideo] = useState<Video | null>(null);
   const [loading, setLoading] = useState(true);
-  const [muted, setMuted] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
@@ -65,6 +67,8 @@ export default function VideoDetailPage() {
   const [pageError, setPageError] = useState("");
   const [playlistIds, setPlaylistIds] = useState<string[]>([]);
   const touchStartY = useRef<number | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const didSwipeRef = useRef(false);
 
   const playbackUrl = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}`
@@ -233,6 +237,87 @@ export default function VideoDetailPage() {
   }, [loadVideo]);
 
   useEffect(() => {
+    const element = videoRef.current;
+    if (!element || !video?.id) return;
+
+    let cancelled = false;
+    element.pause();
+    element.currentTime = 0;
+    element.muted = false;
+    setMuted(false);
+    setIsPlaying(false);
+
+    const startPlayback = async () => {
+      try {
+        await element.play();
+        if (!cancelled) setIsPlaying(true);
+      } catch {
+        // iOS/Safari bloque souvent l'autoplay avec le son.
+        // On tente alors la lecture automatique muette, puis l'utilisateur
+        // peut activer le son avec le bouton dédié.
+        if (cancelled) return;
+        element.muted = true;
+        setMuted(true);
+        try {
+          await element.play();
+          if (!cancelled) setIsPlaying(true);
+        } catch {
+          if (!cancelled) setIsPlaying(false);
+        }
+      }
+    };
+
+    void startPlayback();
+    return () => {
+      cancelled = true;
+      element.pause();
+    };
+  }, [video?.id]);
+
+  const togglePlayback = async () => {
+    const element = videoRef.current;
+    if (!element) return;
+
+    if (!element.paused) {
+      element.pause();
+      setIsPlaying(false);
+      return;
+    }
+
+    try {
+      element.muted = muted;
+      await element.play();
+      setIsPlaying(true);
+    } catch {
+      element.muted = true;
+      setMuted(true);
+      try {
+        await element.play();
+        setIsPlaying(true);
+      } catch {
+        setIsPlaying(false);
+      }
+    }
+  };
+
+  const toggleSound = async () => {
+    const element = videoRef.current;
+    if (!element) return;
+    const nextMuted = !muted;
+    element.muted = nextMuted;
+    setMuted(nextMuted);
+    if (!nextMuted && element.paused) {
+      try {
+        await element.play();
+        setIsPlaying(true);
+      } catch {
+        element.muted = true;
+        setMuted(true);
+      }
+    }
+  };
+
+  useEffect(() => {
     let active = true;
     const loadProfilePlaylist = async () => {
       if (source !== "profile" || !profileId) {
@@ -297,7 +382,10 @@ export default function VideoDetailPage() {
     touchStartY.current = null;
     if (startY === null || endY === undefined) return;
     const delta = startY - endY;
-    if (Math.abs(delta) >= 55) moveInProfilePlaylist(delta > 0 ? 1 : -1);
+    if (Math.abs(delta) >= 55) {
+      didSwipeRef.current = true;
+      moveInProfilePlaylist(delta > 0 ? 1 : -1);
+    }
   };
 
   const toggleLike = async () => {
@@ -512,6 +600,7 @@ export default function VideoDetailPage() {
       </header>
 
       <video
+        ref={videoRef}
         src={playbackUrl}
         className="absolute inset-0 h-full w-full object-cover"
         autoPlay
@@ -519,8 +608,25 @@ export default function VideoDetailPage() {
         muted={muted}
         playsInline
         controls={false}
+        onClick={() => {
+          if (didSwipeRef.current) {
+            didSwipeRef.current = false;
+            return;
+          }
+          void togglePlayback();
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
         onError={() => setPageError("Cette vidéo ne peut pas être lue.")}
       />
+
+      {!isPlaying && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-sm">
+            <Play size={30} fill="currentColor" />
+          </span>
+        </div>
+      )}
 
       {source === "profile" && playlistIds.length > 1 && (
         <div className="absolute right-4 top-5 z-30 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur">
@@ -643,7 +749,7 @@ export default function VideoDetailPage() {
 
       <button
         type="button"
-        onClick={() => setMuted((value) => !value)}
+        onClick={() => void toggleSound()}
         className="absolute bottom-24 left-4 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white"
         aria-label={muted ? "Activer le son" : "Couper le son"}
       >
