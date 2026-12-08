@@ -956,12 +956,12 @@ export default function ProfileView({
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-[2px] p-1">
-            {videos.map((video) => (
+            {videos.map((video, index) => (
               <div
                 key={video.id}
                 className="relative aspect-[9/16] bg-gray-900 overflow-hidden rounded-lg"
               >
-                <Link href={`/videos/${video.id}`}>
+                <Link href={`/videos/${video.id}?source=profile&profileId=${encodeURIComponent(profile.id)}&tab=${activeTab}&index=${index}`}>
                   <video
                     src={`${video.url}#t=0.1`}
                     muted
