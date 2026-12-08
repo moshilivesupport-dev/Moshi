@@ -37,7 +37,7 @@ import {
   BarChart3,
   HelpCircle,
   Eye,
-  SwitchCamera,
+  RefreshCw,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -55,6 +55,9 @@ import LiveBottomBar from "@/components/live/LiveBottomBar";
 import LiveProductCard from "@/components/live/LiveProductCard";
 import LiveShopSheet from "@/components/live/LiveShopSheet";
 import LiveSettingsSheet from "@/components/live/LiveSettingsSheet";
+import LiveHostMoreSheet from "@/components/live/LiveHostMoreSheet";
+import LiveInteractSheet from "@/components/live/LiveInteractSheet";
+import LiveBeautySheet from "@/components/live/LiveBeautySheet";
 import LiveViewersSheet, { type LiveViewer } from "@/components/live/LiveViewersSheet";
 import LivePollCard from "@/components/live/LivePollCard";
 import LivePollComposer from "@/components/live/LivePollComposer";
@@ -217,6 +220,9 @@ export default function LiveRoomPage() {
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isViewersOpen, setIsViewersOpen] = useState(false);
+  const [isInteractOpen, setIsInteractOpen] = useState(false);
+  const [isBeautyOpen, setIsBeautyOpen] = useState(false);
+  const [composeSignal, setComposeSignal] = useState(0);
   const [isPollComposerOpen, setIsPollComposerOpen] = useState(false);
   const [isQuestionsOpen, setIsQuestionsOpen] = useState(false);
   const [presenceViewers, setPresenceViewers] = useState<LiveViewer[]>([]);
@@ -1869,6 +1875,10 @@ export default function LiveRoomPage() {
         showShop={isSellerLive}
         hasPinnedProduct={!!live.product}
         commentLockedMessage={commentLockedMessage}
+        composeSignal={composeSignal}
+        onGuests={() => window.dispatchEvent(new Event("moshi-open-guests"))}
+        onInteract={() => setIsInteractOpen(true)}
+        onBeauty={() => setIsBeautyOpen(true)}
         onShop={() => (isHost ? void openLiveProducts() : setIsShopSheetOpen(true))}
       />
 
@@ -1907,7 +1917,7 @@ export default function LiveRoomPage() {
           </section>
         </div>
       )}
-      {(isHost || isModerator) && isMoreOpen && (
+      {isModerator && !isHost && isMoreOpen && (
         <div
           className="absolute inset-0 z-[70] flex items-end bg-black/55"
           onClick={() => setIsMoreOpen(false)}
@@ -1939,8 +1949,8 @@ export default function LiveRoomPage() {
                       {mediaControls?.cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
                       {mediaControls?.cameraEnabled ? "Couper la caméra" : "Activer la caméra"}
                     </button>
-                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} aria-label="Basculer entre caméra avant et arrière" title="Basculer entre caméra avant et arrière" className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
-                      <SwitchCamera size={18} /> Retourner
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      <RefreshCw size={18} /> Retourner la caméra
                     </button>
                   </div>
                 </section>
@@ -2107,7 +2117,51 @@ export default function LiveRoomPage() {
         liveId={live.id}
       />
 
+      <LiveHostMoreSheet
+        open={isHost && isMoreOpen}
+        onClose={() => setIsMoreOpen(false)}
+        micEnabled={!!mediaControls?.microphoneEnabled}
+        cameraEnabled={!!mediaControls?.cameraEnabled}
+        mediaReady={!!mediaControls}
+        onToggleMic={() => void mediaControls?.toggleMicrophone()}
+        onToggleCamera={() => void mediaControls?.toggleCamera()}
+        onFlip={() => void mediaControls?.flipCamera()}
+        onSound={() => setIsSoundboardOpen(true)}
+        onGifts={() => setIsGiftPanelOpen(true)}
+        onComment={() => setComposeSignal((value) => value + 1)}
+        onViewers={() => setIsViewersOpen(true)}
+        onQuestions={() => setIsQuestionsOpen(true)}
+        onShare={handleShare}
+        onShop={isSellerLive ? () => void openLiveProducts() : undefined}
+        onAdmin={() => setIsSettingsOpen(true)}
+        onInvite={() => window.dispatchEvent(new Event("moshi-open-invite"))}
+        onGuests={() => window.dispatchEvent(new Event("moshi-open-guests"))}
+        onGuestRequests={() => window.dispatchEvent(new Event("moshi-open-guest-requests"))}
+        onMatch={() => window.dispatchEvent(new Event("moshi-open-match"))}
+        onSellerSpace={isSellerLive ? () => router.push("/seller") : undefined}
+      />
+
+      <LiveInteractSheet
+        open={isHost && isInteractOpen}
+        onClose={() => setIsInteractOpen(false)}
+        onPoll={() => setIsPollComposerOpen(true)}
+        onQuestions={() => setIsQuestionsOpen(true)}
+        onSound={() => setIsSoundboardOpen(true)}
+        onGuests={() => window.dispatchEvent(new Event("moshi-open-guests"))}
+        onBeauty={() => setIsBeautyOpen(true)}
+        onShare={handleShare}
+      />
+
+      <LiveBeautySheet
+        open={isHost && isBeautyOpen}
+        onClose={() => setIsBeautyOpen(false)}
+        filterId={liveSettings.filterId}
+        beauty={liveSettings.beauty}
+        onChange={(filterId, beauty) => void updateLiveSettings({ ...settingsRef.current, filterId, beauty })}
+      />
+
       <LiveSettingsSheet
+        onOpenModerators={() => window.dispatchEvent(new Event("moshi-open-moderators"))}
         open={isHost && isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         settings={liveSettings}
