@@ -12,6 +12,10 @@ import {
   UserPlus,
   Radio,
   Info,
+  ShoppingBag,
+  Gift,
+  Repeat2,
+  CalendarClock,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -43,6 +47,18 @@ function getIcon(type: string) {
       return Heart;
     case "comment":
       return MessageCircle;
+    case "story_like":
+      return Heart;
+    case "message":
+      return MessageCircle;
+    case "order":
+      return ShoppingBag;
+    case "gift":
+      return Gift;
+    case "video_repost":
+      return Repeat2;
+    case "scheduled_live":
+      return CalendarClock;
     case "live":
       return Radio;
     default:
@@ -119,9 +135,7 @@ export default function NotificationsPage() {
           .in("id", actorIds);
 
         if (profileError) {
-          console.error("Chargement des auteurs de notifications impossible :", profileError);
-          setError("Impossible de charger tes notifications");
-          return;
+          console.warn("Profils des auteurs de notifications temporairement indisponibles :", profileError);
         }
         actors = (profiles || []) as Actor[];
       }
@@ -204,6 +218,25 @@ export default function NotificationsPage() {
       }
     };
   }, [supabase, loadNotifications]);
+
+  // Rechargement de secours : les notifications restent à jour même si Realtime
+  // est momentanément déconnecté ou si l'application revient au premier plan.
+  useEffect(() => {
+    if (!userId) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") void loadNotifications(userId);
+    };
+    const interval = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [userId, loadNotifications]);
 
   async function markAsRead(id: string) {
     if (!userId) return;
