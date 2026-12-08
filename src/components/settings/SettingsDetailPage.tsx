@@ -303,6 +303,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             {([
               ["Lives des comptes suivis", "followedLives", "Quand un compte suivi démarre un live"],
               ["Rappels de lives planifiés", "liveReminder", "15 minutes avant le début"],
+              ["Invitations de match LIVE", "liveInvitations", "Quand un créateur t’invite à un battle"],
               ["Messages", "messages", "Nouveaux messages privés"],
               ["J’aime sur mes vidéos", "videoLikes", "Quand quelqu’un aime une de tes vidéos"],
               ["Commentaires et mentions", "comments", "Quand quelqu’un commente ou te mentionne"],
@@ -350,8 +351,8 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
           </SettingRow>
         </Group>
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => { if (window.confirm("Désactiver toutes les notifications non obligatoires ?")) void change("notifications", { ...settings.notifications, live:false, followedLives:false, liveReminder:false, messages:false, comments:false, videoLikes:false, storyLikes:false, wallet:false, followers:false, gifts:false, orders:false, promotions:false, moshiNews:false, push:false }); }} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-xs font-bold text-gray-700">Tout désactiver</button>
-          <button type="button" onClick={() => { if (window.confirm("Rétablir les réglages de notification par défaut ?")) void change("notifications", { ...settings.notifications, live:true, followedLives:true, liveReminder:true, messages:true, comments:true, videoLikes:true, storyLikes:true, wallet:true, followers:true, gifts:true, orders:true, promotions:false, moshiNews:false, push:true, email:true, sms:false, sound:true, vibration:true, unreadBadge:true, security:true }); }} className="rounded-xl moshi-gradient px-3 py-3 text-xs font-bold text-white">Rétablir par défaut</button>
+          <button type="button" onClick={() => { if (window.confirm("Désactiver toutes les notifications non obligatoires ?")) void change("notifications", { ...settings.notifications, live:false, followedLives:false, liveReminder:false, messages:false, comments:false, videoLikes:false, storyLikes:false, wallet:false, liveInvitations:false, followers:false, gifts:false, orders:false, promotions:false, moshiNews:false, push:false }); }} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-xs font-bold text-gray-700">Tout désactiver</button>
+          <button type="button" onClick={() => { if (window.confirm("Rétablir les réglages de notification par défaut ?")) void change("notifications", { ...settings.notifications, live:true, followedLives:true, liveReminder:true, messages:true, comments:true, videoLikes:true, storyLikes:true, wallet:true, liveInvitations:true, followers:true, gifts:true, orders:true, promotions:false, moshiNews:false, push:true, email:true, sms:false, sound:true, vibration:true, unreadBadge:true, security:true }); }} className="rounded-xl moshi-gradient px-3 py-3 text-xs font-bold text-white">Rétablir par défaut</button>
         </div>
       </>}
       {ready && screen === "data" && <>
