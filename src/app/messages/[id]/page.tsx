@@ -748,7 +748,7 @@ export default function ConversationPage() {
                       )}
                       {message.message_type === "video" && message.videoPreview ? (
                         <Link
-                          href={"/videos/" + message.videoPreview.id}
+                          href={`/videos/${message.videoPreview.id}?source=message&conversationId=${encodeURIComponent(conversationId)}`}
                           className="mb-2 block w-[min(260px,65vw)] overflow-hidden rounded-xl border border-white/20 bg-black/10"
                         >
                           <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/20">
@@ -775,7 +775,7 @@ export default function ConversationPage() {
                           </div>
                         </Link>
                       ) : message.message_type === "video" && message.attachment_url ? (
-                        <Link href={message.attachment_url.replace(/\/video\//, "/videos/")} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
+                        <Link href={`${message.attachment_url.replace(/\/video\//, "/videos/")}${message.attachment_url.includes("?") ? "&" : "?"}source=message&conversationId=${encodeURIComponent(conversationId)}`} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
                           ▶ Ouvrir la vidéo partagée
                         </Link>
                       ) : null}
