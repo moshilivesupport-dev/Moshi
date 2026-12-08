@@ -373,6 +373,7 @@ export default function VideoDetailPage() {
   };
 
   const handlePlayerTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    didSwipeRef.current = false;
     touchStartY.current = event.touches[0]?.clientY ?? null;
   };
 
