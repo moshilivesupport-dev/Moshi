@@ -33,7 +33,7 @@ export type MoshiSettings = {
   showOnlineStatus: boolean;
   accountSuggestions: boolean;
   showGiftActivity: boolean;
-  notifications: { live: boolean; messages: boolean; orders: boolean; promotions: boolean; followedLives: boolean; liveReminder: boolean; comments: boolean; storyLikes: boolean; followers: boolean; gifts: boolean; moshiNews: boolean; security: boolean; liveBellOnly: boolean; previewMessages: boolean; quietHours: boolean; quietStart: string; quietEnd: string; push: boolean; email: boolean; sms: boolean; sound: boolean; vibration: boolean; unreadBadge: boolean };
+  notifications: { live: boolean; messages: boolean; orders: boolean; promotions: boolean; followedLives: boolean; liveReminder: boolean; comments: boolean; videoLikes: boolean; storyLikes: boolean; followers: boolean; gifts: boolean; moshiNews: boolean; security: boolean; liveBellOnly: boolean; previewMessages: boolean; quietHours: boolean; quietStart: string; quietEnd: string; push: boolean; email: boolean; sms: boolean; sound: boolean; vibration: boolean; unreadBadge: boolean };
 };
 
 export const DEFAULT_MOSHI_SETTINGS: MoshiSettings = {
@@ -42,7 +42,7 @@ export const DEFAULT_MOSHI_SETTINGS: MoshiSettings = {
   autoplay: "wifi", sellerUploadQuality: "auto", privateAccount: false, followerVisibility: "everyone",
   messagePermission: "everyone", liveCommentPermission: "everyone", liveInvitePermission: "everyone",
   showOnlineStatus: true, accountSuggestions: true, showGiftActivity: true,
-  notifications: { live: true, messages: true, orders: true, promotions: false, followedLives: true, liveReminder: true, comments: true, storyLikes: true, followers: true, gifts: true, moshiNews: false, security: true, liveBellOnly: false, previewMessages: true, quietHours: false, quietStart: "22:00", quietEnd: "07:00", push: true, email: true, sms: false, sound: true, vibration: true, unreadBadge: true },
+  notifications: { live: true, messages: true, orders: true, promotions: false, followedLives: true, liveReminder: true, comments: true, videoLikes: true, storyLikes: true, followers: true, gifts: true, moshiNews: false, security: true, liveBellOnly: false, previewMessages: true, quietHours: false, quietStart: "22:00", quietEnd: "07:00", push: true, email: true, sms: false, sound: true, vibration: true, unreadBadge: true },
 };
 
 const LOCAL_KEY = "moshi-settings-v1";
