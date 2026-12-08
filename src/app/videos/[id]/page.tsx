@@ -495,7 +495,13 @@ export default function VideoDetailPage() {
       <header className="pointer-events-none absolute left-0 right-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-4">
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => {
+            if (window.history.length > 1) { router.back(); return; }
+            if (source === "profile" && profileId) { router.replace(`/profile/${profileId}`); return; }
+            const conversationId = searchParams.get("conversationId");
+            if (source === "message" && conversationId) { router.replace(`/messages/${conversationId}`); return; }
+            router.replace("/");
+          }}
           className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white"
           aria-label="Retour"
         >
