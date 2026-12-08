@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Crown, Eye, X } from "lucide-react";
+import { Crown, Eye, Heart, Power, User, X } from "lucide-react";
 
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import LiveRoleBadge from "@/components/live/LiveRoleBadge";
@@ -115,6 +115,13 @@ export default function LiveTopBar({
             </p>
           </div>
 
+          {isHost && (
+            <span className="ml-1 flex h-8 shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[13px] font-extrabold text-moshi-pink">
+              <Heart size={16} className="fill-moshi-pink text-moshi-pink" />
+              {likeCount.toLocaleString("fr-FR")}
+            </span>
+          )}
+
           {showFollow && (
             <button
               type="button"
@@ -148,7 +155,7 @@ export default function LiveTopBar({
             ))}
           </div>
           <div className="flex h-8 items-center gap-1 rounded-full bg-black/40 px-2.5 text-[11px] font-semibold backdrop-blur-xl">
-            <Eye size={13} className="text-white/85" />
+            {isHost ? <User size={14} className="text-white/85" /> : <Eye size={13} className="text-white/85" />}
             <span className="tabular-nums">
               {viewerCount.toLocaleString("fr-FR")}
             </span>
@@ -159,7 +166,7 @@ export default function LiveTopBar({
             aria-label={isHost ? "Quitter et terminer le live" : "Quitter le live"}
             className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-xl"
           >
-            <X size={19} />
+            {isHost ? <Power size={19} /> : <X size={19} />}
           </button>
         </div>
       </div>
