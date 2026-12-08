@@ -38,6 +38,7 @@ type Message = {
     id: string;
     caption: string | null;
     thumbnail_url: string | null;
+    user_id: string;
     username: string | null;
   } | null;
   delivery?: "sending" | "sent" | "failed";
@@ -133,6 +134,7 @@ export default function ConversationPage() {
               id: video.id,
               caption: video.caption,
               thumbnail_url: video.thumbnail_url,
+              user_id: video.user_id,
               username: authorMap.get(video.user_id) || null,
             } : null,
           };
@@ -749,35 +751,41 @@ export default function ConversationPage() {
                       {message.message_type === "video" && message.videoPreview ? (
                         <Link
                           href={`/videos/${message.videoPreview.id}?source=message&conversationId=${encodeURIComponent(conversationId)}`}
-                          className="mb-2 block w-[min(260px,65vw)] overflow-hidden rounded-xl border border-white/20 bg-black/10"
+                          aria-label={`Lire la vidéo de @${message.videoPreview.username || "créateur Moshi"}`}
+                          className="mb-2 flex w-[min(270px,68vw)] items-stretch overflow-hidden rounded-xl border border-white/15 bg-black/15 text-left transition active:scale-[0.99]"
                         >
-                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/20">
+                          <div className="relative h-[104px] w-[78px] shrink-0 overflow-hidden bg-black/25">
                             {message.videoPreview.thumbnail_url ? (
                               <img
-                                src={message.videoPreview.thumbnail_url}
-                                alt="Aperçu de la vidéo partagée"
+                                src={message.videoPreview.thumbnail_url.startsWith(`thumbnails/${message.videoPreview.user_id}/`)
+                                  ? `/api/videos/${encodeURIComponent(message.videoPreview.id)}?thumbnail=1`
+                                  : message.videoPreview.thumbnail_url}
+                                alt=""
                                 className="h-full w-full object-cover"
                                 loading="lazy"
+                                onError={(event) => { event.currentTarget.style.display = "none"; }}
                               />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-3xl">▶</div>
-                            )}
-                            <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-white">▶</span>
+                            ) : null}
+                            <span className="absolute inset-0 flex items-center justify-center text-white drop-shadow-md">▶</span>
                           </div>
-                          <div className="p-2.5">
-                            <p className="text-[11px] font-bold opacity-75">
-                              Vidéo de @{message.videoPreview.username || "créateur Moshi"}
+                          <div className="flex min-w-0 flex-1 flex-col justify-center p-2.5">
+                            <p className="truncate text-[11px] font-bold opacity-75">
+                              @{message.videoPreview.username || "créateur Moshi"}
                             </p>
-                            {message.videoPreview.caption && (
-                              <p className="mt-1 line-clamp-2 text-xs">{message.videoPreview.caption}</p>
-                            )}
-                            <p className="mt-2 text-[11px] font-extrabold">Voir la vidéo ↗</p>
+                            <p className="mt-1 line-clamp-3 break-words text-xs leading-snug">
+                              {message.videoPreview.caption || "Vidéo partagée sur Moshi"}
+                            </p>
+                            <p className="mt-2 text-[10px] font-extrabold">Regarder la vidéo ↗</p>
                           </div>
                         </Link>
-                      ) : message.message_type === "video" && message.attachment_url ? (
-                        <Link href={`${message.attachment_url.replace(/\/video\//, "/videos/")}${message.attachment_url.includes("?") ? "&" : "?"}source=message&conversationId=${encodeURIComponent(conversationId)}`} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
-                          ▶ Ouvrir la vidéo partagée
-                        </Link>
+                      ) : message.message_type === "video" ? (
+                        <div role="status" className="mb-2 flex w-[min(270px,68vw)] items-center gap-3 rounded-xl border border-white/15 bg-black/10 p-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/15 text-lg">▶</span>
+                          <span className="min-w-0">
+                            <span className="block text-xs font-bold">Vidéo indisponible</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug opacity-75">Cette vidéo a été supprimée ou son accès est restreint.</span>
+                          </span>
+                        </div>
                       ) : null}
                       {message.content && message.message_type !== "audio" && message.content !== "Je te partage cette vidéo Moshi" && (
                         <p className="text-sm whitespace-pre-wrap break-words">
