@@ -13,6 +13,8 @@ import {
   Users,
   Clock3,
   Heart,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -60,6 +62,7 @@ export default function StoryViewerPage() {
   const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
+  const [sharedVideoMuted, setSharedVideoMuted] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [viewsCount, setViewsCount] = useState(0);
@@ -611,6 +614,7 @@ export default function StoryViewerPage() {
                 src={"/api/videos/" + sourceVideo.id}
                 className="h-full w-full object-contain"
                 autoPlay
+                muted={sharedVideoMuted}
                 playsInline
                 preload="metadata"
                 onTimeUpdate={(event) => {
@@ -624,6 +628,14 @@ export default function StoryViewerPage() {
                 onEnded={nextStory}
                 onClick={() => setPaused((value) => !value)}
               />
+              <button
+                type="button"
+                onClick={(event) => { event.stopPropagation(); setSharedVideoMuted((value) => !value); }}
+                aria-label={sharedVideoMuted ? "Activer le son de la vidéo" : "Couper le son de la vidéo"}
+                className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur"
+              >
+                {sharedVideoMuted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+              </button>
               <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent px-5 pb-7 pt-24 text-white">
                 <div className="mb-2 flex items-center gap-2">
                   <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/10 text-xs font-bold">
