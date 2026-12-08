@@ -85,6 +85,7 @@ export default function StoryViewerPage() {
   const isOwner = !!currentUserId && currentUserId === userId;
   const isSharedVideo = !!currentStory?.source_video_id;
   const isVideo = currentStory?.media_type === "video" && !isSharedVideo;
+  const isStoryVideo = isVideo || isSharedVideo;
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -376,7 +377,7 @@ export default function StoryViewerPage() {
   useEffect(() => {
     stopTimer();
 
-    if (!currentStory || isVideo || paused) return;
+    if (!currentStory || isStoryVideo || paused) return;
 
     const duration = Math.max(3, currentStory.duration || 5);
     const startTime =
@@ -396,19 +397,19 @@ export default function StoryViewerPage() {
     }, 50);
 
     return stopTimer;
-  }, [currentStory?.id, isVideo, paused, nextStory, stopTimer]);
+  }, [currentStory?.id, isStoryVideo, paused, nextStory, stopTimer]);
 
   useEffect(() => {
     const video = videoRef.current;
 
-    if (!video || !isVideo) return;
+    if (!video || !isStoryVideo) return;
 
     if (paused) {
       video.pause();
     } else {
       video.play().catch(() => {});
     }
-  }, [paused, currentStory?.id, isVideo]);
+  }, [paused, currentStory?.id, isStoryVideo]);
 
   useEffect(() => {
     return () => stopTimer();
@@ -603,46 +604,46 @@ export default function StoryViewerPage() {
       <div className="relative flex-1 w-full bg-black flex items-center justify-center overflow-hidden">
         {isSharedVideo ? (
           sourceVideo && sourceAuthor ? (
-            <Link
-              href={"/videos/" + sourceVideo.id}
-              onClick={(event) => event.stopPropagation()}
-              className="relative z-30 mx-5 flex w-full max-w-[340px] flex-col overflow-hidden rounded-[24px] border border-white/15 bg-[#17131f] text-left shadow-2xl shadow-black/50"
-            >
-              <div className="relative aspect-[9/12] max-h-[52dvh] w-full overflow-hidden bg-gradient-to-br from-[#29203c] via-[#17131f] to-[#102235]">
-                {sourceVideo.thumbnail_url ? (
-                  <Image
-                    src={sourceVideo.thumbnail_url}
-                    alt="Aperçu de la vidéo originale"
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white backdrop-blur">
-                      <span className="ml-1 text-3xl">▶</span>
-                    </span>
-                  </div>
-                )}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent p-4 pt-16">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/10 text-xs font-bold">
-                      {sourceAuthor.avatar_url ? (
-                        <Image src={sourceAuthor.avatar_url} alt="" width={32} height={32} unoptimized className="h-full w-full object-cover" />
-                      ) : (sourceAuthor.username || "M").slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="text-sm font-bold">@{sourceAuthor.username || "créateur"}</span>
-                    <span className="ml-auto rounded-full bg-white/15 px-2 py-1 text-[10px] font-semibold">Vidéo originale</span>
-                  </div>
-                  <p className="line-clamp-3 text-sm text-white/90">{sourceVideo.caption || "Découvrir la vidéo"}</p>
+            <div className="relative h-full w-full max-w-[520px] overflow-hidden bg-black">
+              <video
+                key={currentStory.id + "-" + sourceVideo.id}
+                ref={videoRef}
+                src={"/api/videos/" + sourceVideo.id}
+                className="h-full w-full object-contain"
+                autoPlay
+                playsInline
+                preload="metadata"
+                onTimeUpdate={(event) => {
+                  const video = event.currentTarget;
+                  if (video.duration > 0) {
+                    const value = (video.currentTime / video.duration) * 100;
+                    progressRef.current = value;
+                    setProgress(value);
+                  }
+                }}
+                onEnded={nextStory}
+                onClick={() => setPaused((value) => !value)}
+              />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent px-5 pb-7 pt-24 text-white">
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/10 text-xs font-bold">
+                    {sourceAuthor.avatar_url ? (
+                      <Image src={sourceAuthor.avatar_url} alt="" width={32} height={32} unoptimized className="h-full w-full object-cover" />
+                    ) : (sourceAuthor.username || "M").slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="text-sm font-bold">@{sourceAuthor.username || "créateur"}</span>
+                  <span className="ml-auto rounded-full bg-white/15 px-2 py-1 text-[10px] font-semibold">Vidéo originale</span>
                 </div>
-                <span className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/55 text-xl text-white backdrop-blur">▶</span>
+                <p className="line-clamp-3 text-sm text-white/90">{sourceVideo.caption || "Découvrir la vidéo"}</p>
+                <Link
+                  href={"/videos/" + sourceVideo.id}
+                  onClick={(event) => event.stopPropagation()}
+                  className="pointer-events-auto mt-3 inline-flex rounded-full bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur"
+                >
+                  Voir la publication originale ↗
+                </Link>
               </div>
-              <div className="flex items-center justify-between gap-3 px-4 py-3">
-                <span className="text-xs font-semibold text-white/75">Voir la publication originale</span>
-                <span className="text-sm font-extrabold text-pink-300">Ouvrir ↗</span>
-              </div>
-            </Link>
+            </div>
           ) : (
             <div className="mx-5 flex w-full max-w-[340px] flex-col items-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-5 py-8 text-center text-white/75">
               <span className="text-3xl">▶</span>
