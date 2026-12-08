@@ -650,7 +650,7 @@ export default function StoryViewerPage() {
                 <Link
                   href={"/videos/" + sourceVideo.id}
                   onClick={(event) => event.stopPropagation()}
-                  className="pointer-events-auto mt-3 inline-flex rounded-full bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur"
+                  className="pointer-events-auto relative z-20 mt-3 inline-flex rounded-full bg-white/15 px-4 py-2 text-xs font-bold text-white backdrop-blur"
                 >
                   Voir la publication originale ↗
                 </Link>
