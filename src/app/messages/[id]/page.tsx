@@ -634,7 +634,7 @@ export default function ConversationPage() {
                     >
                       {message.message_type === "video" && message.videoPreview ? (
                         <Link
-                          href={"/video/" + message.videoPreview.id}
+                          href={"/videos/" + message.videoPreview.id}
                           className="mb-2 block w-[min(260px,65vw)] overflow-hidden rounded-xl border border-white/20 bg-black/10"
                         >
                           <div className="relative aspect-[4/3] w-full overflow-hidden bg-black/20">
