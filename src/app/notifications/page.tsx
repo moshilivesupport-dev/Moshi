@@ -18,6 +18,7 @@ import {
   CalendarClock,
   Coins,
   Megaphone,
+  Swords,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -66,6 +67,8 @@ function getIcon(type: string) {
       return Coins;
     case "video_promotion":
       return Megaphone;
+    case "live_match_invitation":
+      return Swords;
     case "live":
       return Radio;
     default:
