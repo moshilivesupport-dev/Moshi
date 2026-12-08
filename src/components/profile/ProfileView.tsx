@@ -46,6 +46,7 @@ interface ProfileData {
 interface VideoData {
   id: string;
   url: string;
+  thumbnail_url: string | null;
   view_count: number;
   like_count: number;
   caption: string | null;
@@ -166,7 +167,7 @@ export default function ProfileView({
 
         const { data, error } = await supabase
           .from("videos")
-          .select("id, url, view_count, like_count, caption, status, user_id")
+          .select("id, url, thumbnail_url, view_count, like_count, caption, status, user_id")
           .eq("user_id", profile.id)
           .eq("status", activeTab === "private" ? "hidden" : "published")
           .order("created_at", { ascending: false })
@@ -225,7 +226,7 @@ export default function ProfileView({
       ) {
         const { data, error } = await supabase
           .from("videos")
-          .select("id, url, view_count, like_count, caption, status, user_id")
+          .select("id, url, thumbnail_url, view_count, like_count, caption, status, user_id")
           .in("id", videoIds)
           .eq("status", "published");
 
@@ -961,14 +962,26 @@ export default function ProfileView({
                 key={video.id}
                 className="relative aspect-[9/16] bg-gray-900 overflow-hidden rounded-lg"
               >
-                <Link href={`/videos/${video.id}?source=profile&profileId=${encodeURIComponent(profile.id)}&tab=${activeTab}&index=${index}`}>
-                  <video
-                    src={`${video.url}#t=0.1`}
-                    muted
-                    playsInline
-                    preload="metadata"
-                    className="w-full h-full object-cover"
-                  />
+                <Link
+                  href={`/videos/${video.id}?source=profile&profileId=${encodeURIComponent(profile.id)}&tab=${activeTab}&index=${index}`}
+                  aria-label={`Lire la vidéo ${index + 1} du profil`}
+                  className="absolute inset-0 block"
+                >
+                  {video.thumbnail_url ? (
+                    <img
+                      src={video.thumbnail_url.startsWith(`thumbnails/${video.user_id}/`)
+                        ? `/api/videos/${encodeURIComponent(video.id)}?thumbnail=1`
+                        : video.thumbnail_url}
+                      alt={video.caption || "Aperçu de la vidéo"}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                      onError={(event) => { event.currentTarget.style.display = "none"; }}
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#201638] to-[#09090B] text-white/70">
+                      <Play className="h-8 w-8" />
+                    </div>
+                  )}
                 </Link>
 
                 <div className="absolute bottom-1 left-1 flex items-center gap-1 text-white text-xs font-semibold drop-shadow-md pointer-events-none">
