@@ -465,6 +465,8 @@ export default function VideoDetailPage() {
           onClick={() => {
             if (window.history.length > 1) { router.back(); return; }
             if (source === "profile" && profileId) { router.replace(`/profile/${profileId}`); return; }
+            const conversationId = searchParams.get("conversationId");
+            if (source === "message" && conversationId) { router.replace(`/messages/${conversationId}`); return; }
             router.replace("/");
           }}
           className="rounded-full bg-white px-5 py-2 font-semibold text-black"
