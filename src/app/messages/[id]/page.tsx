@@ -533,7 +533,11 @@ export default function ConversationPage() {
 
   useEffect(() => () => {
     const recorder = recorderRef.current;
-    if (recorder && recorder.state !== "inactive") recorder.stop();
+    if (recorder && recorder.state !== "inactive") {
+      recorder.onstop = null;
+      recorder.ondataavailable = null;
+      recorder.stop();
+    }
     audioStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
@@ -833,6 +837,8 @@ export default function ConversationPage() {
               disabled={
                 loading ||
                 sending ||
+                recordingVoice ||
+                uploadingVoice ||
                 !userId ||
                 !otherUser ||
                 accessState !== "available"
@@ -845,6 +851,8 @@ export default function ConversationPage() {
               disabled={
                 !content.trim() ||
                 sending ||
+                recordingVoice ||
+                uploadingVoice ||
                 loading ||
                 !otherUser ||
                 accessState !== "available"
