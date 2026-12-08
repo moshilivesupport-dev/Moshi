@@ -256,20 +256,22 @@ export async function GET(
       );
     }
 
-    if (!video || video.status !== "published") {
-      return NextResponse.json(
-        { error: "Vidéo introuvable." },
-        { status: 404 }
-      );
+    if (!video) {
+      return NextResponse.json({ error: "Vidéo introuvable." }, { status: 404 });
+    }
+
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const viewer = anonKey ? await getRequestUser(request, supabaseUrl, anonKey) : null;
+
+    // Les vidéos masquées du profil restent privées : propriétaire uniquement.
+    if (video.status !== "published") {
+      if (video.status !== "hidden" || !viewer || viewer.id !== video.user_id) {
+        return NextResponse.json({ error: "Vidéo introuvable." }, { status: 404 });
+      }
     }
 
     const visibility = video.visibility || "public";
     if (visibility !== "public") {
-      const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      const viewer = anonKey
-        ? await getRequestUser(request, supabaseUrl, anonKey)
-        : null;
-
       if (!viewer) {
         return NextResponse.json(
           { error: "Connecte-toi pour voir cette vidéo." },
@@ -341,7 +343,7 @@ export async function GET(
           "Content-Type": thumbnail.httpMetadata?.contentType || "image/jpeg",
           "Content-Length": String(thumbnail.size),
           "X-Content-Type-Options": "nosniff",
-          "Cache-Control": visibility === "public" ? "public, max-age=3600, s-maxage=3600" : "private, no-store",
+          "Cache-Control": visibility === "public" && video.status === "published" ? "public, max-age=3600, s-maxage=3600" : "private, no-store",
         });
         if (thumbnail.httpEtag) headers.set("ETag", thumbnail.httpEtag);
         return new NextResponse(thumbnail.body, { status: 200, headers });
@@ -413,7 +415,7 @@ export async function GET(
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set(
         "Cache-Control",
-        "public, max-age=3600, s-maxage=3600"
+        visibility === "public" && video.status === "published" ? "public, max-age=3600, s-maxage=3600" : "private, no-store"
       );
 
       headers.set(
