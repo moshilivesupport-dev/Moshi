@@ -17,6 +17,8 @@ import {
   RefreshCw,
   ShieldAlert,
   Loader2,
+  Mic,
+  Square,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import SellerBadge from "@/components/ui/SellerBadge";
@@ -63,6 +65,10 @@ export default function ConversationPage() {
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const audioStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingStartedAtRef = useRef<number>(0);
 
   const [userId, setUserId] = useState("");
   const [otherUser, setOtherUser] = useState<Profile | null>(null);
@@ -71,6 +77,8 @@ export default function ConversationPage() {
 
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [recordingVoice, setRecordingVoice] = useState(false);
+  const [uploadingVoice, setUploadingVoice] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [accessState, setAccessState] =
@@ -446,6 +454,89 @@ export default function ConversationPage() {
     }
   }
 
+  async function startVoiceRecording() {
+    if (!userId || !otherUser || accessState !== "available" || sending || uploadingVoice) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Les messages vocaux ne sont pas pris en charge par ce navigateur.");
+      return;
+    }
+    try {
+      setError("");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioStreamRef.current = stream;
+      audioChunksRef.current = [];
+      const preferred = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      recorderRef.current = recorder;
+      recordingStartedAtRef.current = Date.now();
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) audioChunksRef.current.push(event.data);
+      };
+      recorder.onerror = () => {
+        setError("L'enregistrement vocal a été interrompu.");
+        setRecordingVoice(false);
+        stream.getTracks().forEach((track) => track.stop());
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/mp4" });
+        const durationMs = Math.max(500, Date.now() - recordingStartedAtRef.current);
+        stream.getTracks().forEach((track) => track.stop());
+        audioStreamRef.current = null;
+        recorderRef.current = null;
+        audioChunksRef.current = [];
+        if (blob.size === 0) {
+          setError("Aucun son n'a été enregistré.");
+          return;
+        }
+        void (async () => {
+          setUploadingVoice(true);
+          setError("");
+          try {
+            const extension = blob.type.includes("webm") ? "webm" : blob.type.includes("ogg") ? "ogg" : blob.type.includes("mpeg") ? "mp3" : blob.type.includes("wav") ? "wav" : blob.type.includes("aac") ? "aac" : "m4a";
+            const form = new FormData();
+            form.append("file", new File([blob], `moshi-vocal.${extension}`, { type: blob.type || "audio/mp4" }));
+            form.append("conversationId", conversationId);
+            form.append("durationMs", String(durationMs));
+            const response = await fetch("/api/messages/voice", { method: "POST", body: form });
+            const result = await response.json().catch(() => null);
+            if (!response.ok || !result?.message) throw new Error(result?.error || "Impossible d'envoyer le message vocal.");
+            setMessages((current) => [...current, { ...result.message, delivery: "sent" }]);
+            await loadMessages(userId);
+          } catch (uploadError) {
+            console.error("Envoi du vocal :", uploadError);
+            setError(uploadError instanceof Error ? uploadError.message : "Impossible d'envoyer le message vocal.");
+          } finally {
+            setUploadingVoice(false);
+          }
+        })();
+      };
+      recorder.start(250);
+      setRecordingVoice(true);
+    } catch (recordError) {
+      console.error("Accès au microphone :", recordError);
+      setError(recordError instanceof Error && recordError.name === "NotAllowedError"
+        ? "Autorise l'accès au microphone dans les réglages de ton navigateur."
+        : "Impossible d'activer le microphone.");
+      audioStreamRef.current?.getTracks().forEach((track) => track.stop());
+      audioStreamRef.current = null;
+    }
+  }
+
+  function stopVoiceRecording() {
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      setRecordingVoice(false);
+      recorder.stop();
+    }
+  }
+
+  useEffect(() => () => {
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    audioStreamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
   async function retryFailedMessage(message: Message) {
     const text = (message.content ?? "").trim();
     if (!text || !userId || !otherUser || sending || accessState !== "available") return;
@@ -632,6 +723,17 @@ export default function ConversationPage() {
                           : "border border-gray-100 bg-white text-moshi-text rounded-bl-sm"
                       }`}
                     >
+                      {message.message_type === "audio" && message.attachment_url && (
+                        <div className="mb-1 min-w-0">
+                          <audio
+                            controls
+                            preload="none"
+                            src={`/api/messages/voice?messageId=${encodeURIComponent(message.id)}`}
+                            className="h-10 w-[min(260px,65vw)] max-w-full"
+                            aria-label="Écouter le message vocal"
+                          />
+                        </div>
+                      )}
                       {message.message_type === "video" && message.videoPreview ? (
                         <Link
                           href={"/videos/" + message.videoPreview.id}
@@ -665,7 +767,7 @@ export default function ConversationPage() {
                           ▶ Ouvrir la vidéo partagée
                         </Link>
                       ) : null}
-                      {message.content && message.content !== "Je te partage cette vidéo Moshi" && (
+                      {message.content && message.message_type !== "audio" && message.content !== "Je te partage cette vidéo Moshi" && (
                         <p className="text-sm whitespace-pre-wrap break-words">
                           {message.content}
                         </p>
@@ -712,11 +814,21 @@ export default function ConversationPage() {
             onSubmit={sendMessage}
             className="sticky bottom-[calc(88px+env(safe-area-inset-bottom))] flex items-center gap-2 border-t border-gray-100 bg-white/95 p-3 pb-3 backdrop-blur-xl"
           >
+            <button
+              type="button"
+              onClick={() => recordingVoice ? stopVoiceRecording() : void startVoiceRecording()}
+              disabled={loading || sending || uploadingVoice || !otherUser || accessState !== "available"}
+              aria-label={recordingVoice ? "Arrêter l'enregistrement vocal" : uploadingVoice ? "Envoi du vocal" : "Enregistrer un message vocal"}
+              title={recordingVoice ? "Terminer le vocal" : "Message vocal"}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border ${recordingVoice ? "border-red-300 bg-red-50 text-red-600 animate-pulse" : "border-gray-200 bg-white text-gray-600"} disabled:opacity-40`}
+            >
+              {recordingVoice ? <Square className="h-4 w-4 fill-current" /> : uploadingVoice ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mic className="h-5 w-5" />}
+            </button>
             <input
               ref={inputRef}
               value={content}
               onChange={(event) => setContent(event.target.value)}
-              placeholder="Écrire un message..."
+              placeholder={recordingVoice ? "Enregistrement vocal… touche le carré pour terminer" : "Écrire un message..."}
               maxLength={5000}
               disabled={
                 loading ||
