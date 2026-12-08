@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
@@ -64,7 +64,7 @@ export default function VideoDetailPage() {
   const [downloadLoading, setDownloadLoading] = useState(false);
   const [pageError, setPageError] = useState("");
   const [playlistIds, setPlaylistIds] = useState<string[]>([]);
-  const touchStartY = useMemo(() => ({ value: null as number | null }), []);
+  const touchStartY = useRef<number | null>(null);
 
   const playbackUrl = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}`
@@ -288,13 +288,13 @@ export default function VideoDetailPage() {
   };
 
   const handlePlayerTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
-    touchStartY.value = event.touches[0]?.clientY ?? null;
+    touchStartY.current = event.touches[0]?.clientY ?? null;
   };
 
   const handlePlayerTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
-    const startY = touchStartY.value;
+    const startY = touchStartY.current;
     const endY = event.changedTouches[0]?.clientY;
-    touchStartY.value = null;
+    touchStartY.current = null;
     if (startY === null || endY === undefined) return;
     const delta = startY - endY;
     if (Math.abs(delta) >= 55) moveInProfilePlaylist(delta > 0 ? 1 : -1);
