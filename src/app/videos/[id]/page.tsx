@@ -29,6 +29,7 @@ type Profile = {
 type Video = {
   id: string;
   url: string;
+  thumbnail_url: string | null;
   caption: string | null;
   like_count: number;
   comment_count: number;
@@ -78,6 +79,12 @@ export default function VideoDetailPage() {
     ? `/api/videos/${encodeURIComponent(videoId)}?download=1`
     : "";
 
+  const posterUrl = video?.thumbnail_url
+    ? video.thumbnail_url.startsWith(`thumbnails/${video.user_id}/`)
+      ? `/api/videos/${encodeURIComponent(video.id)}?thumbnail=1`
+      : video.thumbnail_url
+    : undefined;
+
   const loadCommentCount = useCallback(async () => {
     if (!videoId) return;
 
@@ -113,7 +120,7 @@ export default function VideoDetailPage() {
       const { data: videoData, error: videoError } = await supabase
         .from("videos")
         .select(
-          "id, url, caption, like_count, comment_count, view_count, user_id, status, allow_download"
+          "id, url, thumbnail_url, caption, like_count, comment_count, view_count, user_id, status, allow_download"
         )
         .eq("id", videoId)
         .in("status", ["published", "hidden"])
@@ -603,6 +610,8 @@ export default function VideoDetailPage() {
       <video
         ref={videoRef}
         src={playbackUrl}
+        poster={posterUrl}
+        preload="auto"
         className="absolute inset-0 h-full w-full object-cover"
         autoPlay
         loop
