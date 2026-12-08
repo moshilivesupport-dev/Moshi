@@ -538,7 +538,13 @@ function LiveVideoLayout({
     try {
       const track = localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack as LocalVideoTrack | undefined;
       if (!track) return;
-      const next = facingRef.current === "user" ? "environment" : "user";
+      // Lire la caméra réellement active évite de désynchroniser le bouton
+      // si le navigateur a choisi une caméra différente de celle attendue.
+      const activeFacing = track.mediaStreamTrack.getSettings().facingMode;
+      const currentFacing = activeFacing === "user" || activeFacing === "environment"
+        ? activeFacing
+        : facingRef.current;
+      const next = currentFacing === "user" ? "environment" : "user";
       await track.restartTrack({ facingMode: next });
       facingRef.current = next;
     } catch (error) {
