@@ -37,7 +37,7 @@ import {
   BarChart3,
   HelpCircle,
   Eye,
-  RefreshCw,
+  SwitchCamera,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -1939,8 +1939,8 @@ export default function LiveRoomPage() {
                       {mediaControls?.cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
                       {mediaControls?.cameraEnabled ? "Couper la caméra" : "Activer la caméra"}
                     </button>
-                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
-                      <RefreshCw size={18} /> Retourner la caméra
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} aria-label="Basculer entre caméra avant et arrière" title="Basculer entre caméra avant et arrière" className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      <SwitchCamera size={18} /> Retourner
                     </button>
                   </div>
                 </section>
