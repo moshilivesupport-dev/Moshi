@@ -604,7 +604,7 @@ export default function StoryViewerPage() {
         {isSharedVideo ? (
           sourceVideo && sourceAuthor ? (
             <Link
-              href={"/video/" + sourceVideo.id}
+              href={"/videos/" + sourceVideo.id}
               onClick={(event) => event.stopPropagation()}
               className="relative z-30 mx-5 flex w-full max-w-[340px] flex-col overflow-hidden rounded-[24px] border border-white/15 bg-[#17131f] text-left shadow-2xl shadow-black/50"
             >
