@@ -775,7 +775,7 @@ export default function ConversationPage() {
                           </div>
                         </Link>
                       ) : message.message_type === "video" && message.attachment_url ? (
-                        <Link href={message.attachment_url} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
+                        <Link href={message.attachment_url.replace(/\/video\//, "/videos/")} className="mb-2 block rounded-xl bg-black/10 px-3 py-2 text-xs font-bold underline">
                           ▶ Ouvrir la vidéo partagée
                         </Link>
                       ) : null}
