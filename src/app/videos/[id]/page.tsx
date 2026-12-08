@@ -2,7 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -43,6 +43,10 @@ export default function VideoDetailPage() {
   const id = params?.id;
   const videoId = Array.isArray(id) ? id[0] : id;
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const source = searchParams.get("source");
+  const profileId = searchParams.get("profileId");
+  const profileTab = searchParams.get("tab") || "videos";
 
   const supabase = useMemo(() => createClient(), []);
 
@@ -59,6 +63,8 @@ export default function VideoDetailPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [downloadLoading, setDownloadLoading] = useState(false);
   const [pageError, setPageError] = useState("");
+  const [playlistIds, setPlaylistIds] = useState<string[]>([]);
+  const touchStartY = useMemo(() => ({ value: null as number | null }), []);
 
   const playbackUrl = videoId
     ? `/api/videos/${encodeURIComponent(videoId)}`
@@ -113,6 +119,13 @@ export default function VideoDetailPage() {
 
       if (!videoData) {
         setVideo(null);
+        return;
+      }
+
+      // Les vidéos masquées du profil sont accessibles uniquement à leur propriétaire.
+      if (videoData.status === "hidden" && user?.id !== videoData.user_id) {
+        setVideo(null);
+        setPageError("Cette vidéo privée n’est pas accessible avec ce compte.");
         return;
       }
 
@@ -218,6 +231,74 @@ export default function VideoDetailPage() {
   useEffect(() => {
     void loadVideo();
   }, [loadVideo]);
+
+  useEffect(() => {
+    let active = true;
+    const loadProfilePlaylist = async () => {
+      if (source !== "profile" || !profileId) {
+        setPlaylistIds([]);
+        return;
+      }
+      try {
+        const { data: auth } = await supabase.auth.getUser();
+        if (profileTab === "private" && auth.user?.id !== profileId) {
+          setPlaylistIds([]);
+          return;
+        }
+        let ids: string[] = [];
+        if (profileTab === "videos" || profileTab === "private") {
+          const { data, error } = await supabase.from("videos").select("id")
+            .eq("user_id", profileId)
+            .eq("status", profileTab === "private" ? "hidden" : "published")
+            .order("created_at", { ascending: false }).limit(60);
+          if (error) throw error;
+          ids = (data || []).map((row) => row.id);
+        } else if (["saved", "liked", "reposted"].includes(profileTab)) {
+          const table = profileTab === "saved" ? "video_saves" : profileTab === "liked" ? "video_likes" : "video_reposts";
+          const { data, error } = await supabase.from(table).select("video_id")
+            .eq("user_id", profileId).order("created_at", { ascending: false }).limit(60);
+          if (error) throw error;
+          const candidates = (data || []).map((row) => row.video_id);
+          if (candidates.length) {
+            const { data: visible, error: visibleError } = await supabase.from("videos")
+              .select("id").in("id", candidates).eq("status", "published");
+            if (visibleError) throw visibleError;
+            const visibleIds = new Set((visible || []).map((row) => row.id));
+            ids = candidates.filter((id) => visibleIds.has(id));
+          }
+        }
+        if (active) setPlaylistIds(ids);
+      } catch (error) {
+        console.warn("Navigation de la grille du profil indisponible :", error);
+        if (active) setPlaylistIds([]);
+      }
+    };
+    void loadProfilePlaylist();
+    return () => { active = false; };
+  }, [source, profileId, profileTab, supabase]);
+
+
+  const moveInProfilePlaylist = (direction: -1 | 1) => {
+    if (showComments || playlistIds.length < 2 || !videoId) return;
+    const index = playlistIds.indexOf(videoId);
+    const nextId = index < 0 ? null : playlistIds[index + direction];
+    if (!nextId) return;
+    const query = searchParams.toString();
+    router.push(`/videos/${nextId}${query ? `?${query}` : ""}`);
+  };
+
+  const handlePlayerTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    touchStartY.value = event.touches[0]?.clientY ?? null;
+  };
+
+  const handlePlayerTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const startY = touchStartY.value;
+    const endY = event.changedTouches[0]?.clientY;
+    touchStartY.value = null;
+    if (startY === null || endY === undefined) return;
+    const delta = startY - endY;
+    if (Math.abs(delta) >= 55) moveInProfilePlaylist(delta > 0 ? 1 : -1);
+  };
 
   const toggleLike = async () => {
     if (!currentUser) {
@@ -381,7 +462,11 @@ export default function VideoDetailPage() {
 
         <button
           type="button"
-          onClick={() => router.back()}
+          onClick={() => {
+            if (window.history.length > 1) { router.back(); return; }
+            if (source === "profile" && profileId) { router.replace(`/profile/${profileId}`); return; }
+            router.replace("/");
+          }}
           className="rounded-full bg-white px-5 py-2 font-semibold text-black"
         >
           Retour
@@ -406,7 +491,7 @@ export default function VideoDetailPage() {
     "Utilisateur";
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black">
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-black" onTouchStart={handlePlayerTouchStart} onTouchEnd={handlePlayerTouchEnd}>
       <header className="pointer-events-none absolute left-0 right-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-4">
         <button
           type="button"
@@ -429,6 +514,11 @@ export default function VideoDetailPage() {
         onError={() => setPageError("Cette vidéo ne peut pas être lue.")}
       />
 
+      {source === "profile" && playlistIds.length > 1 && (
+        <div className="absolute right-4 top-5 z-30 rounded-full bg-black/45 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur">
+          {Math.max(0, playlistIds.indexOf(video.id)) + 1} / {playlistIds.length}
+        </div>
+      )}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
 
       <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-5">
