@@ -107,7 +107,9 @@ export default function BottomNav() {
   }, [supabase]);
 
   const isProductDetail = /^\/shop\/[^/]+\/?$/.test(pathname);
+  const isVideoPlayer = pathname === "/videos" || pathname.startsWith("/videos/");
   const shouldHideNavigation =
+    isVideoPlayer ||
     isProductDetail ||
     hiddenRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
