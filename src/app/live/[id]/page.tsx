@@ -37,7 +37,6 @@ import {
   BarChart3,
   HelpCircle,
   Eye,
-  RefreshCw,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -1937,24 +1936,6 @@ export default function LiveRoomPage() {
             </div>
 
             <div className="space-y-5">
-              {isHost && (
-                <section>
-                  <div className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">Audio et vidéo</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleMicrophone()} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
-                      {mediaControls?.microphoneEnabled ? <Mic size={18} /> : <MicOff size={18} />}
-                      {mediaControls?.microphoneEnabled ? "Couper le micro" : "Activer le micro"}
-                    </button>
-                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleCamera()} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
-                      {mediaControls?.cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
-                      {mediaControls?.cameraEnabled ? "Couper la caméra" : "Activer la caméra"}
-                    </button>
-                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
-                      <RefreshCw size={18} /> Retourner la caméra
-                    </button>
-                  </div>
-                </section>
-              )}
               <section>
                 <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">
                   <Users size={13} /> Gestion du direct
