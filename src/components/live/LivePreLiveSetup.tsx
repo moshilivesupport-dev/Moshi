@@ -118,24 +118,56 @@ export default function LivePreLiveSetup({
       return;
     }
 
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })
-      .then((stream) => {
+    const openCamera = async () => {
+      let stream: MediaStream | null = null;
+      try {
+        // Les contraintes « ideal » évitent les échecs sur certains iPhone
+        // lorsque le navigateur ne propose pas exactement la caméra demandée.
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false,
+          });
+        } catch (firstError) {
+          console.warn("Ouverture caméra avec contraintes réduites :", firstError);
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
         if (cancelled) {
           stream.getTracks().forEach((track) => track.stop());
           return;
         }
+
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play().catch(() => undefined);
-        }
-        setCameraReady(true);
-      })
-      .catch((cause) => {
+        const video = videoRef.current;
+        if (!video) throw new Error("Aperçu vidéo indisponible.");
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        await video.play();
+
+        if (!cancelled) setCameraReady(true);
+      } catch (cause) {
+        stream?.getTracks().forEach((track) => track.stop());
+        if (streamRef.current === stream) streamRef.current = null;
         console.error("Aperçu caméra :", cause);
-        if (!cancelled) setCameraError("Autorise l’accès à la caméra pour voir l’aperçu.");
-      });
+        if (!cancelled) {
+          const errorName = cause instanceof DOMException ? cause.name : "";
+          const message =
+            errorName === "NotAllowedError" || errorName === "SecurityError"
+              ? "Autorise l’accès à la caméra dans les réglages de ton navigateur, puis réessaie."
+              : errorName === "NotFoundError"
+                ? "Aucune caméra n’a été détectée sur cet appareil."
+                : errorName === "NotReadableError"
+                  ? "La caméra est déjà utilisée par une autre application. Ferme-la puis réessaie."
+                  : "Impossible d’ouvrir la caméra. Vérifie les autorisations et réessaie.";
+          setCameraError(message);
+          setCameraReady(false);
+        }
+      }
+    };
+
+    void openCamera();
 
     return () => {
       cancelled = true;
@@ -170,11 +202,16 @@ export default function LivePreLiveSetup({
   };
 
   const start = async () => {
+    if (!cameraReady || !streamRef.current?.getVideoTracks().some((track) => track.readyState === "live")) {
+      setCameraError("La caméra n’est pas prête. Autorise son accès ou relance l’aperçu avant de démarrer.");
+      return;
+    }
     stopCamera();
+    setCameraReady(false);
     await onStart({ category, audience, filterId, beauty, cover, commentPermission, slowModeSeconds, bannedWords: [] });
   };
 
-  const canStart = title.trim().length >= 3 && !starting;
+  const canStart = title.trim().length >= 3 && cameraReady && !starting;
   const selected = products.find((product) => product.id === selectedProduct) ?? null;
 
   const tool = (icon: ReactNode, label: string, onClick: () => void, active = false) => (
