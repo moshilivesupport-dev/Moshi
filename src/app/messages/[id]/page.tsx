@@ -69,6 +69,7 @@ export default function ConversationPage() {
   const audioStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordingStartedAtRef = useRef<number>(0);
+  const recordingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [userId, setUserId] = useState("");
   const [otherUser, setOtherUser] = useState<Profile | null>(null);
@@ -479,6 +480,8 @@ export default function ConversationPage() {
         stream.getTracks().forEach((track) => track.stop());
       };
       recorder.onstop = () => {
+        if (recordingTimeoutRef.current) clearTimeout(recordingTimeoutRef.current);
+        recordingTimeoutRef.current = null;
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/mp4" });
         const durationMs = Math.max(500, Date.now() - recordingStartedAtRef.current);
         stream.getTracks().forEach((track) => track.stop());
@@ -512,6 +515,7 @@ export default function ConversationPage() {
         })();
       };
       recorder.start(250);
+      recordingTimeoutRef.current = setTimeout(() => stopVoiceRecording(), 180000);
       setRecordingVoice(true);
     } catch (recordError) {
       console.error("Accès au microphone :", recordError);
@@ -524,6 +528,8 @@ export default function ConversationPage() {
   }
 
   function stopVoiceRecording() {
+    if (recordingTimeoutRef.current) clearTimeout(recordingTimeoutRef.current);
+    recordingTimeoutRef.current = null;
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
       setRecordingVoice(false);
@@ -532,6 +538,8 @@ export default function ConversationPage() {
   }
 
   useEffect(() => () => {
+    if (recordingTimeoutRef.current) clearTimeout(recordingTimeoutRef.current);
+    recordingTimeoutRef.current = null;
     const recorder = recorderRef.current;
     if (recorder && recorder.state !== "inactive") {
       recorder.onstop = null;
