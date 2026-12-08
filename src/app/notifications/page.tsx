@@ -16,6 +16,8 @@ import {
   Gift,
   Repeat2,
   CalendarClock,
+  Coins,
+  Megaphone,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -59,6 +61,11 @@ function getIcon(type: string) {
       return Repeat2;
     case "scheduled_live":
       return CalendarClock;
+    case "coin_topup":
+    case "coin_topup_refund":
+      return Coins;
+    case "video_promotion":
+      return Megaphone;
     case "live":
       return Radio;
     default:
