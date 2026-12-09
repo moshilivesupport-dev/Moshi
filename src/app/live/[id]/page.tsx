@@ -1768,7 +1768,7 @@ export default function LiveRoomPage() {
         isHost={isHost}
         isModerator={isModerator}
         likeCount={likeCount}
-        viewerCount={liveViewerCount}
+        viewerCount={Math.max(liveViewerCount, presenceViewers.length)}
         topDonors={topDonors}
         isFollowing={isFollowing}
         followLoading={followLoading}
