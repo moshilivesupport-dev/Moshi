@@ -261,7 +261,7 @@ function DonorRanking({
       <div className="flex items-start gap-3">
         {loading ? <Loader2 className="h-4 w-4 animate-spin text-white/50" /> : [0,1,2].map((index) => {
           const donor = donors[index];
-          const name = donor?.profile?.full_name || donor?.profile?.username || "Donateur";
+          const name = donor?.profile?.username || donor?.profile?.full_name || "Donateur";
           return (
             <div key={index} className="flex min-w-0 flex-1 flex-col items-center">
               <div className="relative h-8 w-8">
@@ -408,8 +408,8 @@ export default function LiveMatchPage() {
 
   const activateBoosterPreview = (booster: MatchBoosterId, target: "a" | "b") => {
     const targetName = target === "a"
-      ? host?.full_name || host?.username || "Streamer 1"
-      : opponent?.full_name || opponent?.username || "Streamer 2";
+      ? host?.username || host?.full_name || "Streamer 1"
+      : opponent?.username || opponent?.full_name || "Streamer 2";
     const duration = booster === "glove" ? 20000 : booster === "mist" ? 15000 : 2500;
   
     if (boosterTimers.current[target]) window.clearTimeout(boosterTimers.current[target]);
@@ -708,7 +708,7 @@ export default function LiveMatchPage() {
             senderAvatarUrl: sender?.avatar_url || null,
             updatedAt: Date.now(),
             name: gift.name,
-            senderName: sender?.full_name || sender?.username || "Un spectateur",
+            senderName: sender?.username || sender?.full_name || "Un spectateur",
             quantity: Number(giftRow.quantity || 1),
             price: Number(gift.price || 0),
             category: gift.category || "fantaisie",
@@ -852,10 +852,10 @@ export default function LiveMatchPage() {
   }
 
   const hostName =
-    host?.full_name || host?.username || "Équipe A";
+    host?.username || host?.full_name || "Équipe A";
 
   const opponentName =
-    opponent?.full_name || opponent?.username || "Équipe B";
+    opponent?.username || opponent?.full_name || "Équipe B";
 
   const scoreA = Number(live.team_a_score || 0);
   const scoreB = Number(live.team_b_score || 0);
