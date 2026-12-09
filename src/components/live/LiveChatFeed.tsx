@@ -196,15 +196,15 @@ export default function LiveChatFeed({
                         <LiveRoleBadge role={role} compact />
                       </span>
                     )}
-                    {message.isVerified && <span className="mr-1 inline-flex align-middle"><VerifiedBadge size={13} /></span>}
                     <span
                       className={cn(
                         "mr-1 font-bold",
                         message.isGift ? "text-white" : "text-white/65"
                       )}
                     >
-                      {message.name}
+                      @{message.name}
                     </span>
+                    {message.isVerified && <span className="mr-1 inline-flex align-middle"><VerifiedBadge size={13} /></span>}
                     {message.text}
                   </p>
                 </div>
