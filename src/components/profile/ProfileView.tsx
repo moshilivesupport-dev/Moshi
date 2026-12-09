@@ -956,7 +956,7 @@ export default function ProfileView({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-[2px] p-1">
+          <div className="mx-auto grid w-full max-w-7xl grid-cols-3 gap-1 p-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-3 lg:p-4">
             {videos.map((video, index) => (
               <div
                 key={video.id}
