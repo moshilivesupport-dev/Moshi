@@ -37,6 +37,7 @@ import {
   BarChart3,
   HelpCircle,
   Eye,
+  RefreshCw,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -222,6 +223,7 @@ export default function LiveRoomPage() {
   const [isInteractOpen, setIsInteractOpen] = useState(false);
   const [isBeautyOpen, setIsBeautyOpen] = useState(false);
   const [composeSignal, setComposeSignal] = useState(0);
+  const [liveStats, setLiveStats] = useState<HostEndStats | null>(null);
   const [isPollComposerOpen, setIsPollComposerOpen] = useState(false);
   const [isQuestionsOpen, setIsQuestionsOpen] = useState(false);
   const [presenceViewers, setPresenceViewers] = useState<LiveViewer[]>([]);
@@ -1566,6 +1568,20 @@ export default function LiveRoomPage() {
     };
   };
 
+  // Statistiques affichées dans la feuille « … » de l'hôte
+  useEffect(() => {
+    if (!isHost || !isMoreOpen || !live?.id) return;
+    let cancelled = false;
+    setLiveStats(null);
+    void buildHostStats().then((stats) => {
+      if (!cancelled) setLiveStats(stats);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, isMoreOpen, live?.id]);
+
   // TERMINER LE LIVE
   const handleEndLive = async () => {
     if (!live || !isHost) return;
@@ -1819,6 +1835,7 @@ export default function LiveRoomPage() {
         onFollowAuthor={(message) => void handleFollowCommentAuthor(message)}
         onTranslate={handleTranslateComment}
         onDelete={handleDeleteLiveComment}
+        bottom={isSellerLive && live.product ? "calc(max(env(safe-area-inset-bottom),10px) + 54px + 84px)" : "76px"}
         pinned={liveSettings.pinned}
         canHostActions={isHost}
         mutedIds={liveSettings.muted.map((user) => user.id)}
@@ -1844,7 +1861,7 @@ export default function LiveRoomPage() {
       )}
 
       {isSellerLive && live.product && (
-        <LiveProductCard product={live.product} onBuy={handleBuyProduct} />
+        <LiveProductCard product={live.product} isHost={isHost} onBuy={isHost ? () => void openLiveProducts() : handleBuyProduct} />
       )}
 
       {activePoll && (
@@ -1875,9 +1892,9 @@ export default function LiveRoomPage() {
         hasPinnedProduct={!!live.product}
         commentLockedMessage={commentLockedMessage}
         composeSignal={composeSignal}
-        onGuests={() => window.dispatchEvent(new Event("moshi-open-guests"))}
+        micEnabled={!!mediaControls?.microphoneEnabled}
+        onToggleMic={() => void mediaControls?.toggleMicrophone()}
         onInteract={() => setIsInteractOpen(true)}
-        onBeauty={() => setIsBeautyOpen(true)}
         onShop={() => (isHost ? void openLiveProducts() : setIsShopSheetOpen(true))}
       />
 
@@ -1936,6 +1953,24 @@ export default function LiveRoomPage() {
             </div>
 
             <div className="space-y-5">
+              {isHost && (
+                <section>
+                  <div className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">Audio et vidéo</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleMicrophone()} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      {mediaControls?.microphoneEnabled ? <Mic size={18} /> : <MicOff size={18} />}
+                      {mediaControls?.microphoneEnabled ? "Couper le micro" : "Activer le micro"}
+                    </button>
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.toggleCamera()} className="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      {mediaControls?.cameraEnabled ? <Camera size={18} /> : <CameraOff size={18} />}
+                      {mediaControls?.cameraEnabled ? "Couper la caméra" : "Activer la caméra"}
+                    </button>
+                    <button type="button" disabled={!mediaControls} onClick={() => void mediaControls?.flipCamera()} className="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs disabled:opacity-40">
+                      <RefreshCw size={18} /> Retourner la caméra
+                    </button>
+                  </div>
+                </section>
+              )}
               <section>
                 <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">
                   <Users size={13} /> Gestion du direct
@@ -2101,11 +2136,11 @@ export default function LiveRoomPage() {
       <LiveHostMoreSheet
         open={isHost && isMoreOpen}
         onClose={() => setIsMoreOpen(false)}
-        micEnabled={!!mediaControls?.microphoneEnabled}
         cameraEnabled={!!mediaControls?.cameraEnabled}
         mediaReady={!!mediaControls}
-        onToggleMic={() => void mediaControls?.toggleMicrophone()}
         onToggleCamera={() => void mediaControls?.toggleCamera()}
+        onBeauty={() => setIsBeautyOpen(true)}
+        stats={liveStats}
         onFlip={() => void mediaControls?.flipCamera()}
         onSound={() => setIsSoundboardOpen(true)}
         onGifts={() => setIsGiftPanelOpen(true)}
