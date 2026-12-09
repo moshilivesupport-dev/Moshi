@@ -192,7 +192,7 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
               {item.avatar ? <Image src={item.avatar} alt="" fill unoptimized className="object-cover" /> : <span className="flex h-full items-center justify-center text-[9px] font-bold">{item.name.charAt(0).toUpperCase()}</span>}
             </div>
             <p className="max-w-[90%] rounded-2xl bg-black/40 px-2.5 py-1.5 text-[12px] leading-snug text-white backdrop-blur-md">
-              <span className={`mr-1 font-extrabold ${item.userId === teamAUserId ? "text-fuchsia-200" : item.userId === teamBUserId ? "text-sky-200" : "text-white/85"}`}>{item.name}</span>{item.text}
+              <span className={`mr-1 font-extrabold ${item.userId === teamAUserId ? "text-moshi-pink" : item.userId === teamBUserId ? "text-sky-200" : "text-white/85"}`}>{item.name}</span>{item.text}
             </p>
           </div>
         ))}
@@ -206,8 +206,8 @@ export default function LiveMatchChat({ liveId, onGiftClick, onShareClick, onMor
             {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
           </button>
         </div>
-        <button type="button" onClick={onGiftClick} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-violet-600 to-pink-500 text-white"><Gift size={20}/></button>
-        <button type="button" onClick={onBoosterClick} aria-label="Boosters" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-fuchsia-200/25 bg-gradient-to-br from-violet-600 via-fuchsia-500 to-sky-500 text-white shadow-[0_0_16px_rgba(217,70,239,.22)]"><Zap size={20}/></button>
+        <button type="button" onClick={onGiftClick} aria-label="Cadeaux" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-gradient-to-br from-moshi-purple to-moshi-pink text-white"><Gift size={20}/></button>
+        <button type="button" onClick={onBoosterClick} aria-label="Boosters" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-moshi-pink/25 bg-gradient-to-br from-moshi-purple via-moshi-pink to-moshi-blue text-white shadow-[0_0_16px_rgba(217,70,239,.22)]"><Zap size={20}/></button>
         <button type="button" onClick={onShareClick} aria-label="Partager" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><Share2 size={19}/></button>
         <button type="button" onClick={onMoreClick} aria-label="Plus" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-xl"><MoreHorizontal size={21}/></button>
       </form>
