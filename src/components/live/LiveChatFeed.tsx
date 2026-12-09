@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Pin, ShieldCheck, X } from "lucide-react";
 
 import LiveRoleBadge from "@/components/live/LiveRoleBadge";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import { cn } from "@/lib/utils";
 import type { PinnedComment } from "@/lib/live/liveSettings";
 
@@ -17,6 +18,7 @@ export type LiveChatMessage = {
   isGift?: boolean;
   isJoin?: boolean;
   userId?: string;
+  isVerified?: boolean;
 };
 
 type Props = {
@@ -194,6 +196,7 @@ export default function LiveChatFeed({
                         <LiveRoleBadge role={role} compact />
                       </span>
                     )}
+                    {message.isVerified && <span className="mr-1 inline-flex align-middle"><VerifiedBadge size={13} /></span>}
                     <span
                       className={cn(
                         "mr-1 font-bold",
