@@ -589,7 +589,7 @@ export default function VideoDetailPage() {
     "Utilisateur";
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black" onTouchStart={handlePlayerTouchStart} onTouchEnd={handlePlayerTouchEnd}>
+    <div className="moshi-video-detail relative h-[100dvh] w-full overflow-hidden bg-black" onTouchStart={handlePlayerTouchStart} onTouchEnd={handlePlayerTouchEnd}>
       <header className="pointer-events-none absolute left-0 right-0 top-0 z-30 bg-gradient-to-b from-black/60 to-transparent p-4">
         <button
           type="button"
