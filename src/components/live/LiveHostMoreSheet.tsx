@@ -1,17 +1,19 @@
 "use client";
 
-import { Camera, CameraOff, ClipboardList, Eye, Gift, HelpCircle, MessageCircle, Mic, MicOff, Music, Settings, Share2, ShoppingBag, Store, Swords, SwitchCamera, UserPlus, Users } from "lucide-react";
+import { Camera, CameraOff, ClipboardList, Eye, Gift, HelpCircle, MessageCircle, Music, Settings, Share2, ShoppingBag, Sparkles, Store, Swords, SwitchCamera, UserPlus, Users } from "lucide-react";
 
 import { LiveCard, LiveRoundTool, LiveRow, LiveSheet } from "@/components/live/LiveSheetKit";
+import { formatDuration, type HostEndStats } from "@/components/live/LiveEndHostScreen";
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  micEnabled: boolean;
   cameraEnabled: boolean;
   mediaReady: boolean;
-  onToggleMic: () => void;
   onToggleCamera: () => void;
+  onBeauty: () => void;
+  /** Statistiques du live en cours (null tant qu'elles se chargent). */
+  stats: HostEndStats | null;
   onFlip: () => void;
   onSound: () => void;
   onGifts: () => void;
@@ -39,10 +41,33 @@ export default function LiveHostMoreSheet(p: Props) {
   return (
     <LiveSheet open={p.open} onClose={p.onClose} label="Options de l’hôte">
       <div className="grid grid-cols-4 gap-2 px-1 pb-4 pt-4">
-        <LiveRoundTool icon={<SwitchCamera size={26} />} label="Retourner" disabled={!p.mediaReady} onClick={p.onFlip} />
-        <LiveRoundTool icon={p.micEnabled ? <Mic size={26} /> : <MicOff size={26} />} label={p.micEnabled ? "Micro" : "Micro coupé"} disabled={!p.mediaReady} onClick={p.onToggleMic} />
-        <LiveRoundTool icon={p.cameraEnabled ? <Camera size={26} /> : <CameraOff size={26} />} label={p.cameraEnabled ? "Caméra" : "Caméra coupée"} disabled={!p.mediaReady} onClick={p.onToggleCamera} />
-        <LiveRoundTool icon={<Music size={26} />} label="Sons" onClick={run(p.onSound)} />
+        <LiveRoundTool icon={<SwitchCamera size={22} />} label="Retourner" disabled={!p.mediaReady} onClick={p.onFlip} />
+        <LiveRoundTool icon={p.cameraEnabled ? <Camera size={22} /> : <CameraOff size={22} />} label={p.cameraEnabled ? "Caméra" : "Caméra coupée"} disabled={!p.mediaReady} onClick={p.onToggleCamera} />
+        <LiveRoundTool icon={<Music size={22} />} label="Sons" onClick={run(p.onSound)} />
+        <LiveRoundTool icon={<Sparkles size={22} />} label="Embellir" onClick={run(p.onBeauty)} />
+      </div>
+
+      <div className="mb-3 rounded-2xl bg-gradient-to-br from-moshi-pink/30 to-moshi-purple/30 p-4">
+        <p className="text-[12px] font-extrabold uppercase tracking-wider text-white/80">Statistiques du live</p>
+        {p.stats ? (
+          <>
+            <p className="mt-1 text-[26px] font-extrabold leading-tight">{formatDuration(p.stats.durationSeconds)}</p>
+            <div className="mt-2 grid grid-cols-4 gap-2 text-[12px] text-white/75">
+              <span><b className="block text-[16px] text-white">{p.stats.peakViewers.toLocaleString("fr-FR")}</b>pic</span>
+              <span><b className="block text-[16px] text-white">{p.stats.likes.toLocaleString("fr-FR")}</b>J’aime</span>
+              <span><b className="block text-[16px] text-white">{p.stats.newFollowers.toLocaleString("fr-FR")}</b>abonnés</span>
+              <span><b className="block text-[16px] text-white">{p.stats.giftCoins.toLocaleString("fr-FR")}</b>pièces</span>
+            </div>
+            {p.stats.sales && (
+              <p className="mt-3 border-t border-white/15 pt-2 text-[13px]">
+                <b>{p.stats.sales.count}</b> commande{p.stats.sales.count > 1 ? "s" : ""}
+                {p.stats.sales.amount != null && <> · <b>{p.stats.sales.amount.toLocaleString("fr-FR")} FCFA</b></>}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="mt-2 text-[13px] text-white/70">Chargement…</p>
+        )}
       </div>
 
       <LiveCard>
