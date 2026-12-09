@@ -24,7 +24,7 @@ const BOOSTERS = [
     name: "GANT",
     description: "Double visuellement les points du streamer",
     duration: "20 secondes",
-    accent: "from-fuchsia-500 to-violet-600",
+    accent: "from-moshi-pink to-moshi-purple",
   },
   {
     id: "mist" as const,
@@ -32,7 +32,7 @@ const BOOSTERS = [
     name: "BRUME",
     description: "Masque temporairement le score adverse",
     duration: "15 secondes",
-    accent: "from-violet-500 to-sky-500",
+    accent: "from-moshi-purple to-moshi-blue",
   },
   {
     id: "time" as const,
@@ -91,7 +91,7 @@ export default function MatchBoosterPanel({
         <div className="mb-4 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 via-fuchsia-500 to-sky-500"><Zap size={17} /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-moshi-purple via-moshi-pink to-moshi-blue"><Zap size={17} /></span>
               <h2 className="text-base font-black text-white">Boosters Match</h2>
             </div>
             <p className="mt-1 text-[10px] text-white/45">Aperçu visuel · activation réelle à connecter</p>
@@ -105,7 +105,7 @@ export default function MatchBoosterPanel({
               key={side}
               type="button"
               onClick={() => onTargetChange(side)}
-              className={`min-w-0 flex-1 truncate rounded-full px-3 py-2 text-[11px] font-extrabold transition ${target === side ? side === "a" ? "bg-gradient-to-r from-violet-600 to-pink-500 text-white" : "bg-gradient-to-r from-blue-600 to-sky-400 text-white" : "text-white/55"}`}
+              className={`min-w-0 flex-1 truncate rounded-full px-3 py-2 text-[11px] font-extrabold transition ${target === side ? side === "a" ? "bg-gradient-to-r from-moshi-purple to-moshi-pink text-white" : "bg-gradient-to-r from-blue-600 to-moshi-blue text-white" : "text-white/55"}`}
             >
               {names[side]}
             </button>
