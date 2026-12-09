@@ -13,6 +13,7 @@ import {
   Radio,
   Info,
   ShoppingBag,
+  Store,
   Gift,
   Repeat2,
   CalendarClock,
@@ -56,6 +57,8 @@ function getIcon(type: string) {
       return MessageCircle;
     case "order":
       return ShoppingBag;
+    case "seller_application":
+      return Store;
     case "gift":
       return Gift;
     case "video_repost":
