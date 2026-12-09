@@ -91,6 +91,7 @@ export default function WalletPage() {
   const [supabase] = useState(() => createClient());
 
   const [balance, setBalance] = useState(0);
+  const [xofBalance, setXofBalance] = useState(0);
   const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [bonusBalance, setBonusBalance] = useState(0);
   const [coinDebtBalance, setCoinDebtBalance] = useState(0);
@@ -154,7 +155,7 @@ export default function WalletPage() {
         ] = await Promise.all([
           supabase
             .from("wallets")
-            .select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance")
+            .select("balance,coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance")
             .eq("user_id", user.id)
             .maybeSingle(),
 
@@ -242,6 +243,7 @@ export default function WalletPage() {
         }
 
         setBalance(Number(wallet?.coins_balance ?? 0));
+        setXofBalance(Number(wallet?.balance ?? 0));
         setPurchasedBalance(Number(wallet?.purchased_coins_balance ?? 0));
         setBonusBalance(Number(wallet?.bonus_coins_balance ?? 0));
         setCoinDebtBalance(Number(wallet?.coin_debt_balance ?? 0));
@@ -716,6 +718,21 @@ export default function WalletPage() {
             </p>
           </div>
         </section>
+
+        {xofBalance > 0 && (
+          <section className="mt-4 rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-2 text-emerald-700">
+              <CircleDollarSign className="h-5 w-5" />
+              <p className="text-sm font-bold">Gains de tes lives</p>
+            </div>
+            <p className="mt-3 text-3xl font-extrabold text-gray-900">
+              {formatMoney(xofBalance)} <span className="text-sm font-semibold text-gray-500">FCFA</span>
+            </p>
+            <p className="mt-1 text-xs text-gray-500">
+              Revenus disponibles issus des cadeaux reçus en live.
+            </p>
+          </section>
+        )}
       </div>
 
       {/* HISTORIQUE DES RECHARGES MOBILE MONEY */}
