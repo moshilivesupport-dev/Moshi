@@ -8,47 +8,52 @@ export type PinnedProduct = {
   title?: string | null;
   price?: number | string | null;
   image_url?: string | null;
+  stock?: number | null;
 };
 
 type Props = {
   product: PinnedProduct;
   onBuy: () => void;
+  /** Hôte : le bouton devient « Changer » et la carte porte l'étiquette EN VITRINE. */
+  isHost?: boolean;
 };
 
-/** Carte produit épinglé, façon TikTok Live Shopping, aux couleurs Moshi. */
-export default function LiveProductCard({ product, onBuy }: Props) {
+/** Carte produit en vitrine, en bas de l'écran : l'achat est toujours à portée du pouce. */
+export default function LiveProductCard({ product, onBuy, isHost = false }: Props) {
+  const stock = typeof product.stock === "number" ? product.stock : null;
+  const lowStock = stock !== null && stock > 0 && stock <= 10;
+
   return (
     <div
       data-no-heart
-      className="pointer-events-auto absolute bottom-[calc(76px+34dvh+10px)] left-3 z-40 w-[min(76%,340px)]"
+      className="pointer-events-auto absolute inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),10px)+54px)] z-40"
     >
-      <button
-        type="button"
-        onClick={onBuy}
-        className="flex w-full items-center gap-2.5 rounded-2xl bg-black/55 p-2 text-left backdrop-blur-xl active:scale-[0.99] transition"
-      >
-        <span className="relative block h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
+      <div className="flex items-center gap-3 rounded-[22px] bg-[#14111C]/90 p-2.5 backdrop-blur-xl">
+        <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
           {product.image_url ? (
             <Image src={product.image_url} alt={product.title || "Produit"} fill className="object-cover" unoptimized />
           ) : (
-            <ShoppingBag className="absolute inset-0 m-auto text-white/50" size={22} />
+            <ShoppingBag className="absolute inset-0 m-auto text-white/50" size={20} />
           )}
-          <span className="absolute left-0 top-0 rounded-br-lg bg-gradient-to-r from-moshi-pink to-moshi-purple px-1.5 text-[9px] font-black text-white">
-            1
-          </span>
         </span>
 
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12px] font-bold text-white">{product.title}</span>
+        <span className="min-w-0 flex-1 leading-tight">
+          {isHost && <span className="block text-[10px] font-extrabold uppercase tracking-wider text-moshi-pink">En vitrine</span>}
+          <span className="block truncate text-[14px] font-bold text-white">{product.title}</span>
           <span className="mt-0.5 block text-[13px] font-extrabold text-moshi-pink">
             {Number(product.price || 0).toLocaleString("fr-FR")} FCFA
+            {lowStock && <span className="ml-1.5 text-[11px] font-semibold text-white/70">· {stock} restant{stock > 1 ? "s" : ""}</span>}
           </span>
         </span>
 
-        <span className="shrink-0 rounded-full bg-gradient-to-r from-moshi-pink via-moshi-purple to-moshi-purple px-3.5 py-2 text-[12px] font-extrabold text-white">
-          Acheter
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={onBuy}
+          className="h-10 shrink-0 rounded-full bg-moshi-gradient px-4 text-[13px] font-extrabold text-[#1A1030] active:scale-95 transition"
+        >
+          {isHost ? "Changer" : "Acheter"}
+        </button>
+      </div>
     </div>
   );
 }
