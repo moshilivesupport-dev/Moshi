@@ -1,4 +1,15 @@
 
+alter table public.notifications
+  drop constraint if exists notifications_type_allowed_check;
+
+alter table public.notifications
+  add constraint notifications_type_allowed_check
+  check (type = any (array[
+    'like','comment','follow','message','order','gift','live','system',
+    'story_like','video_repost','scheduled_live','video_promotion',
+    'coin_topup','coin_topup_refund','live_match_invitation','seller_application'
+  ]));
+
 create or replace function app_private.notify_seller_conversion_request_created()
 returns trigger
 language plpgsql
