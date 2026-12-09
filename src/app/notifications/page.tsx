@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -98,6 +98,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const authUserIdRef = useRef<string | null>(null);
 
   const unreadCount = items.filter((item) => !item.read_at).length;
 
@@ -122,6 +123,7 @@ export default function NotificationsPage() {
 
       if (queryError) {
         console.error("Chargement notifications impossible :", queryError);
+        setItems([]);
         setError("Impossible de charger tes notifications");
         return;
       }
@@ -187,7 +189,9 @@ export default function NotificationsPage() {
       }
 
       const uid = user.id;
+      authUserIdRef.current = uid;
       setUserId(uid);
+      setError("");
 
       await loadNotifications(uid);
 
@@ -220,8 +224,30 @@ export default function NotificationsPage() {
 
     void initialize();
 
+    // Garde la page synchronisée avec les changements de session (connexion,
+    // déconnexion ou changement de compte) sans attendre un rechargement.
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUserId = session?.user?.id ?? null;
+      if (nextUserId === authUserIdRef.current) return;
+      authUserIdRef.current = nextUserId;
+      setUserId(nextUserId);
+      setItems([]);
+      if (!nextUserId) {
+        setLoading(false);
+        setError("Connecte-toi pour consulter tes notifications.");
+        return;
+      }
+      setLoading(true);
+      setError("");
+      // Évite de lancer une requête Supabase dans le callback Auth.
+      window.setTimeout(() => {
+        if (active) void loadNotifications(nextUserId).finally(() => setLoading(false));
+      }, 0);
+    });
+
     return () => {
       active = false;
+      authListener.subscription.unsubscribe();
 
       if (channel) {
         void supabase.removeChannel(channel);
@@ -320,7 +346,7 @@ export default function NotificationsPage() {
   }
 
   return (
-    <main className="min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
+    <main className="moshi-notifications min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-4 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Link
