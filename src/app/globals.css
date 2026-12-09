@@ -171,3 +171,88 @@ html[data-theme="dark"] .bg-pink-50,
 html[data-theme="dark"] .bg-sky-50,
 html[data-theme="dark"] .bg-emerald-50,
 html[data-theme="dark"] .bg-orange-50 { background-color: #293548 !important; }
+
+
+/* Notifications: surface cohérente avec l'identité sombre de Moshi. */
+.moshi-notifications {
+  background: #09090f !important;
+  color: #f8fafc;
+}
+.moshi-notifications > header {
+  background: rgba(9, 9, 15, 0.94) !important;
+  border-color: rgba(255,255,255,.09) !important;
+}
+.moshi-notifications > header h1 { color: #fff !important; }
+.moshi-notifications > header p { color: rgba(255,255,255,.58) !important; }
+.moshi-notifications section > div > a > div,
+.moshi-notifications section > div > button > div {
+  background: rgba(255,255,255,.055) !important;
+  border-color: rgba(255,255,255,.09) !important;
+  color: #f8fafc !important;
+  box-shadow: none !important;
+}
+.moshi-notifications section > div > a > div.bg-purple-50,
+.moshi-notifications section > div > button > div.bg-purple-50 {
+  background: rgba(157,123,234,.14) !important;
+  border-color: rgba(157,123,234,.28) !important;
+}
+.moshi-notifications h2 { color: #fff !important; }
+.moshi-notifications .text-gray-800,
+.moshi-notifications .text-gray-900 { color: #f8fafc !important; }
+.moshi-notifications .text-gray-500,
+.moshi-notifications .text-gray-400 { color: rgba(226,232,240,.62) !important; }
+
+@media (min-width: 1024px) {
+  .moshi-feed {
+    left: 50% !important;
+    right: auto !important;
+    width: min(100%, 520px) !important;
+    transform: translateX(-50%);
+    background: #08080d !important;
+    border-inline: 1px solid rgba(255,255,255,.06);
+  }
+  .moshi-feed .moshi-video {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100dvh;
+    margin-inline: auto;
+    background: #08080d;
+  }
+  .moshi-feed .moshi-video > video {
+    object-fit: contain;
+    background: #08080d;
+  }
+  .moshi-video-detail {
+    background: #08080d !important;
+  }
+  .moshi-video-detail > video {
+    left: 50% !important;
+    top: 28px !important;
+    width: min(430px, calc((100dvh - 56px) * 9 / 16)) !important;
+    height: calc(100dvh - 56px) !important;
+    transform: translateX(-50%);
+    border-radius: 16px;
+    object-fit: contain !important;
+    background: #000;
+  }
+  .moshi-video-detail > header {
+    left: calc(50% - 248px) !important;
+    right: auto !important;
+    top: 28px !important;
+    padding: 12px !important;
+    background: transparent !important;
+  }
+  .moshi-video-detail > .absolute.bottom-24.right-3 {
+    right: calc(50% - 270px) !important;
+    bottom: 72px !important;
+  }
+  .moshi-video-detail > .absolute.bottom-10.left-4 {
+    left: calc(50% - 215px) !important;
+    right: calc(50% - 205px) !important;
+    bottom: 42px !important;
+  }
+  .moshi-video-detail > button.absolute.bottom-24.left-4 {
+    left: calc(50% - 270px) !important;
+    bottom: 72px !important;
+  }
+}
