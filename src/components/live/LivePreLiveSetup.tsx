@@ -181,8 +181,8 @@ export default function LivePreLiveSetup({
 
   const tool = (icon: ReactNode, label: string, onClick: () => void, active = false) => (
     <button key={label} type="button" onClick={onClick} className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-white active:scale-95">
-      <span className={cn("flex h-9 items-center justify-center drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]", active && "text-moshi-pink")}>{icon}</span>
-      <span className="text-[13px] font-bold leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{label}</span>
+      <span className={cn("flex h-8 items-center justify-center drop-shadow-[0_1px_3px_rgba(0,0,0,.6)]", active && "text-moshi-pink")}>{icon}</span>
+      <span className="text-[12px] font-bold leading-tight drop-shadow-[0_1px_3px_rgba(0,0,0,.7)]">{label}</span>
     </button>
   );
 
@@ -223,7 +223,7 @@ export default function LivePreLiveSetup({
       {/* Haut : fermer + pastille du mode */}
       <div className="absolute inset-x-0 top-0 flex items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),12px)]">
         <button type="button" onClick={() => { stopCamera(); onCancel(); }} aria-label="Fermer" className="flex h-10 w-10 shrink-0 items-center justify-center">
-          <X size={30} strokeWidth={2.2} />
+          <X size={24} strokeWidth={2.2} />
         </button>
         <span className="flex h-11 min-w-0 items-center gap-2 rounded-full bg-black/35 px-4 text-[15px] font-extrabold backdrop-blur-md">
           <Radio size={18} className="shrink-0 text-moshi-pink" />
@@ -232,41 +232,62 @@ export default function LivePreLiveSetup({
       </div>
 
       {/* Rangée d'outils */}
-      <div className="absolute inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+176px)] flex items-start px-3">
-        {tool(<SwitchCamera size={30} strokeWidth={1.8} />, "Retourner", () => setFacing((value) => (value === "user" ? "environment" : "user")))}
-        {tool(<Wand2 size={30} strokeWidth={1.8} />, "Embellir", () => setPanel("beauty"), beauty > 0 || filterId !== "none")}
-        {tool(<ImagePlus size={30} strokeWidth={1.8} />, "Couverture", () => setPanel("cover"), !!cover)}
-        {mode === "vendeur" && tool(<Package size={30} strokeWidth={1.8} />, "Produit", () => setPanel("products"), !!selected)}
-        {tool(<Settings size={30} strokeWidth={1.8} />, "Paramètres", () => setPanel("settings"))}
+      <div className={cn("absolute inset-x-0 flex items-start px-3", mode === "vendeur" ? "bottom-[calc(max(env(safe-area-inset-bottom),12px)+318px)]" : "bottom-[calc(max(env(safe-area-inset-bottom),12px)+232px)]")}>
+        {tool(<SwitchCamera size={24} strokeWidth={1.8} />, "Retourner", () => setFacing((value) => (value === "user" ? "environment" : "user")))}
+        {tool(<Wand2 size={24} strokeWidth={1.8} />, "Embellir", () => setPanel("beauty"), beauty > 0 || filterId !== "none")}
+        {tool(<ImagePlus size={24} strokeWidth={1.8} />, "Couverture", () => setPanel("cover"), !!cover)}
+        {mode === "vendeur" && tool(<Package size={24} strokeWidth={1.8} />, "Produit", () => setPanel("products"), !!selected)}
+        {tool(<Settings size={24} strokeWidth={1.8} />, "Paramètres", () => setPanel("settings"))}
       </div>
 
-      {/* Carte titre + bouton de lancement */}
-      <div className="absolute inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+44px)] rounded-[28px] bg-black/45 p-3 backdrop-blur-xl">
-        <div className="mb-3 flex items-center gap-3 px-1 pt-1">
-          <button type="button" onClick={() => setPanel("cover")} aria-label="Choisir la couverture" className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-white/15">
+      {/* Carte : produit en vitrine d'abord (live vendeur), puis titre, audience, bouton */}
+      <div className="absolute inset-x-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+44px)] rounded-[26px] bg-black/50 p-3 backdrop-blur-xl">
+        {mode === "vendeur" && (
+          <>
+            <p className="mb-1.5 px-1 text-[10.5px] font-extrabold uppercase tracking-wider text-moshi-pink">Produit en vitrine</p>
+            <button type="button" onClick={() => setPanel("products")} className="mb-2.5 flex w-full items-center gap-3 rounded-2xl bg-white/10 p-2 text-left active:bg-white/15">
+              <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15">
+                {selected?.imageUrl ? <Image src={selected.imageUrl} alt={selected.title} fill className="object-cover" unoptimized /> : <Package size={20} className="text-white/70" />}
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[14px] font-bold">{selected ? selected.title : "Choisir un produit"}</span>
+                <span className="block text-[12px] text-white/65">{selected ? `${selected.priceLabel} · ${selected.stock} en stock` : `${products.length} produit${products.length > 1 ? "s" : ""} disponible${products.length > 1 ? "s" : ""}`}</span>
+              </span>
+              <span className="shrink-0 rounded-full bg-white/18 px-3.5 py-2 text-[12px] font-extrabold">{selected ? "Changer" : "Choisir"}</span>
+            </button>
+          </>
+        )}
+
+        <div className="flex items-center gap-3 px-1">
+          <button type="button" onClick={() => setPanel("cover")} aria-label="Choisir la couverture" className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/15">
             {coverPreview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={coverPreview} alt="Couverture du live" className="h-full w-full object-cover" />
             ) : (
-              <ImagePlus size={18} className="absolute inset-0 m-auto text-white/70" />
+              <ImagePlus size={17} className="absolute inset-0 m-auto text-white/70" />
             )}
           </button>
           <input
             value={title}
             onChange={(event) => onTitleChange(event.target.value)}
             maxLength={100}
-            placeholder="Ajouter un titre"
+            placeholder="Titre du live…"
             aria-label="Titre du live"
-            className="min-w-0 flex-1 bg-transparent text-[22px] font-extrabold text-white outline-none placeholder:text-white/55"
+            className="min-w-0 flex-1 bg-transparent text-[18px] font-extrabold text-white outline-none placeholder:text-white/55"
           />
-          <button type="button" onClick={() => setPanel("audience")} className="flex shrink-0 items-center gap-1.5 border-l border-white/25 pl-3 text-[14px] font-bold">
-            <Globe size={17} />
-            <span className="max-w-[88px] truncate">{AUDIENCE_LABEL[audience]}</span>
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap gap-2 px-1">
+          <button type="button" onClick={() => setPanel("audience")} className="flex items-center gap-1.5 rounded-full bg-white/14 px-3.5 py-2 text-[12.5px] font-bold">
+            <Globe size={14} /> {AUDIENCE_LABEL[audience]}
+          </button>
+          <button type="button" onClick={() => setPanel("category")} className="flex items-center gap-1.5 rounded-full bg-white/14 px-3.5 py-2 text-[12.5px] font-bold">
+            <Tag size={14} /> {category ? `Catégorie · ${category}` : "Catégorie"}
           </button>
         </div>
 
         {error && (
-          <p role="alert" className="mb-2 rounded-xl bg-black/50 px-3 py-2 text-center text-[12.5px] font-semibold text-red-300">
+          <p role="alert" className="mt-2.5 rounded-xl bg-black/50 px-3 py-2 text-center text-[12.5px] font-semibold text-red-300">
             {error}
           </p>
         )}
@@ -275,14 +296,16 @@ export default function LivePreLiveSetup({
           type="button"
           disabled={!canStart}
           onClick={() => void start()}
-          className="flex h-[58px] w-full items-center justify-center gap-2 rounded-full bg-moshi-gradient text-[19px] font-extrabold text-white transition active:scale-[0.98] disabled:opacity-55"
+          className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-moshi-gradient text-[17px] font-extrabold text-[#1A1030] transition active:scale-[0.98] disabled:opacity-55"
         >
           {starting ? (
             <>
-              <Loader2 className="animate-spin" size={22} /> Préparation…
+              <Loader2 className="animate-spin" size={20} /> Préparation…
             </>
+          ) : mode === "vendeur" ? (
+            "Lancer le live vendeur"
           ) : (
-            "Passer en LIVE"
+            "Lancer le live"
           )}
         </button>
       </div>
@@ -293,11 +316,6 @@ export default function LivePreLiveSetup({
         <span>Caméra de l’appareil</span>
       </div>
 
-      {title.trim().length < 3 && (
-        <p className="pointer-events-none absolute inset-x-0 bottom-[calc(max(env(safe-area-inset-bottom),12px)+232px)] text-center text-[12px] text-white/70 drop-shadow">
-          Ajoute un titre de 3 caractères minimum
-        </p>
-      )}
 
       {/* Feuilles */}
       <LiveSheet
