@@ -105,7 +105,7 @@ export default function LiveTopBar({
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-1">
               <p className="max-w-[110px] truncate text-[12px] font-bold text-white">
-                {hostName}
+                {hostName === "Hôte" ? hostName : `@${hostName}`}
               </p>
               {hostVerified && <VerifiedBadge size={14} />}
               {isHost && <LiveRoleBadge role="host" compact />}
