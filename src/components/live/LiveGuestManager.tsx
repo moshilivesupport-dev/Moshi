@@ -282,13 +282,13 @@ export default function LiveGuestManager({
           onClick={() => setIsOpen(false)}
         >
           <section
-            className="max-h-[82dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] sm:rounded-[28px]"
+            className="max-h-[82dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Users size={19} className="text-pink-400" />
+                  <Users size={19} className="text-moshi-pink" />
 
                   <h2 className="text-lg font-extrabold text-white">
                     Invités du live
@@ -299,7 +299,7 @@ export default function LiveGuestManager({
                   {isHost ? (
                     <Crown size={12} className="text-yellow-300" />
                   ) : (
-                    <ShieldCheck size={12} className="text-violet-300" />
+                    <ShieldCheck size={12} className="text-moshi-purple" />
                   )}
 
                   {isHost
@@ -354,7 +354,7 @@ export default function LiveGuestManager({
                 <div className="flex justify-center py-10">
                   <Loader2
                     size={25}
-                    className="animate-spin text-pink-400"
+                    className="animate-spin text-moshi-pink"
                   />
                 </div>
               ) : guests.length === 0 ? (
