@@ -657,19 +657,19 @@ export default function LiveMatchPanel({
           <section className="pointer-events-auto fixed left-3 right-3 top-[calc(env(safe-area-inset-top)+88px)] z-40 mx-auto max-w-md text-white">
             <div className="overflow-hidden rounded-2xl border border-white/15 bg-black/55 shadow-[0_0_24px_rgba(139,92,246,0.12)] backdrop-blur-xl">
               <div className="relative flex h-12 items-center justify-between px-3">
-                <div className="flex min-w-0 items-center gap-2"><span className="text-lg font-black tabular-nums text-fuchsia-200">{hostScore.toLocaleString("fr-FR")}</span><span className="max-w-[70px] truncate text-[10px] font-bold text-fuchsia-100/80">ÉQUIPE A</span></div>
+                <div className="flex min-w-0 items-center gap-2"><span className="text-lg font-black tabular-nums text-moshi-pink">{hostScore.toLocaleString("fr-FR")}</span><span className="max-w-[70px] truncate text-[10px] font-bold text-fuchsia-100/80">ÉQUIPE A</span></div>
                 <div className={`absolute left-1/2 top-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-black tabular-nums shadow-lg ${remaining <= 10 ? "animate-pulse border-red-300/60 bg-red-600 text-white" : "border-white/20 bg-zinc-950/95 text-white"}`}><Clock3 size={12} />{formatTime(remaining)}</div>
                 <div className="flex min-w-0 items-center justify-end gap-2"><span className="max-w-[80px] truncate text-right text-[10px] font-bold text-sky-100/80">{opponentName}</span><span className="text-lg font-black tabular-nums text-sky-200">{opponentScore.toLocaleString("fr-FR")}</span></div>
               </div>
               <div className="relative h-2 overflow-hidden bg-white/10">
-                <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-violet-600 via-fuchsia-500 to-pink-500 transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(hostScore/(hostScore+opponentScore))*100:50}%`}} />
-                <div className="absolute inset-y-0 right-0 bg-gradient-to-l from-blue-600 to-sky-400 transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(opponentScore/(hostScore+opponentScore))*100:50}%`}} />
+                <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-moshi-purple via-moshi-pink to-moshi-pink transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(hostScore/(hostScore+opponentScore))*100:50}%`}} />
+                <div className="absolute inset-y-0 right-0 bg-gradient-to-l from-blue-600 to-moshi-blue transition-[width] duration-500 ease-out" style={{width:`${hostScore+opponentScore>0?(opponentScore/(hostScore+opponentScore))*100:50}%`}} />
                 <div className="absolute inset-y-[-3px] z-10 w-1 -translate-x-1/2 rounded-full bg-white shadow-[0_0_12px_4px_rgba(255,255,255,0.65)]" style={{left:`${hostScore+opponentScore>0?(hostScore/(hostScore+opponentScore))*100:50}%`,transition:"left 450ms ease-out"}} />
               </div>
             </div>
-            <div className="mt-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/55"><span className="text-fuchsia-200/80">Top donateurs · équipe A</span><span className="text-sky-200/80">Top donateurs · équipe B</span></div>
+            <div className="mt-1 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/55"><span className="text-moshi-pink/80">Top donateurs · équipe A</span><span className="text-sky-200/80">Top donateurs · équipe B</span></div>
             <div className="mt-1 flex items-center justify-between gap-3">
-              {[0,1].map(side=><div key={side} className="flex items-center gap-1.5">{[0,1,2].map(rank=><div key={rank} className="flex flex-col items-center"><div className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] ${side===0?"border-fuchsia-300/30 bg-fuchsia-500/15":"border-sky-300/30 bg-sky-500/15"}`}>{rank===0?"👑":rank===1?"🥈":"🥉"}</div><span className="text-[8px] text-white/50">—</span></div>)}</div>)}
+              {[0,1].map(side=><div key={side} className="flex items-center gap-1.5">{[0,1,2].map(rank=><div key={rank} className="flex flex-col items-center"><div className={`flex h-7 w-7 items-center justify-center rounded-full border text-[10px] ${side===0?"border-moshi-pink/30 bg-moshi-pink/15":"border-moshi-blue/30 bg-moshi-blue/15"}`}>{rank===0?"👑":rank===1?"🥈":"🥉"}</div><span className="text-[8px] text-white/50">—</span></div>)}</div>)}
             </div>
             {remaining>0&&remaining<=30&&<div className="mt-1 text-center text-[9px] font-extrabold uppercase tracking-[0.18em] text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.65)]">⚡ Points x2</div>}
             {remaining===0&&<p className="mt-2 text-center text-[10px] font-semibold text-amber-200">Temps écoulé — fin du duel en cours</p>}
@@ -681,7 +681,7 @@ export default function LiveMatchPanel({
       ) : null}
 
       {open && isHost && !active && (
-        <div className="mb-2 max-h-[68dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#160D25] p-4 text-white shadow-2xl">
+        <div className="mb-2 max-h-[68dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#1F1F1F] p-4 text-white shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <div>
               <h3 className="font-extrabold">
@@ -710,7 +710,7 @@ export default function LiveMatchPanel({
                 : void startAutomaticSearch()
             }
             disabled={processing}
-            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 py-3 text-sm font-extrabold disabled:opacity-50"
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-moshi-pink to-moshi-purple py-3 text-sm font-extrabold disabled:opacity-50"
           >
             {processing ? (
               <Loader2 size={17} className="animate-spin" />
@@ -725,7 +725,7 @@ export default function LiveMatchPanel({
           </button>
 
           {autoMessage && (
-            <p className="mb-3 rounded-xl bg-purple-500/10 p-3 text-xs text-purple-200">
+            <p className="mb-3 rounded-xl bg-moshi-purple/10 p-3 text-xs text-moshi-purple">
               {autoMessage}
             </p>
           )}
@@ -786,7 +786,7 @@ export default function LiveMatchPanel({
                     key={candidate.id}
                     className={`flex items-center gap-3 rounded-xl border p-2.5 ${
                       selected
-                        ? "border-pink-400/50 bg-pink-500/10"
+                        ? "border-moshi-pink/50 bg-moshi-pink/10"
                         : "border-white/5 bg-white/[0.04]"
                     }`}
                   >
@@ -805,7 +805,7 @@ export default function LiveMatchPanel({
                         </div>
                       )}
 
-                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-[#160D25] bg-red-500" />
+                      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border border-[#1F1F1F] bg-red-500" />
                     </div>
 
                     <button
@@ -831,7 +831,7 @@ export default function LiveMatchPanel({
                         void sendMatchInvitation(candidate)
                       }
                       disabled={!!sendingId}
-                      className="flex shrink-0 items-center gap-1 rounded-full bg-pink-600 px-3 py-2 text-[10px] font-bold disabled:opacity-50"
+                      className="flex shrink-0 items-center gap-1 rounded-full bg-moshi-pink px-3 py-2 text-[10px] font-bold disabled:opacity-50"
                     >
                       {sendingId === candidate.host_id ? (
                         <Loader2
@@ -874,7 +874,7 @@ export default function LiveMatchPanel({
             }
             className="mb-3 w-full rounded-xl border border-white/10 bg-white/10 p-3 text-sm text-white outline-none"
           >
-            <option value="" className="bg-[#160D25]">
+            <option value="" className="bg-[#1F1F1F]">
               Choisir un adversaire accepté
             </option>
 
@@ -882,7 +882,7 @@ export default function LiveMatchPanel({
               <option
                 key={guest.id}
                 value={guest.invitee_id}
-                className="bg-[#160D25]"
+                className="bg-[#1F1F1F]"
               >
                 {guest.profile?.full_name ||
                   guest.profile?.username ||
@@ -904,7 +904,7 @@ export default function LiveMatchPanel({
                 onClick={() => setDuration(seconds)}
                 className={`rounded-xl py-2 text-xs font-bold ${
                   duration === seconds
-                    ? "bg-pink-600 text-white"
+                    ? "bg-moshi-pink text-white"
                     : "bg-white/10 text-white/65"
                 }`}
               >
@@ -923,7 +923,7 @@ export default function LiveMatchPanel({
             type="button"
             onClick={() => void startMatch()}
             disabled={!selectedGuest || processing}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 py-3 text-sm font-extrabold disabled:opacity-40"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-moshi-pink to-moshi-purple py-3 text-sm font-extrabold disabled:opacity-40"
           >
             {processing ? (
               <Loader2 size={17} className="animate-spin" />
@@ -947,7 +947,7 @@ export default function LiveMatchPanel({
               <p className="text-[10px] text-white/60">
                 Équipe A
               </p>
-              <p className="text-lg font-black text-pink-400">
+              <p className="text-lg font-black text-moshi-pink">
                 {hostScore}
               </p>
             </div>
@@ -960,7 +960,7 @@ export default function LiveMatchPanel({
               <p className="truncate text-[10px] text-white/60">
                 {opponentName}
               </p>
-              <p className="text-lg font-black text-purple-400">
+              <p className="text-lg font-black text-moshi-purple">
                 {opponentScore}
               </p>
             </div>
