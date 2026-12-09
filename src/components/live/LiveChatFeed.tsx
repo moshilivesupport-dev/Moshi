@@ -44,6 +44,8 @@ type Props = {
   onUnpin?: () => void;
   onMuteAuthor?: (message: LiveChatMessage) => void;
   onBlockAuthor?: (message: LiveChatMessage) => void;
+  /** Distance entre le bas de l'écran et le chat (laisse la place à la carte produit). */
+  bottom?: string;
 };
 
 export default function LiveChatFeed({
@@ -69,6 +71,7 @@ export default function LiveChatFeed({
   onUnpin,
   onMuteAuthor,
   onBlockAuthor,
+  bottom = "76px",
 }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const pressTimer = useRef<number | null>(null);
@@ -114,7 +117,8 @@ export default function LiveChatFeed({
     <>
       <section
         data-no-heart
-        className="pointer-events-none absolute bottom-[76px] left-3 z-30 flex max-h-[34dvh] w-[min(76%,340px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_80%,transparent_100%)] [scrollbar-width:none]"
+        style={{ bottom }}
+        className="pointer-events-none absolute left-3 z-30 flex max-h-[34dvh] w-[min(76%,340px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_80%,transparent_100%)] [scrollbar-width:none]"
       >
         {pinned && (
           <div className="pointer-events-auto flex w-fit max-w-full items-start gap-2 rounded-2xl border border-moshi-pink/40 bg-gradient-to-r from-moshi-pink/45 to-moshi-purple/45 px-3 py-2 text-white backdrop-blur-md">
