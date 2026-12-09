@@ -373,13 +373,13 @@ export default function LiveInvitePanel({
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] sm:rounded-[28px]"
+            className="max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Video size={19} className="text-pink-400" />
+                  <Video size={19} className="text-moshi-pink" />
 
                   <h2 className="text-lg font-extrabold text-white">
                     Inviter sur mon live
@@ -394,7 +394,7 @@ export default function LiveInvitePanel({
                     </>
                   ) : (
                     <>
-                      <ShieldCheck size={13} className="text-violet-300" />
+                      <ShieldCheck size={13} className="text-moshi-purple" />
                       Invite un spectateur à rejoindre le live
                     </>
                   )}
@@ -499,7 +499,7 @@ export default function LiveInvitePanel({
                             </span>
                           )}
 
-                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#160D25] bg-green-400" />
+                          <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#1F1F1F] bg-green-400" />
                         </button>
 
                         <button
@@ -531,7 +531,7 @@ export default function LiveInvitePanel({
                               name
                             )
                           }
-                          className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
+                          className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-moshi-pink to-moshi-purple px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
                         >
                           {sendingId === viewer.user_id ? (
                             <Loader2
@@ -600,7 +600,7 @@ export default function LiveInvitePanel({
                                 </span>
                               )}
 
-                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#160D25] bg-red-500" />
+                              <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#1F1F1F] bg-red-500" />
                             </div>
 
                             <div className="min-w-0 flex-1">
@@ -629,7 +629,7 @@ export default function LiveInvitePanel({
                                   name
                                 )
                               }
-                              className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
+                              className="flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-moshi-pink to-moshi-purple px-3 py-2.5 text-xs font-bold text-white disabled:opacity-40"
                             >
                               {sendingId === candidate.host_id ? (
                                 <Loader2
@@ -662,7 +662,7 @@ export default function LiveInvitePanel({
           onClick={() => setSelectedViewer(null)}
         >
           <div
-            className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#160D25] p-6 text-center text-white"
+            className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#1F1F1F] p-6 text-center text-white"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -718,7 +718,7 @@ export default function LiveInvitePanel({
                   displayName(selectedViewer.profile)
                 )
               }
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-600 py-3 font-bold disabled:opacity-50"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-moshi-pink to-moshi-purple py-3 font-bold disabled:opacity-50"
             >
               {sendingId === selectedViewer.user_id ? (
                 <Loader2 size={18} className="animate-spin" />
