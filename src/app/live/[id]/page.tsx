@@ -1324,7 +1324,7 @@ export default function LiveRoomPage() {
       .on("presence", { event: "sync" }, () => {
         const state = channel.presenceState() as Record<
           string,
-          Array<{ userId?: string | null; name?: string; avatar?: string | null }>
+          Array<{ userId?: string | null; name?: string; avatar?: string | null; isVerified?: boolean }>
         >;
         const list: LiveViewer[] = Object.entries(state)
           .map(([presenceKey, metas]) => ({
@@ -1332,20 +1332,21 @@ export default function LiveRoomPage() {
             userId: metas[0]?.userId ?? null,
             name: metas[0]?.name || "Spectateur",
             avatar: metas[0]?.avatar ?? null,
+            isVerified: metas[0]?.isVerified === true,
           }))
           .filter((viewer) => viewer.userId !== hostId);
         setPresenceViewers(list);
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") {
-          void channel.track({ userId: currentUser?.id ?? null, name: userName, avatar: userAvatar });
+          void channel.track({ userId: currentUser?.id ?? null, name: userName, avatar: userAvatar, isVerified: isAdmin });
         }
       });
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [id, live?.id, live?.host_id, currentUser?.id, userName, userAvatar, supabase, accessDenied, endedForViewer, hostStats]);
+  }, [id, live?.id, live?.host_id, currentUser?.id, userName, userAvatar, isAdmin, supabase, accessDenied, endedForViewer, hostStats]);
 
   // PIC DE SPECTATEURS (pour le bilan de l'hôte)
   useEffect(() => {
