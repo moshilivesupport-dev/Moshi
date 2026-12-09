@@ -248,8 +248,8 @@ export default function LiveRoomPage() {
   const visibleGiftBanners = giftBannerQueue.slice(0, giftAnimationConfig?.max_visible_banners ?? 0);
 
   const hostName =
-    live?.profiles?.full_name ||
     live?.profiles?.username ||
+    live?.profiles?.full_name ||
     "Hôte";
 
   // Le mode est transmis par create_live_session(p_mode).
@@ -717,7 +717,7 @@ export default function LiveRoomPage() {
         const incoming: ChatMessage = {
           id: record.id,
           userId: record.user_id,
-          name: profile?.full_name || profile?.username || "Viewer",
+          name: profile?.username || profile?.full_name || "Viewer",
           text: record.content,
           avatar: profile?.avatar_url || null,
           isVerified: !!(profile?.is_verified || profile?.role === "admin"),
@@ -781,7 +781,7 @@ export default function LiveRoomPage() {
         return {
           id: row.id,
           userId: row.user_id,
-          name: profile?.full_name || profile?.username || "Viewer",
+          name: profile?.username || profile?.full_name || "Viewer",
           text: row.content,
           avatar: profile?.avatar_url || null,
           isVerified: !!(profile?.is_verified || profile?.role === "admin"),
@@ -858,7 +858,7 @@ export default function LiveRoomPage() {
           .maybeSingle();
         const presentation = tier?.type_animation;
         const validPresentation = presentation === "banner" || presentation === "overlay" || presentation === "fullscreen";
-        const senderName = sender?.full_name || sender?.username || "Un spectateur";
+        const senderName = sender?.username || sender?.full_name || "Un spectateur";
         const animation: GiftAnimationItem = {
           id: giftRow.id,
           giftId: giftRow.gift_id,
