@@ -296,7 +296,7 @@ export default function LiveModeratorManager({
           onClick={() => setOpen(false)}
         >
           <section
-            className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-[#160D25] p-5 text-white sm:rounded-3xl"
+            className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/10 bg-[#1F1F1F] p-5 text-white sm:rounded-3xl"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="mb-5 flex items-center justify-between">
@@ -414,7 +414,7 @@ export default function LiveModeratorManager({
                   type="button"
                   onClick={() => void searchUsers()}
                   disabled={loading}
-                  className="rounded-xl bg-violet-600 px-4 disabled:opacity-40"
+                  className="rounded-xl bg-moshi-purple px-4 disabled:opacity-40"
                   aria-label="Rechercher"
                 >
                   {loading ? (
@@ -452,7 +452,7 @@ export default function LiveModeratorManager({
                       type="button"
                       disabled={!!saving}
                       onClick={() => void appoint(user)}
-                      className="flex items-center gap-1 rounded-full bg-violet-600 px-3 py-2 text-xs font-bold disabled:opacity-40"
+                      className="flex items-center gap-1 rounded-full bg-moshi-purple px-3 py-2 text-xs font-bold disabled:opacity-40"
                     >
                       {saving === user.id ? (
                         <Loader2
