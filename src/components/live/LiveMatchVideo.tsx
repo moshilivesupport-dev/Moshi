@@ -94,8 +94,8 @@ export default function LiveMatchVideo({
 
   const border =
     accent === "pink"
-      ? "border-pink-400/70"
-      : "border-blue-400/70";
+      ? "border-moshi-pink/70"
+      : "border-moshi-blue/70";
 
   if (loading) {
     return (
