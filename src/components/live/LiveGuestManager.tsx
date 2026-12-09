@@ -210,8 +210,8 @@ export default function LiveGuestManager({
     if (removingId || !canManage) return;
 
     const name =
-      guest.profile?.full_name ||
       guest.profile?.username ||
+      guest.profile?.full_name ||
       "cet invité";
 
     const confirmed = window.confirm(
@@ -376,8 +376,8 @@ export default function LiveGuestManager({
                 <div className="space-y-2">
                   {guests.map((guest) => {
                     const name =
-                      guest.profile?.full_name ||
                       guest.profile?.username ||
+                      guest.profile?.full_name ||
                       "Utilisateur Moshi";
 
                     return (
