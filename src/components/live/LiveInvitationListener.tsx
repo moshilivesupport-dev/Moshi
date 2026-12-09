@@ -245,8 +245,8 @@ export default function LiveInvitationListener() {
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-sm overflow-hidden rounded-[28px] border border-white/10 bg-[#160D25] shadow-[0_25px_100px_rgba(0,0,0,0.65)]">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-pink-500 via-fuchsia-500 to-violet-600" />
+      <div className="relative w-full max-w-sm overflow-hidden rounded-[28px] border border-white/10 bg-[#1F1F1F] shadow-[0_25px_100px_rgba(0,0,0,0.65)]">
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-moshi-pink via-moshi-pink to-moshi-purple" />
 
         <button
           type="button"
@@ -259,15 +259,15 @@ export default function LiveInvitationListener() {
         </button>
 
         <div className="px-6 pb-6 pt-8 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500/20 to-violet-600/20 ring-1 ring-pink-400/30">
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-moshi-pink/20 to-moshi-purple/20 ring-1 ring-moshi-pink/30">
             {isMatch ? (
-              <Swords className="h-8 w-8 text-pink-300" />
+              <Swords className="h-8 w-8 text-moshi-pink" />
             ) : (
-              <Video className="h-8 w-8 text-pink-300" />
+              <Video className="h-8 w-8 text-moshi-pink" />
             )}
           </div>
 
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-pink-300">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-moshi-pink">
             MOSHI LIVE
           </p>
 
@@ -283,7 +283,7 @@ export default function LiveInvitationListener() {
 
           <div className="my-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
             <div className="flex items-center justify-center gap-4">
-              <div className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-full border-2 border-pink-400 bg-gradient-to-br from-pink-500 to-violet-600">
+              <div className="relative h-[68px] w-[68px] shrink-0 overflow-hidden rounded-full border-2 border-moshi-pink bg-gradient-to-br from-moshi-pink to-moshi-purple">
                 {details.avatarUrl ? (
                   <Image
                     src={details.avatarUrl}
@@ -315,11 +315,11 @@ export default function LiveInvitationListener() {
 
             {isMatch && (
               <div className="mt-5 flex items-center justify-center gap-3">
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent to-pink-400/50" />
-                <span className="rounded-full border border-pink-400/30 bg-pink-500/10 px-4 py-1.5 text-sm font-black tracking-widest text-pink-300">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent to-moshi-pink/50" />
+                <span className="rounded-full border border-moshi-pink/30 bg-moshi-pink/10 px-4 py-1.5 text-sm font-black tracking-widest text-moshi-pink">
                   VS
                 </span>
-                <div className="h-px flex-1 bg-gradient-to-l from-transparent to-violet-400/50" />
+                <div className="h-px flex-1 bg-gradient-to-l from-transparent to-moshi-purple/50" />
               </div>
             )}
           </div>
@@ -345,7 +345,7 @@ export default function LiveInvitationListener() {
               type="button"
               onClick={() => void respond("accepted")}
               disabled={loading}
-              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 to-violet-600 font-bold text-white shadow-lg shadow-pink-500/20 transition hover:brightness-110 disabled:opacity-50"
+              className="flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-moshi-pink to-moshi-purple font-bold text-white shadow-lg shadow-moshi-pink/20 transition hover:brightness-110 disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 size={18} className="animate-spin" />
