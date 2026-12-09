@@ -298,7 +298,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
           {notificationPermission === "default" && <div className="m-3 rounded-xl bg-purple-50 p-3 text-xs text-purple-800">Autorise les notifications dans ton navigateur pour recevoir les alertes.<button type="button" onClick={async () => { if ("Notification" in window) setNotificationPermission(await Notification.requestPermission()); }} className="mt-2 block font-bold underline">Autoriser les notifications</button></div>}
           {notificationPermission === "unsupported" && <p className="m-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-500">Les notifications push ne sont pas prises en charge dans ce navigateur.</p>}
         </Group>
-        <div className={settings.notifications.push ? "" : "pointer-events-none opacity-40"}>
+        <div>
           <Group title="Activité">
             {([
               ["Lives des comptes suivis", "followedLives", "Quand un compte suivi démarre un live"],
