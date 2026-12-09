@@ -185,13 +185,13 @@ export default function LiveGuestRequestsPanel({
           onClick={() => setIsOpen(false)}
         >
           <section
-            className="max-h-[82dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#160D25] sm:rounded-[28px]"
+            className="max-h-[82dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
             <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
-                  <Users size={19} className="text-pink-400" />
+                  <Users size={19} className="text-moshi-pink" />
                   Demandes pour rejoindre
                 </h2>
 
@@ -199,7 +199,7 @@ export default function LiveGuestRequestsPanel({
                   {isHost ? (
                     <Crown size={12} className="text-yellow-300" />
                   ) : (
-                    <ShieldCheck size={12} className="text-violet-300" />
+                    <ShieldCheck size={12} className="text-moshi-purple" />
                   )}
                   <p className="text-xs text-white/50">
                     {isHost
@@ -252,7 +252,7 @@ export default function LiveGuestRequestsPanel({
               {loading && requests.length === 0 ? (
                 <div className="flex justify-center py-10">
                   <Loader2
-                    className="animate-spin text-pink-400"
+                    className="animate-spin text-moshi-pink"
                     size={25}
                   />
                 </div>
