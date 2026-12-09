@@ -8,6 +8,7 @@ import {
   useTracks,
   useLocalParticipant,
   useParticipants,
+  useRoomContext,
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
 import { Track, VideoPresets, VideoQuality as LiveKitVideoQuality } from "livekit-client";
@@ -384,6 +385,7 @@ function LiveVideoLayout({
   videoFilter?: string;
 }) {
   const { localParticipant } = useLocalParticipant();
+  const room = useRoomContext();
   const participants = useParticipants();
   const { settings } = useMoshiSettings();
   const [isWifiNetwork, setIsWifiNetwork] = useState(false);
@@ -487,11 +489,16 @@ function LiveVideoLayout({
   );
 
   useEffect(() => {
-    const count = participants.filter(
+    // remoteParticipants ne contient jamais le participant local.
+    // On compte donc les spectateurs distants, puis on ajoute le participant
+    // local uniquement s'il n'est pas l'hôte. Cela évite le zéro permanent
+    // côté spectateur lorsque useParticipants ne renvoie que les participants distants.
+    const remoteAudience = Array.from(room.remoteParticipants.values()).filter(
       (participant) => participant.identity !== hostId
     ).length;
-    onViewerCountChange?.(count);
-  }, [participants, hostId, onViewerCountChange]);
+    const localAudience = localParticipant.identity !== hostId ? 1 : 0;
+    onViewerCountChange?.(remoteAudience + localAudience);
+  }, [participants, room, localParticipant, hostId, onViewerCountChange]);
 
   async function toggleCamera() {
     if (!canPublish) return;
