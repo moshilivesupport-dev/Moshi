@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import { Users, X } from "lucide-react";
+import VerifiedBadge from "@/components/ui/VerifiedBadge";
 
 export type LiveViewer = {
   id: string;
   userId: string | null;
   name: string;
   avatar: string | null;
+  isVerified?: boolean;
 };
 
 type Props = {
@@ -78,7 +80,7 @@ export default function LiveViewersSheet({
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold">{viewer.name}</span>
+                    <span className="flex min-w-0 items-center gap-1"><span className="truncate text-sm font-bold">{viewer.name}</span>{viewer.isVerified && <VerifiedBadge size={14} />}</span>
                     {(isMod || isMuted) && (
                       <span className="block text-[10px] text-white/50">{isMod ? "Modérateur" : "Commentaires coupés"}</span>
                     )}
