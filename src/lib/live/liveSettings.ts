@@ -236,4 +236,3 @@ export async function applyLiveSetup(supabase: SupabaseClient, liveId: string, h
     bannedWords: config.bannedWords,
   });
 }
-
