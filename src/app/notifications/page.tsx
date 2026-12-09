@@ -101,13 +101,16 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const authUserIdRef = useRef<string | null>(null);
 
   const unreadCount = items.filter((item) => !item.read_at).length;
 
   const loadNotifications = useCallback(
-    async (uid: string) => {
-      const { data, error: queryError } = await supabase
+    async (uid: string, options: { append?: boolean; before?: string } = {}) => {
+      const { append = false, before } = options;
+      let query = supabase
         .from("notifications")
         .select(`
           id,
@@ -120,7 +123,9 @@ export default function NotificationsPage() {
           read_at,
           created_at
         `)
-        .eq("user_id", uid)
+        .eq("user_id", uid);
+      if (before) query = query.lt("created_at", before);
+      const { data, error: queryError } = await query
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -159,15 +164,16 @@ export default function NotificationsPage() {
         actors.map((actor) => [actor.id, actor])
       );
 
-      setItems(
-        notifications.map((item) => ({
-          ...item,
-          actor: item.actor_id
-            ? actorMap.get(item.actor_id) || null
-            : null,
-        }))
-      );
-
+      const hydrated = notifications.map((item) => ({
+        ...item,
+        actor: item.actor_id ? actorMap.get(item.actor_id) || null : null,
+      }));
+      setItems((current) => {
+        if (!append) return hydrated;
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...hydrated.filter((item) => !known.has(item.id))];
+      });
+      setHasMore(notifications.length === 100);
       setError("");
     },
     [supabase]
@@ -411,10 +417,9 @@ export default function NotificationsPage() {
             {items.map((item) => {
               const Icon = getIcon(item.type);
 
-              const actorName =
-                item.actor?.full_name ||
-                item.actor?.username ||
-                "Un utilisateur";
+              const actorName = item.actor?.username
+                ? `@${item.actor.username}`
+                : item.actor?.full_name || "Un utilisateur";
 
               const content = (
                 <div
@@ -493,6 +498,22 @@ export default function NotificationsPage() {
               );
             })}
           </div>
+        )}
+        {!loading && items.length > 0 && hasMore && (
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={async () => {
+              const oldest = items[items.length - 1]?.created_at;
+              if (!userId || !oldest) return;
+              setLoadingMore(true);
+              await loadNotifications(userId, { append: true, before: oldest });
+              setLoadingMore(false);
+            }}
+            className="w-full rounded-xl border border-purple-200 bg-white px-4 py-3 text-sm font-semibold text-purple-700 disabled:opacity-50"
+          >
+            {loadingMore ? "Chargement…" : "Voir les notifications précédentes"}
+          </button>
         )}
       </section>
     </main>
