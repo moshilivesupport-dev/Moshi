@@ -481,13 +481,15 @@ export default function LiveRoomPage() {
         if (user) {
           const { data: userProfile } = await supabase
             .from("profiles")
-             .select("role, username, full_name, avatar_url")
+            .select("role, is_verified, username, full_name, avatar_url")
             .eq("id", user.id)
             .maybeSingle();
 
           if (cancelled) return;
 
-          setIsAdmin(userProfile?.role === "admin");
+          // Le badge LIVE est attribué au compte certifié ou au compte administrateur.
+          // On utilise les deux champs de profil pour éviter un état faux si l'un est retardé.
+          setIsAdmin(!!(userProfile?.is_verified || userProfile?.role === "admin"));
           setUserName(
             userProfile?.username ||
               userProfile?.full_name ||
