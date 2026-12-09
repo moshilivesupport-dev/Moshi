@@ -106,6 +106,7 @@ interface ChatMessage {
   isGift?: boolean;
   isJoin?: boolean;
   userId?: string;
+  isVerified?: boolean;
 }
 
 interface GiftItem {
@@ -710,13 +711,14 @@ export default function LiveRoomPage() {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_messages", filter: `live_id=eq.${id}` }, async ({ new: row }) => {
         const record = row as { id: string; user_id: string; content: string; created_at: string };
         if (!record?.id || !record.user_id) return;
-        const { data: profile } = await supabase.from("profiles").select("username,full_name,avatar_url").eq("id", record.user_id).maybeSingle();
+        const { data: profile } = await supabase.from("profiles").select("username,full_name,avatar_url,is_verified,role").eq("id", record.user_id).maybeSingle();
         const incoming: ChatMessage = {
           id: record.id,
           userId: record.user_id,
           name: profile?.full_name || profile?.username || "Viewer",
           text: record.content,
           avatar: profile?.avatar_url || null,
+          isVerified: !!(profile?.is_verified || profile?.role === "admin"),
         };
         setMessages((previous) => previous.some((item) => item.id === incoming.id) ? previous : [...previous, incoming]);
       })
@@ -734,6 +736,7 @@ export default function LiveRoomPage() {
             name: payload?.name || "Viewer",
             text: "a rejoint le live",
             avatar: payload?.avatar || null,
+            isVerified: payload?.isVerified === true,
             isJoin: true,
           },
         ]);
@@ -747,6 +750,7 @@ export default function LiveRoomPage() {
             payload: {
               name: userName,
               avatar: userAvatar,
+              isVerified: isAdmin,
             },
           });
         }
@@ -766,7 +770,7 @@ export default function LiveRoomPage() {
       const userIds = Array.from(new Set(rows.map((row) => row.user_id)));
       const { data: profiles } = await supabase
         .from("profiles")
-        .select("id,username,full_name,avatar_url")
+        .select("id,username,full_name,avatar_url,is_verified,role")
         .in("id", userIds);
       if (historyCancelled) return;
       const profileMap = new Map((profiles || []).map((profile) => [profile.id, profile]));
@@ -778,6 +782,7 @@ export default function LiveRoomPage() {
           name: profile?.full_name || profile?.username || "Viewer",
           text: row.content,
           avatar: profile?.avatar_url || null,
+          isVerified: !!(profile?.is_verified || profile?.role === "admin"),
         };
       });
       setMessages((previous) => {
@@ -792,7 +797,7 @@ export default function LiveRoomPage() {
       chatChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [id, supabase, userName, userAvatar]);
+  }, [id, supabase, userName, userAvatar, isAdmin]);
 
   useEffect(() => {
     if (!id) return;
@@ -839,7 +844,7 @@ export default function LiveRoomPage() {
         seenGiftIds.add(giftRow.id);
         const [{ data: gift }, { data: sender }] = await Promise.all([
           supabase.from("gifts").select("name,icon,icon_url,animation_url,model_url,price,category,coin_tier,animation_tier,animation_duration_ms,sound_key,animation_style").eq("id", giftRow.gift_id).maybeSingle(),
-          supabase.from("profiles").select("username,full_name,avatar_url").eq("id", giftRow.sender_id).maybeSingle(),
+          supabase.from("profiles").select("username,full_name,avatar_url,is_verified,role").eq("id", giftRow.sender_id).maybeSingle(),
         ]);
         if (!gift?.name) return;
 
@@ -926,6 +931,7 @@ export default function LiveRoomPage() {
           avatar: sender?.avatar_url || null,
           isGift: true,
           userId: giftRow.sender_id,
+          isVerified: !!(sender?.is_verified || sender?.role === "admin"),
         };
         setMessages((previous) => previous.some((item) => item.id === giftMessage.id) ? previous : [...previous, giftMessage]);
         void loadTopDonors();
