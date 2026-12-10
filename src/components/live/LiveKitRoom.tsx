@@ -283,10 +283,10 @@ export default function LiveKitRoomComponent({
 
   if (loading) {
     return (
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-white">
-        <div className="flex items-center gap-2 rounded-full bg-black/40 px-3 py-2 text-[11px] text-white/85 backdrop-blur-md">
+      <div className="pointer-events-none absolute left-0 right-0 top-[max(env(safe-area-inset-top),16px)] z-10 flex justify-center px-4 text-white">
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/45 px-3 py-2 text-[11px] text-white/85 shadow-lg backdrop-blur-md">
           <Loader2 className="h-4 w-4 animate-spin" />
-          <span>Connexion en cours…</span>
+          <span>Connexion vidéo…</span>
         </div>
       </div>
     );
@@ -294,11 +294,21 @@ export default function LiveKitRoomComponent({
 
   if (error || !tokenData) {
     return (
-      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-5 text-center text-white">
-        <div className="rounded-full bg-black/35 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
-          <VideoOff className="mr-2 inline h-4 w-4 align-[-3px] text-white/70" />
-          <span>{error || "Impossible de rejoindre ce live pour le moment."}</span>
+      <div className="pointer-events-none absolute inset-0 z-[1] flex flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-black to-zinc-950 px-6 text-center text-white">
+        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.06]">
+          <VideoOff className="h-7 w-7 text-white/55" />
         </div>
+        <p className="mt-4 text-sm font-semibold text-white/85">Flux vidéo momentanément indisponible</p>
+        <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-white/50">
+          {error || "Impossible de rejoindre ce live pour le moment."}
+        </p>
+        <button
+          type="button"
+          onClick={() => setRefreshVersion((version) => version + 1)}
+          className="pointer-events-auto mt-4 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-[11px] font-semibold text-white"
+        >
+          Réessayer
+        </button>
       </div>
     );
   }
