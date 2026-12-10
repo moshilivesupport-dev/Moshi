@@ -121,7 +121,44 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
     key: K,
     value: MoshiSettings["notifications"][K]
   ) {
+    if (key === "push" && value === true) {
+      if (typeof window === "undefined" || !("Notification" in window)) {
+        setNotificationPermission("unsupported");
+        await change("notifications", { ...settings.notifications, push: false });
+        return;
+      }
+      let permission = Notification.permission;
+      if (permission === "default") {
+        try {
+          permission = await Notification.requestPermission();
+        } catch (error) {
+          console.error("Autorisation des notifications :", error);
+          permission = Notification.permission;
+        }
+      }
+      setNotificationPermission(permission);
+      await change("notifications", { ...settings.notifications, push: permission === "granted" });
+      return;
+    }
     await change("notifications", { ...settings.notifications, [key]: value });
+  }
+
+  async function allowBrowserNotifications() {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotificationPermission("unsupported");
+      await change("notifications", { ...settings.notifications, push: false });
+      return;
+    }
+    try {
+      const permission = Notification.permission === "default"
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      setNotificationPermission(permission);
+      await change("notifications", { ...settings.notifications, push: permission === "granted" });
+    } catch (error) {
+      console.error("Demande de permission des notifications :", error);
+      setNotificationPermission(Notification.permission);
+    }
   }
 
   async function requestArchive() {
@@ -295,7 +332,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             <Switch checked={settings.notifications.push} onChange={v => void changeNotification("push", v)} label="Notifications activées" />
           </SettingRow>
           {notificationPermission === "denied" && <div className="m-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-800">Les notifications sont bloquées par le téléphone. Ouvre les réglages du navigateur ou de l’application pour les autoriser.<button type="button" onClick={() => window.alert("Sur iPhone : Réglages → Notifications → Moshi ou Safari → Autoriser les notifications.")} className="mt-2 block font-bold underline">Ouvrir les réglages</button></div>}
-          {notificationPermission === "default" && <div className="m-3 rounded-xl bg-purple-50 p-3 text-xs text-purple-800">Autorise les notifications dans ton navigateur pour recevoir les alertes.<button type="button" onClick={async () => { if ("Notification" in window) setNotificationPermission(await Notification.requestPermission()); }} className="mt-2 block font-bold underline">Autoriser les notifications</button></div>}
+          {settings.notifications.push && notificationPermission === "default" && <div className="m-3 rounded-xl bg-purple-50 p-3 text-xs text-purple-800">Les alertes sont activées dans Moshi, mais ton navigateur n’a pas encore donné son autorisation. Autorise-les pour les recevoir sur cet appareil.<button type="button" onClick={() => void allowBrowserNotifications()} className="mt-2 block font-bold underline">Autoriser les notifications</button></div>}
           {notificationPermission === "unsupported" && <p className="m-3 rounded-xl bg-gray-50 p-3 text-xs text-gray-500">Les notifications push ne sont pas prises en charge dans ce navigateur.</p>}
         </Group>
         <div>
