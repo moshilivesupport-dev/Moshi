@@ -245,7 +245,7 @@ export default function SettingsPage() {
     };
   }, [supabase, router, setPreferences, t]);
 
-  async function savePreferences(  async function savePreferences(
+  async function savePreferences(
     nextLanguage: MoshiLanguage,
     nextCurrency: MoshiCurrency
   ) {
