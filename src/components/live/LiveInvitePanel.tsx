@@ -373,10 +373,10 @@ export default function LiveInvitePanel({
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="max-h-[86dvh] w-full max-w-lg overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
+            className="max-h-[65dvh] w-full max-w-lg overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div>
                 <div className="flex items-center gap-2">
                   <Video size={19} className="text-moshi-pink" />
@@ -411,7 +411,7 @@ export default function LiveInvitePanel({
               </button>
             </div>
 
-            <div className="max-h-[calc(86dvh-76px)] overflow-y-auto p-4">
+            <div className="min-h-0 max-h-[calc(65dvh-64px)] overflow-y-auto overscroll-contain p-3">
               <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
                 <Search size={18} className="text-white/40" />
 
@@ -453,7 +453,7 @@ export default function LiveInvitePanel({
                 </p>
               )}
 
-              <div className="mt-5 flex items-center justify-between">
+              <div className="mt-3 flex items-center justify-between">
                 <div className="flex items-center gap-2 text-xs font-bold text-white/80">
                   <Users size={16} className="text-green-400" />
                   Spectateurs présents
@@ -464,7 +464,7 @@ export default function LiveInvitePanel({
                 </span>
               </div>
 
-              <div className="mt-3 space-y-2">
+              <div className="mt-2 space-y-1.5">
                 {filteredViewers.length === 0 ? (
                   <p className="rounded-xl bg-white/5 px-3 py-4 text-center text-xs text-white/45">
                     Aucun autre spectateur détecté pour le moment.
@@ -477,7 +477,7 @@ export default function LiveInvitePanel({
                     return (
                       <div
                         key={viewer.user_id}
-                        className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.05] p-3"
+                        className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.05] p-2.5"
                       >
                         <button
                           type="button"
@@ -554,7 +554,7 @@ export default function LiveInvitePanel({
 
               {isHost && (
                 <>
-                  <div className="mt-6 flex items-center justify-between">
+                  <div className="mt-4 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-bold text-white/80">
                       <Radio size={15} className="text-red-400" />
                       Autres diffuseurs en direct
