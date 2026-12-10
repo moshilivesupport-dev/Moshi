@@ -15,7 +15,6 @@ import {
   Captions,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { exportVideoWithMoshiWatermark } from "@/lib/video-watermark-export";
 
 interface VideoActionsMenuProps {
   videoId: string;
@@ -23,10 +22,6 @@ interface VideoActionsMenuProps {
   creatorUsername: string;
   creatorId: string;
   allowDownload: boolean;
-}
-
-export async function downloadWithWatermark(videoUrl: string, creatorUsername: string) {
-  return exportVideoWithMoshiWatermark(videoUrl, creatorUsername);
 }
 
 export default function VideoActionsMenu({
