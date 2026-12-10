@@ -59,6 +59,15 @@ async function listFiles(
   return files;
 }
 
+async function stableUuid(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function extensionFor(mimeType: string, sourcePath: string): string {
   const mime = mimeType.split(";")[0].trim().toLowerCase();
   if (mime === "image/jpeg") return "jpg";
@@ -109,12 +118,13 @@ export async function POST() {
       const contentType = file.type || "image/jpeg";
       const extension = extensionFor(contentType, path);
       const basename = path.split("/").pop()!.replace(/\.[^.]+$/, "");
-      const safeBasename = /^[a-f0-9-]{36}$/i.test(basename) ? basename : crypto.randomUUID();
+      const safeBasename = /^[a-f0-9-]{36}$/i.test(basename) ? basename : await stableUuid(path);
       const key = `live-covers/${ownerId}/${safeBasename}.${extension}`;
       const existing = await env.MOSHI_MEDIA.head(key);
-      let bytes = existing?.size || file.size;
+      let bytes = file.size;
+      let copied = false;
 
-      if (!existing) {
+      if (!existing || existing.size !== file.size) {
         await env.MOSHI_MEDIA.put(key, await file.arrayBuffer(), {
           httpMetadata: {
             contentType,
@@ -126,6 +136,9 @@ export async function POST() {
           throw new Error(`Vérification R2 échouée pour ${path}`);
         }
         bytes = verified.size;
+        copied = true;
+      } else {
+        bytes = existing.size;
       }
 
       const oldPublicUrl = storage.getPublicUrl(path).data.publicUrl;
@@ -157,7 +170,7 @@ export async function POST() {
       results.push({
         source: path,
         key,
-        status: existing ? "already_in_r2" : "copied",
+        status: copied ? "copied" : "already_in_r2",
         referencesUpdated,
         bytes,
       });
