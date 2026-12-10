@@ -117,8 +117,11 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     const x = Math.max(padding, width - pillWidth - Math.max(12, Math.round(width * 0.025)));
     const y = Math.max(padding, height - pillHeight - Math.max(12, Math.round(height * 0.035)));
 
+    let lastDrawAt = -Infinity;
     const drawFrame = (timestamp = 0) => {
-      context.drawImage(video, 0, 0, width, height);
+      if (timestamp - lastDrawAt >= 1000 / fps) {
+        lastDrawAt = timestamp;
+        context.drawImage(video, 0, 0, width, height);
       context.save();
       context.globalAlpha = 0.9;
       context.shadowColor = "rgba(0,0,0,.35)";
@@ -126,7 +129,16 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
       context.fillStyle = "rgba(0,0,0,.58)";
       const radius = pillHeight / 2;
       context.beginPath();
-      context.roundRect(x, y, pillWidth, pillHeight, radius);
+      if (typeof context.roundRect === "function") {
+        context.roundRect(x, y, pillWidth, pillHeight, radius);
+      } else {
+        context.moveTo(x + radius, y);
+        context.arcTo(x + pillWidth, y, x + pillWidth, y + pillHeight, radius);
+        context.arcTo(x + pillWidth, y + pillHeight, x, y + pillHeight, radius);
+        context.arcTo(x, y + pillHeight, x, y, radius);
+        context.arcTo(x, y, x + pillWidth, y, radius);
+        context.closePath();
+      }
       context.fill();
       context.shadowBlur = 0;
       const logoY = y + (pillHeight - logoSize) / 2;
@@ -142,7 +154,8 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
         context.font = `600 ${fontSize}px Arial, sans-serif`;
         context.fillText(authorText, textX + gap, y + pillHeight / 2, authorWidth);
       }
-      context.restore();
+        context.restore();
+      }
       if (!video.ended) animationFrame = requestAnimationFrame(drawFrame);
     };
 
