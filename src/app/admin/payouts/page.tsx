@@ -23,7 +23,7 @@ type Seller = {
   id: string;
   username: string | null;
   full_name: string | null;
-  email: string | null;
+  email?: string | null;
   avatar_url: string | null;
   phone: string | null;
   country: string | null;
@@ -31,14 +31,16 @@ type Seller = {
 
 type Withdrawal = {
   id: string;
-  seller_id: string;
+  user_id: string;
   amount: number;
   currency: string;
-  status: "pending" | "processing" | "paid" | "rejected";
-  notes: string | null;
+  method: string | null;
+  destination: { phone?: string; operator?: string; country?: string } | null;
+  status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
+  reference: string | null;
   admin_note: string | null;
-  cinetpay_payout_id: string | null;
   created_at: string | null;
+  updated_at: string | null;
   processed_at: string | null;
   processed_by: string | null;
   seller: Seller | null;
@@ -55,16 +57,18 @@ type ApiResponse = {
 
 const STATUS_LABELS: Record<string, string> = {
   pending: "En attente",
-  processing: "En traitement",
+  approved: "Approuvé — paiement à effectuer",
   paid: "Payé",
-  rejected: "Refusé",
+  rejected: "Refusé — solde restitué",
+  cancelled: "Annulé",
 };
 
 const STATUS_STYLES: Record<string, string> = {
   pending: "border-amber-500/20 bg-amber-500/10 text-amber-300",
-  processing: "border-blue-500/20 bg-blue-500/10 text-blue-300",
+  approved: "border-blue-500/20 bg-blue-500/10 text-blue-300",
   paid: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
   rejected: "border-red-500/20 bg-red-500/10 text-red-300",
+  cancelled: "border-gray-500/20 bg-gray-500/10 text-gray-300",
 };
 
 function formatMoney(amount: number, currency: string) {
@@ -117,6 +121,7 @@ export default function AdminPayoutsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [copiedId, setCopiedId] = useState("");
+  const [updatingId, setUpdatingId] = useState("");
 
   const loadWithdrawals = useCallback(async () => {
     setLoading(true);
@@ -195,12 +200,36 @@ export default function AdminPayoutsPage() {
     }
   };
 
+  const updateWithdrawalStatus = async (item: Withdrawal, nextStatus: "approved" | "rejected" | "paid") => {
+    if (nextStatus === "paid" && !window.confirm("Confirme que le transfert Mobile Money a réellement été effectué et vérifié.")) return;
+    if (nextStatus === "rejected" && !window.confirm("Refuser cette demande et restituer automatiquement le solde au créateur ?")) return;
+
+    setUpdatingId(item.id);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/withdrawals", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ withdrawalId: item.id, status: nextStatus }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Impossible de mettre à jour le retrait.");
+      await loadWithdrawals();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
+
+
   const pending = withdrawals.filter(
     (item) => item.status === "pending"
   ).length;
 
-  const processing = withdrawals.filter(
-    (item) => item.status === "processing"
+  const approved = withdrawals.filter(
+    (item) => item.status === "approved"
   ).length;
 
   const paid = withdrawals.filter(
@@ -222,7 +251,7 @@ export default function AdminPayoutsPage() {
             </div>
 
             <h1 className="text-2xl font-bold sm:text-3xl">
-              Retraits des vendeurs
+              Retraits des créateurs
             </h1>
 
             <p className="mt-2 text-sm text-gray-400">
@@ -260,9 +289,9 @@ export default function AdminPayoutsPage() {
           />
 
           <StatCard
-            label="En traitement"
-            value={String(processing)}
-            description="Sur cette page"
+            label="Approuvés"
+            value={String(approved)}
+            description="En attente du transfert Mobile Money"
             icon={<Loader2 size={21} />}
           />
 
@@ -304,7 +333,7 @@ export default function AdminPayoutsPage() {
                 type="search"
                 value={search}
                 onChange={(event) => changeSearch(event.target.value)}
-                placeholder="Rechercher un vendeur, e-mail ou téléphone..."
+                placeholder="Rechercher un créateur, identifiant ou téléphone..."
                 className="h-12 w-full rounded-xl border border-white/10 bg-[#080b12] pl-11 pr-4 text-sm outline-none focus:border-purple-400"
               />
             </div>
@@ -316,9 +345,10 @@ export default function AdminPayoutsPage() {
             >
               <option value="all">Tous les statuts</option>
               <option value="pending">En attente</option>
-              <option value="processing">En traitement</option>
+              <option value="approved">Approuvés</option>
               <option value="paid">Payés</option>
               <option value="rejected">Refusés</option>
+              <option value="cancelled">Annulés</option>
             </select>
           </div>
         </section>
@@ -356,7 +386,7 @@ export default function AdminPayoutsPage() {
                 const sellerName =
                   item.seller?.full_name ||
                   item.seller?.username ||
-                  "Vendeur inconnu";
+                  "Créateur inconnu";
 
                 return (
                   <article
@@ -383,7 +413,7 @@ export default function AdminPayoutsPage() {
                               {sellerName}
                             </p>
                             <p className="truncate text-xs text-gray-500">
-                              {item.seller?.email || "E-mail non renseigné"}
+                              {item.seller?.username ? `@${item.seller.username}` : "Compte créateur"}
                             </p>
                           </div>
                         </div>
@@ -391,12 +421,16 @@ export default function AdminPayoutsPage() {
                         <div className="mt-4 grid gap-3 text-xs text-gray-400 sm:grid-cols-2">
                           <div>
                             <span className="text-gray-500">Téléphone :</span>{" "}
-                            {item.seller?.phone || "Non renseigné"}
+                            {item.destination?.phone || item.seller?.phone || "Non renseigné"}
                           </div>
 
                           <div>
+                            <span className="text-gray-500">Opérateur :</span>{" "}
+                            {item.method === "TMONEY_TG" ? "TMoney" : item.method === "MOOV_TG" ? "Moov Money" : item.method || "Mobile Money"}
+                          </div>
+                          <div>
                             <span className="text-gray-500">Pays :</span>{" "}
-                            {item.seller?.country || "Non renseigné"}
+                            {item.destination?.country || item.seller?.country || "Togo"}
                           </div>
 
                           <div className="flex items-center gap-1.5">
@@ -415,7 +449,7 @@ export default function AdminPayoutsPage() {
                           </span>
 
                           <code className="max-w-52 truncate text-[11px] text-gray-400">
-                            {item.id}
+                            {item.reference || item.id}
                           </code>
 
                           <button
@@ -432,24 +466,10 @@ export default function AdminPayoutsPage() {
                           </button>
                         </div>
 
-                        {item.notes && (
-                          <p className="mt-3 text-xs text-gray-400">
-                            <span className="text-gray-500">Note vendeur :</span>{" "}
-                            {item.notes}
-                          </p>
-                        )}
-
                         {item.admin_note && (
                           <p className="mt-2 text-xs text-purple-300">
                             <span className="text-gray-500">Note admin :</span>{" "}
                             {item.admin_note}
-                          </p>
-                        )}
-
-                        {item.cinetpay_payout_id && (
-                          <p className="mt-2 text-xs text-gray-500">
-                            Référence prestataire :{" "}
-                            {item.cinetpay_payout_id}
                           </p>
                         )}
                       </div>
@@ -465,15 +485,47 @@ export default function AdminPayoutsPage() {
                           }`}
                         >
                           {item.status === "pending" && <Clock3 size={14} />}
-                          {item.status === "processing" && <Loader2 size={14} />}
+                          {item.status === "approved" && <Loader2 size={14} />}
                           {item.status === "paid" && <CheckCircle2 size={14} />}
                           {item.status === "rejected" && <XCircle size={14} />}
                           {STATUS_LABELS[item.status] || item.status}
                         </span>
 
                         <p className="text-[11px] text-gray-500">
-                          ID vendeur : {item.seller_id.slice(0, 8)}...
+                          ID créateur : {item.user_id.slice(0, 8)}...
                         </p>
+                        {(item.status === "pending" || item.status === "approved") && (
+                          <div className="flex flex-wrap gap-2">
+                            {item.status === "pending" && (
+                              <button
+                                type="button"
+                                onClick={() => void updateWithdrawalStatus(item, "approved")}
+                                disabled={updatingId === item.id}
+                                className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                              >
+                                {updatingId === item.id ? "..." : "Approuver"}
+                              </button>
+                            )}
+                            {item.status === "approved" && (
+                              <button
+                                type="button"
+                                onClick={() => void updateWithdrawalStatus(item, "paid")}
+                                disabled={updatingId === item.id}
+                                className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                              >
+                                {updatingId === item.id ? "..." : "Confirmer payé"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void updateWithdrawalStatus(item, "rejected")}
+                              disabled={updatingId === item.id}
+                              className="rounded-lg border border-red-500/30 px-3 py-2 text-xs font-bold text-red-300 disabled:opacity-50"
+                            >
+                              Refuser
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </article>
