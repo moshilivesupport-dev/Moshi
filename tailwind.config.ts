@@ -13,7 +13,7 @@ const config: Config = {
           pink: "#FF8FB1",
           purple: "#9D7BEA",
           blue: "#60A5FA",
-          bg: "#F9FAFB",
+          bg: "#F8F5FF",
           dark: "#111111",
           text: "#1F2937",
         },
