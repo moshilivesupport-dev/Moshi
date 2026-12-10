@@ -172,12 +172,12 @@ export default function CreatorSpacePage() {
               <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600"><Store className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1"><p className="text-sm font-bold text-gray-900">{t("Badge Vendeur")}</p><div className="mt-1"><StatusLabel status={sellerStatus} kind="seller" /></div></div>
-                <button type="button" onClick={() => void toggleAdminCapability("seller", sellerStatus !== "approved")} disabled={saving !== null} className="min-h-10 rounded-xl bg-gradient-to-r from-purple-600 to-blue-500 px-3 text-xs font-bold text-white disabled:opacity-50">{saving === "seller" ? t("Enregistrement…") : sellerStatus === "approved" ? t("Désactiver") : t("Activer")}</button>
+                <button type="button" aria-label={sellerStatus === "approved" ? t("Désactiver le badge Vendeur") : t("Activer le badge Vendeur")} onClick={() => void toggleAdminCapability("seller", sellerStatus !== "approved")} disabled={saving !== null} className="min-h-10 rounded-xl bg-gradient-to-r from-purple-600 to-blue-500 px-3 text-xs font-bold text-white disabled:opacity-50">{saving === "seller" ? t("Enregistrement…") : sellerStatus === "approved" ? t("Désactiver") : t("Activer")}</button>
               </div>
               <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-pink-600"><Music2 className="h-5 w-5" /></div>
                 <div className="min-w-0 flex-1"><p className="text-sm font-bold text-gray-900">{t("Badge Artiste")}</p><div className="mt-1"><StatusLabel status={artistStatus} kind="artist" /></div></div>
-                <button type="button" onClick={() => void toggleAdminCapability("artist", artistStatus !== "approved")} disabled={saving !== null} className="min-h-10 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 px-3 text-xs font-bold text-white disabled:opacity-50">{saving === "artist" ? t("Enregistrement…") : artistStatus === "approved" ? t("Désactiver") : t("Activer")}</button>
+                <button type="button" aria-label={artistStatus === "approved" ? t("Désactiver le badge Artiste") : t("Activer le badge Artiste")} onClick={() => void toggleAdminCapability("artist", artistStatus !== "approved")} disabled={saving !== null} className="min-h-10 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 px-3 text-xs font-bold text-white disabled:opacity-50">{saving === "artist" ? t("Enregistrement…") : artistStatus === "approved" ? t("Désactiver") : t("Activer")}</button>
               </div>
             </div>
           </section>
