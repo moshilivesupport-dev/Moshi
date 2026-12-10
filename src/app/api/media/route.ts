@@ -404,6 +404,7 @@ export async function DELETE(request: NextRequest) {
       `products/${user.id}/`,
       `seller-applications/${user.id}/`,
       `live-covers/${user.id}/`,
+      `live-replays/${user.id}/`,
     ];
 
     if (!ownedCategories.some((prefix) => key.startsWith(prefix))) {
