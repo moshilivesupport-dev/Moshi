@@ -43,6 +43,11 @@ export async function POST(request: Request) {
       return fail(access.error, access.status);
     }
 
+    // getLiveAccess accepte aussi "live-<uuid>" et normalise l'identifiant.
+    // Toutes les requêtes suivantes doivent utiliser l'UUID canonique renvoyé
+    // par la ligne lives, sinon Postgres reçoit une valeur UUID invalide.
+    const canonicalLiveId = access.live.id;
+
     if (access.live.status !== "live") {
       return fail("Ce live n'est plus disponible.", 404);
     }
@@ -58,7 +63,7 @@ export async function POST(request: Request) {
     const { data: timeout, error: timeoutError } = await access.admin
       .from("live_timeouts")
       .select("expires_at")
-      .eq("live_id", liveId)
+      .eq("live_id", canonicalLiveId)
       .eq("user_id", user.id)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
@@ -88,8 +93,15 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (existingError) {
-      console.error("Recherche demande existante :", existingError);
-      return fail("Impossible de vérifier ta demande.", 500);
+      console.error("Recherche demande existante :", {
+        code: existingError.code,
+        message: existingError.message,
+        details: existingError.details,
+        hint: existingError.hint,
+        liveId: canonicalLiveId,
+        userId: user.id,
+      });
+      return fail("Impossible de vérifier ta demande pour ce direct. Réessaie dans un instant.", 500);
     }
 
     if (existing) {
@@ -103,7 +115,7 @@ export async function POST(request: Request) {
     const { data: created, error: insertError } = await access.admin
       .from("live_guest_requests")
       .insert({
-        live_id: liveId,
+        live_id: canonicalLiveId,
         user_id: user.id,
         status: "pending",
       })
@@ -159,6 +171,8 @@ export async function GET(request: Request) {
       return fail(access.error, access.status);
     }
 
+    const canonicalLiveId = access.live.id;
+
     if (!access.canManageGuests) {
       return fail("Accès réservé à l'hôte et aux modérateurs.", 403);
     }
@@ -170,7 +184,7 @@ export async function GET(request: Request) {
     const { data: requests, error } = await access.admin
       .from("live_guest_requests")
       .select("id, live_id, user_id, status, created_at")
-      .eq("live_id", liveId)
+      .eq("live_id", canonicalLiveId)
       .eq("status", "pending")
       .order("created_at", { ascending: true });
 
