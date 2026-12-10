@@ -218,7 +218,7 @@ export default function SellerApplicationPage() {
   );
 }
 
-const inputClass = "w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-purple-400";
+const inputClass = "w-full rounded-xl border border-purple-100 bg-white/65 px-3 py-3 text-sm text-slate-900 shadow-inner shadow-purple-100/30 outline-none placeholder:text-slate-400 focus:border-purple-400 focus:bg-white/85 focus:ring-2 focus:ring-purple-200/60";
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <div><label className="mb-2 block text-sm font-semibold text-slate-700">{label}</label>{children}</div>;
 }
