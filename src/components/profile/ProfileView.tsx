@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import SellerBadge from "@/components/ui/SellerBadge";
+import ArtistBadge from "@/components/ui/ArtistBadge";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   Grid3X3,
@@ -40,6 +41,7 @@ interface ProfileData {
   bio: string | null;
   role: string | null;
   seller_status: string | null;
+  artist_status: string | null;
   is_verified: boolean;
 }
 
@@ -622,6 +624,7 @@ export default function ProfileView({
   const handle = profile.username ? `@${profile.username}` : "";
 
   const isVendeur = profile.seller_status === "approved";
+  const isArtist = profile.artist_status === "approved";
 
   const isAdmin = profile.role === "admin";
   // Le rôle admin est vérifié côté serveur via admin_users : ne pas laisser
@@ -732,6 +735,7 @@ export default function ProfileView({
               )}
 
               {isVendeur && <SellerBadge size="md" />}
+              {isArtist && <ArtistBadge size="md" />}
             </div>
 
             <div className="mt-0.5">
@@ -875,10 +879,12 @@ export default function ProfileView({
         )}
 
         {isOwnProfile && (
-          <div className={`mb-4 grid gap-2 px-4 ${isVendeur ? "grid-cols-2" : "grid-cols-1"}`}>
+          <div className={`mb-4 grid gap-2 px-4 ${isVendeur || isArtist ? "grid-cols-2" : "grid-cols-1"}`}>
             <Link href="/profile/edit" className="moshi-gradient flex items-center justify-center rounded-full py-3 text-sm font-bold text-white shadow-sm">Modifier le profil</Link>
             <Link href="/profile/collections" className="flex items-center justify-center gap-2 rounded-full border border-purple-200 bg-white py-3 text-sm font-bold text-moshi-purple"><FolderHeart size={16}/> Collections</Link>
             {isVendeur && <Link href="/seller/products" className="flex items-center justify-center rounded-full border border-purple-200 bg-white py-3 text-sm font-bold text-moshi-purple">Ma boutique</Link>}
+            {isOwnProfile && !isArtist && <Link href="/artist/apply" className="flex items-center justify-center gap-2 rounded-full border border-pink-200 bg-white py-3 text-sm font-bold text-pink-600"><Sparkles size={16}/> Devenir Artiste</Link>}
+            {isOwnProfile && isArtist && <Link href="/artist/apply" className="flex items-center justify-center gap-2 rounded-full border border-pink-200 bg-white py-3 text-sm font-bold text-pink-600"><Sparkles size={16}/> Espace Artiste</Link>}
           </div>
         )}
 
