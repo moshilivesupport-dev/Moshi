@@ -174,7 +174,7 @@ export default function SoundPage() {
                 <span className="absolute bottom-2 left-2 text-[10px] font-bold text-white drop-shadow">{compactCount(video.view_count)} vues</span>
               </button>
               <div className="p-3">
-                <p className="truncate text-xs font-bold text-gray-800">@{creator}</p>
+                <p className="flex items-center gap-1 truncate text-xs font-bold text-gray-800">@{creator} {video.profiles?.artist_status === "approved" && <ArtistBadge size="sm" />}</p>
                 {video.caption && <p className="mt-1 line-clamp-2 text-xs text-gray-500">{video.caption}</p>}
                 <div className="mt-3 flex items-center justify-between gap-1">
                   <button type="button" onClick={() => void toggleLike(video)} disabled={!!busy} aria-pressed={!!liked[video.id]} aria-label="J'aime" className="flex items-center gap-1 text-xs font-semibold text-gray-700 disabled:opacity-50"><Heart size={19} className={liked[video.id] ? "fill-rose-500 text-rose-500" : ""}/>{compactCount(video.like_count)}</button>
