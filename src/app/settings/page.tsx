@@ -456,6 +456,24 @@ export default function SettingsPage() {
         {settingsSaved && <div role="status" className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-xs font-semibold text-green-700"><Check className="h-4 w-4" />Enregistré</div>}
         {settingsError && <div role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><AlertCircle className="h-4 w-4" />{settingsError}<button type="button" onClick={() => void retrySave()} className="ml-auto font-bold underline">Réessayer</button></div>}
 
+        {role === "vendeur" && (
+          <section className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-bold text-gray-900">{t("Candidature vendeur approuvée")}</h2>
+                <p className="mt-1 text-xs leading-5 text-gray-600">{t("Ton compte est maintenant activé comme vendeur. Tu peux gérer ta boutique et tes ventes depuis ton espace vendeur.")}</p>
+                <Link href="/seller" className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-moshi-purple px-4 py-2 text-xs font-bold text-white transition hover:opacity-90">
+                  {t("Ouvrir mon espace vendeur")}
+                  <ChevronRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+
         <Link href="/viral-ai" className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-purple-100 bg-white p-4 shadow-sm transition hover:border-purple-200 hover:shadow-md">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100 text-purple-700">
             <Sparkles className="h-6 w-6" />
