@@ -65,7 +65,7 @@ export default function ContactSettingsPage() {
     try {
       const { error: updateError } = await supabase.auth.updateUser({ email: normalized });
       if (updateError) throw updateError;
-      setSuccess("Un lien de confirmation a été envoyé à la nouvelle adresse. L’adresse actuelle reste active jusqu’à confirmation.");
+      setSuccess("Le processus de confirmation a été lancé. Selon le réglage Secure email change de Supabase, une confirmation peut être requise sur l’adresse actuelle et la nouvelle. L’adresse actuelle reste active jusque-là.");
       setNewEmail("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de modifier l’adresse e-mail.");
