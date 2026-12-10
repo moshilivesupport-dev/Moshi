@@ -54,7 +54,7 @@ create or replace function public.submit_artist_conversion_request(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = public, pg_temp
 as $$
 declare
