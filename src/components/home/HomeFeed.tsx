@@ -19,7 +19,6 @@ import {
   Pause,
   Share2,
   Plus,
-  Check,
   Music2,
   ArrowLeft,
   Play,
