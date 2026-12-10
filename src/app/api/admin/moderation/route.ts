@@ -10,7 +10,7 @@ async function requireAdmin(){
 export async function GET(){
  const user=await requireAdmin();if(!user)return NextResponse.json({error:"Accès administrateur requis."},{status:403});
  const admin=createAdminClient();
- const [videos,comments]=await Promise.all([
+ const [videos,comments,contentReports]=await Promise.all([
   admin.from("video_reports").select("id,video_id,reporter_id,reason,status,created_at").order("created_at",{ascending:false}).limit(100),
   admin.from("video_comment_reports").select("id,comment_id,reporter_id,reason,status,created_at").order("created_at",{ascending:false}).limit(100),
   admin.from("content_reports").select("id,target_type,target_id,live_id,reported_user_id,reporter_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100)
