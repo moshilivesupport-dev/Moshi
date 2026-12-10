@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
+import VideoWatermark from "@/components/video/VideoWatermark";
 
 type Profile = {
   username: string | null;
@@ -629,6 +630,7 @@ export default function VideoDetailPage() {
         onPause={() => setIsPlaying(false)}
         onError={() => setPageError("Cette vidéo ne peut pas être lue.")}
       />
+      <VideoWatermark username={video.profiles?.username} className="right-3 top-[calc(env(safe-area-inset-top)+14px)]" />
 
       {!isPlaying && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
