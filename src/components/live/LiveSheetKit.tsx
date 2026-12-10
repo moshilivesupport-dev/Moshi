@@ -13,7 +13,7 @@ export function LiveSheet({
   onBack,
   children,
   label,
-  maxHeight = "86dvh",
+  maxHeight = "65dvh",
 }: {
   open: boolean;
   onClose: () => void;
@@ -48,7 +48,7 @@ export function LiveSheet({
             </button>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-[max(env(safe-area-inset-bottom),20px)] pt-1">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-1">{children}</div>
       </section>
     </div>
   );
@@ -78,17 +78,17 @@ export function LiveRow({
 }) {
   const content = (
     <>
-      {icon && <span className="flex h-6 w-6 shrink-0 items-center justify-center text-white">{icon}</span>}
+      {icon && <span className="flex h-5 w-5 shrink-0 items-center justify-center text-white">{icon}</span>}
       <span className="min-w-0 flex-1 text-left">
-        <span className="block text-[16px] font-bold leading-snug">{label}</span>
-        {hint && <span className="mt-0.5 block text-[12.5px] leading-snug text-white/50">{hint}</span>}
+        <span className="block text-[14px] font-bold leading-snug">{label}</span>
+        {hint && <span className="mt-0.5 block text-[11px] leading-snug text-white/50">{hint}</span>}
       </span>
       {value && <span className="shrink-0 text-[14px] text-white/50">{value}</span>}
       {right}
       {chevron && onClick && <ChevronRight size={18} className="shrink-0 text-white/45" />}
     </>
   );
-  const cls = "flex w-full items-center gap-3.5 px-4 py-[15px]";
+  const cls = "flex w-full items-center gap-2.5 px-3 py-2.5";
   return onClick ? (
     <button type="button" onClick={onClick} className={cn(cls, "active:bg-white/[0.06]")}>{content}</button>
   ) : (
@@ -115,9 +115,9 @@ export function LiveToggle({ checked, onChange, label }: { checked: boolean; onC
 /** Bouton rond avec libellé (rangée d'outils des feuilles). */
 export function LiveRoundTool({ icon, label, onClick, disabled }: { icon: ReactNode; label?: string; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="flex min-w-0 flex-col items-center gap-2 disabled:opacity-40">
-      <span className="flex h-[60px] w-[60px] items-center justify-center rounded-full bg-[#333333] text-white active:scale-95">{icon}</span>
-      {label && <span className="text-center text-[12.5px] font-semibold leading-tight text-white/90">{label}</span>}
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="flex min-w-0 flex-col items-center gap-1.5 disabled:opacity-40">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#333333] text-white active:scale-95">{icon}</span>
+      {label && <span className="text-center text-[11px] font-semibold leading-tight text-white/90">{label}</span>}
     </button>
   );
 }
