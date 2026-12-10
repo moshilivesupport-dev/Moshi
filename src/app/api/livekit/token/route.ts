@@ -44,10 +44,22 @@ export async function GET(request: Request) {
       .maybeSingle();
 
     if (liveError) {
-      console.error("LiveKit live lookup failed:", liveError);
+      console.error("LiveKit live status lookup failed:", {
+        liveId,
+        code: liveError.code,
+        message: liveError.message,
+        details: liveError.details,
+        hint: liveError.hint,
+      });
       return NextResponse.json(
-        { error: "Impossible de vérifier l'état de ce live." },
-        { status: 500 }
+        {
+          error: "Impossible de vérifier l'état de ce live.",
+          code: "LIVE_STATUS_CHECK_FAILED",
+        },
+        {
+          status: 503,
+          headers: { "Cache-Control": "no-store" },
+        }
       );
     }
 
