@@ -11,7 +11,7 @@ import {
   useRoomContext,
 } from "@livekit/components-react";
 import type { TrackReference } from "@livekit/components-react";
-import { Track, VideoPresets, VideoQuality as LiveKitVideoQuality } from "livekit-client";
+import { ConnectionState, RoomEvent, Track, VideoPresets, VideoQuality as LiveKitVideoQuality } from "livekit-client";
 import type { LocalVideoTrack, TrackProcessor } from "livekit-client";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -324,6 +324,9 @@ export default function LiveKitRoomComponent({
       options={{ adaptiveStream: true, dynacast: true }}
       className="absolute inset-0 h-full w-full bg-black"
     >
+      {tokenData.isHost && (
+        <LiveRecordingController liveId={liveId} isHost={tokenData.isHost} />
+      )}
       <RoomAudioRenderer />
       <LiveVideoLayout
         hostId={tokenData.hostId}
@@ -336,6 +339,53 @@ export default function LiveKitRoomComponent({
       />
     </LiveKitRoom>
   );
+}
+
+
+function LiveRecordingController({ liveId, isHost }: { liveId: string; isHost: boolean }) {
+  const room = useRoomContext();
+  const startedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isHost || !liveId) return;
+
+    const startRecording = async () => {
+      if (startedRef.current) return;
+      startedRef.current = true;
+      try {
+        const response = await fetch("/api/live/recording", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "start", liveId }),
+        });
+        const result = await response.json().catch(() => null) as {
+          recording?: boolean;
+          reason?: string;
+          message?: string;
+          error?: string;
+        } | null;
+        if (!response.ok) {
+          startedRef.current = false;
+          console.warn("Enregistrement LIVE R2 non démarré :", result?.error || response.status);
+          return;
+        }
+        if (!result?.recording && result?.reason === "r2_s3_credentials_missing") {
+          console.info("Enregistrement LIVE désactivé : identifiants S3 R2 à configurer.");
+        }
+      } catch (error) {
+        startedRef.current = false;
+        console.warn("Impossible de démarrer l'enregistrement LIVE :", error);
+      }
+    };
+
+    if (room.state === ConnectionState.Connected) void startRecording();
+    room.on(RoomEvent.Connected, startRecording);
+    return () => {
+      room.off(RoomEvent.Connected, startRecording);
+    };
+  }, [room, isHost, liveId]);
+
+  return null;
 }
 
 function AvatarPlaceholder({
