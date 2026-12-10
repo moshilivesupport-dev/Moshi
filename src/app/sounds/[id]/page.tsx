@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, BookmarkCheck, Heart, MessageCircle, Music2, Play, Plus, Share2 } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Heart, MessageCircle, Music2, Play, Plus, Share2, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import ArtistBadge from "@/components/ui/ArtistBadge";
-import Sparkles from "lucide-react";
 
 type Sound = { id: string; title: string; artist: string | null; audio_url: string; duration: number | null; usage_count: number | null };
 type OriginalVideo = {
