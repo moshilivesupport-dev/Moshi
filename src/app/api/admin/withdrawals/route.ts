@@ -30,6 +30,7 @@ export async function GET(request: Request) {
         "id,user_id,amount,currency,method,destination,status,reference,admin_note,created_at,updated_at,processed_at,processed_by",
         { count: "exact" }
       )
+      .like("reference", "creator-withdrawal:%")
       .order("created_at", { ascending: false })
       .range(from, to);
 
