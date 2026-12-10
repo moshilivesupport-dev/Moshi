@@ -94,7 +94,7 @@ function getExtension(file: File): string {
 }
 
 function isValidKey(key: string): boolean {
-  return /^(avatars|stories|products|seller-applications)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm|mov)$/i.test(
+  return /^(avatars|stories|products|seller-applications|live-covers)\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm|mov)$/i.test(
     key
   );
 }
