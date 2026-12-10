@@ -1898,7 +1898,7 @@ export default function LiveRoomPage() {
 
       {!isHost && !isModerator && isMoreOpen && (
         <div className="absolute inset-0 z-[70] flex items-end bg-black/55" onClick={() => setIsMoreOpen(false)}>
-          <section className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950/95 p-5 pb-[max(env(safe-area-inset-bottom),24px)] backdrop-blur-2xl" onClick={(event) => event.stopPropagation()}>
+          <section className="max-h-[65dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/10 bg-zinc-950/95 p-3 pb-[max(env(safe-area-inset-bottom),12px)] backdrop-blur-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between"><div><p className="text-sm font-extrabold text-white">Plus d’options</p><p className="mt-0.5 text-[10px] text-white/45">Interactions du live</p></div><button type="button" onClick={() => setIsMoreOpen(false)} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10"><X size={17}/></button></div>
             <button type="button" onClick={() => { setIsMoreOpen(false); void handleRequestToJoin(); }} disabled={guestRequestLoading || guestRequestSent} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left disabled:opacity-60">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-violet-600/35 to-pink-500/35 text-moshi-pink"><UserPlus size={19}/></span>
@@ -1915,7 +1915,7 @@ export default function LiveRoomPage() {
           onClick={() => setIsMoreOpen(false)}
         >
           <div
-            className="w-full rounded-t-3xl border-t border-white/10 bg-zinc-950 p-5 pb-[max(env(safe-area-inset-bottom),24px)]"
+            className="max-h-[65dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border-t border-white/10 bg-zinc-950 p-3 pb-[max(env(safe-area-inset-bottom),12px)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-5 flex items-center justify-between">
@@ -1928,7 +1928,7 @@ export default function LiveRoomPage() {
               </button>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-3">
               {isHost && (
                 <section>
                   <div className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">Audio et vidéo</div>
