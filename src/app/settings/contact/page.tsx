@@ -78,8 +78,8 @@ export default function ContactSettingsPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
-    const normalized = newPhone.trim().replace(/[\\s().-]/g, "");
-    if (!/^\\+[1-9]\\d{7,14}$/.test(normalized)) {
+    const normalized = newPhone.trim().replace(/[\s().-]/g, "");
+    if (!/^\+[1-9]\d{7,14}$/.test(normalized)) {
       setError("Utilise le format international, par exemple +228XXXXXXXX.");
       return;
     }
@@ -101,7 +101,7 @@ export default function ContactSettingsPage() {
     event.preventDefault();
     setError("");
     setSuccess("");
-    if (!pendingPhone || !/^\\d{6,8}$/.test(phoneCode.trim())) {
+    if (!pendingPhone || !/^\d{6,8}$/.test(phoneCode.trim())) {
       setError("Saisis le code reçu par SMS.");
       return;
     }
