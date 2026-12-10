@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Search, Radio } from "lucide-react";
+import { Bell, Search, Radio } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
 import { createClient } from "@/lib/supabase/client";
 
@@ -18,6 +18,7 @@ const tabs: {id:Tab; label:string}[] = [
 export default function HomePage() {
   const [activeTab,setActiveTab] = useState<Tab>("forYou");
   const [hasNewFollowing,setHasNewFollowing] = useState(false);
+  const [unreadNotifications,setUnreadNotifications] = useState(0);
   const supabase = useMemo(() => createClient(), []);
   useEffect(() => {
     let active = true;
@@ -34,6 +35,52 @@ export default function HomePage() {
     };
     void check();
     return () => { active = false; };
+  }, [supabase]);
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const refresh = async (userId: string) => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null);
+      if (error) {
+        console.warn("Compteur des notifications indisponible :", error);
+        return;
+      }
+      if (active) setUnreadNotifications(count ?? 0);
+    };
+    const initialize = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) {
+        setUnreadNotifications(0);
+        return;
+      }
+      await refresh(user.id);
+      if (!active) return;
+      channel = supabase
+        .channel("home-notifications-" + user.id)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: "user_id=eq." + user.id,
+        }, () => void refresh(user.id))
+        .subscribe();
+    };
+    void initialize();
+    const interval = window.setInterval(() => {
+      void supabase.auth.getUser().then(({ data: { user } }) => {
+        if (user) void refresh(user.id);
+      });
+    }, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, [supabase]);
   useEffect(() => {
     if (activeTab === "following") { localStorage.setItem("moshi:following:lastSeen", new Date().toISOString()); setHasNewFollowing(false); }
@@ -62,7 +109,13 @@ export default function HomePage() {
             {activeTab===tab.id&&<span className="moshi-gradient absolute inset-x-0 -bottom-px h-[3px] rounded-full"/>}
           </button>)}
         </nav>
-        <Link href="/search" aria-label="Rechercher" className={`flex h-9 w-8 shrink-0 items-center justify-center ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}><Search size={22}/></Link>
+        <div className="flex shrink-0 items-center gap-1">
+          <Link href="/notifications" aria-label="Notifications" className={`relative flex h-9 w-8 items-center justify-center ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}>
+            <Bell size={21}/>
+            {unreadNotifications > 0 && <span className="absolute -right-1 -top-0.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-[#FF2D55] px-1 text-[9px] font-extrabold leading-none text-white shadow-sm">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}
+          </Link>
+          <Link href="/search" aria-label="Rechercher" className={`flex h-9 w-8 shrink-0 items-center justify-center ${activeTab === "community" ? "text-[var(--moshi-text)]" : "text-white drop-shadow"}`}><Search size={22}/></Link>
+        </div>
       </header>
       <HomeFeed mode={activeTab}/>
     </main>
