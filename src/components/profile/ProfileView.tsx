@@ -926,7 +926,7 @@ export default function ProfileView({
                 type="button"
                 aria-label={tab.label}
                 aria-pressed={selected}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => { if (tab.id !== "collections") setActiveTab(tab.id); }}
                 className={tabClassName}
               >
                 <Icon className="h-5 w-5" /><span>{tab.label}</span>
