@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/supabase/roles";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type MediaCategory = "avatars" | "stories" | "products" | "seller-applications";
+type MediaCategory = "avatars" | "stories" | "products" | "seller-applications" | "live-covers";
 
 interface R2ObjectBody {
   body: ReadableStream<Uint8Array>;
@@ -244,7 +244,7 @@ export async function POST(request: NextRequest) {
       return jsonError("Une photo JPG, PNG ou WebP est nécessaire.");
     }
 
-    if ((category === "products" || category === "seller-applications") && !isImage) {
+    if ((category === "products" || category === "seller-applications" || category === "live-covers") && !isImage) {
       return jsonError("Une photo JPG, PNG ou WebP est nécessaire.");
     }
 
@@ -402,6 +402,7 @@ export async function DELETE(request: NextRequest) {
       `stories/${user.id}/`,
       `products/${user.id}/`,
       `seller-applications/${user.id}/`,
+      `live-covers/${user.id}/`,
     ];
 
     if (!ownedCategories.some((prefix) => key.startsWith(prefix))) {
