@@ -60,9 +60,13 @@ as $$
 declare
   v_user_id uuid := auth.uid();
   v_request_id uuid;
+  v_artist_status text;
   v_urls text[] := coalesce(p_portfolio_urls, '{}');
 begin
   if v_user_id is null then raise exception 'Authentification requise'; end if;
+  select artist_status into v_artist_status from public.profiles where id = v_user_id;
+  if not found then raise exception 'Profil introuvable'; end if;
+  if v_artist_status = 'approved' then raise exception 'Ce profil Artiste est déjà validé'; end if;
   if nullif(trim(p_stage_name), '') is null or length(trim(p_stage_name)) not between 2 and 100 then
     raise exception 'Le nom d’artiste doit contenir entre 2 et 100 caractères';
   end if;
