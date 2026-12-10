@@ -6,12 +6,13 @@ import { Search, Radio } from "lucide-react";
 import HomeFeed from "@/components/home/HomeFeed";
 import { createClient } from "@/lib/supabase/client";
 
-type Tab = "community" | "following" | "forYou";
+type Tab = "community" | "following" | "forYou" | "artist";
 
 const tabs: {id:Tab; label:string}[] = [
   {id:"community",label:"Communauté"},
   {id:"following",label:"Suivis"},
   {id:"forYou",label:"Pour toi"},
+  {id:"artist",label:"Artiste"},
 ];
 
 export default function HomePage() {
