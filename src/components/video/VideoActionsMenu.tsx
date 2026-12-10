@@ -162,17 +162,17 @@ export async function downloadWithWatermark(videoUrl: string, _creatorUsername: 
     // Le marquage Moshi change de coin périodiquement, sans ajouter de texte
     // ni modifier le cadrage, le nombre d’images ou la durée du contenu original.
     const positions = [
-      (x: number, y: number) => ({ x: padding, y: padding }),
-      (x: number, y: number) => ({ x: width - padding - logoWidth, y: padding }),
-      (x: number, y: number) => ({ x: padding, y: height - padding - logoHeight }),
-      (x: number, y: number) => ({ x: width - padding - logoWidth, y: height - padding - logoHeight }),
+      { x: padding, y: padding },
+      { x: width - padding - logoWidth, y: padding },
+      { x: padding, y: height - padding - logoHeight },
+      { x: width - padding - logoWidth, y: height - padding - logoHeight },
     ];
 
     const drawFrame = () => {
       context.drawImage(video, 0, 0, width, height);
 
       const positionIndex = Math.floor(Math.max(0, video.currentTime) / 4) % positions.length;
-      const position = positions[positionIndex](width, height);
+      const position = positions[positionIndex];
       context.save();
       context.globalAlpha = 0.82;
       context.shadowColor = "rgba(0,0,0,0.55)";
