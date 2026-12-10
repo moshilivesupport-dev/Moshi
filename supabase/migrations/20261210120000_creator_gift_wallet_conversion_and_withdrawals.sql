@@ -432,7 +432,6 @@ as $function$
 declare
   v_withdrawal public.withdrawals%rowtype;
   v_wallet public.wallets%rowtype;
-  v_ledger_id uuid;
 begin
   if p_admin_id is null or not exists (
     select 1 from public.admin_users a where a.user_id = p_admin_id
@@ -494,7 +493,6 @@ begin
     set status = 'completed'
     where reference = 'creator-withdrawal-request:' || v_withdrawal.id::text
       and status = 'pending';
-    get diagnostics v_ledger_id = row_count;
   end if;
 
   update public.withdrawals
