@@ -1861,7 +1861,6 @@ export default function LiveRoomPage() {
         onChatChange={setChatMessage}
         onSend={() => void handleSendMessage()}
         onGift={() => setIsGiftPanelOpen(true)}
-        onShare={handleShare}
         onMore={() => setIsMoreOpen(true)}
         onLike={() => void handleQuickLike()}
         likeCount={likeCount}
