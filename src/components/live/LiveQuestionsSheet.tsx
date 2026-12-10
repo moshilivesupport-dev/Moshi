@@ -125,9 +125,6 @@ export default function LiveQuestionsSheet({ open, onClose, supabase, liveId, cu
     } finally {
       setSending(false);
     }
-    setText("");
-    setSent(true);
-    window.setTimeout(() => setSent(false), 2500);
   };
 
   const markAnswered = async (question: Question, value: boolean) => {
