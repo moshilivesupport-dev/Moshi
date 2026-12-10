@@ -761,10 +761,10 @@ export default function GiftPanel({
                     </div>
                     <button
                       type="button"
-                      disabled={sending || !selectedGift}
+                      disabled={!selectedGift}
                       onPointerDown={startSendHold}
                       onPointerUp={stopSendHold}
-                      onPointerCancel={stopSendHold}
+                      onPointerCancel={() => { stopSendHold(); suppressSendClickRef.current = false; }}
                       onLostPointerCapture={stopSendHold}
                       onContextMenu={(event) => event.preventDefault()}
                       onClick={() => {
