@@ -573,7 +573,7 @@ export default function GiftPanel({
             role="dialog" aria-modal="true" aria-label="Catalogue cadeaux Moshi"
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 300 }}
-            className="fixed inset-x-0 bottom-0 z-[70] flex max-h-[68dvh] flex-col overflow-hidden rounded-t-[20px] bg-[#121212]/[0.97] shadow-[0_-10px_40px_rgba(0,0,0,.5)] backdrop-blur-xl"
+            className="fixed inset-x-0 bottom-0 z-[70] flex max-h-[65dvh] flex-col overflow-hidden rounded-t-[20px] bg-[#121212]/[0.97] shadow-[0_-10px_40px_rgba(0,0,0,.5)] backdrop-blur-xl"
           >
             {/* Onglets du haut : Cadeaux / Mon sac */}
             <div className="flex shrink-0 items-end justify-between px-4 pt-3" onTouchStart={(event) => { touchStartY.current = event.touches[0]?.clientY ?? null; }} onTouchEnd={(event) => closeBySwipe(event.changedTouches[0]?.clientY ?? 0)}>
@@ -624,7 +624,7 @@ export default function GiftPanel({
             )}
 
             {/* Contenu */}
-            <div className="min-h-[230px] flex-1 overflow-y-auto overscroll-contain">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {panelTab === "bag" ? (
                 <div className="space-y-2 px-3 py-3">
                   {bagNotice && <p className="rounded-xl bg-white/[0.06] p-3 text-[11px] leading-relaxed text-white/65">{bagNotice}</p>}
