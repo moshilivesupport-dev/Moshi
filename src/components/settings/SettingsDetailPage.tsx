@@ -77,6 +77,9 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   const [exportError, setExportError] = useState("");
   const [exportRequest, setExportRequest] = useState<{ id: string; status: string; created_at: string; expires_at: string } | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
+  const [cacheClearing, setCacheClearing] = useState(false);
+  const [cacheMessage, setCacheMessage] = useState("");
+  const [cacheError, setCacheError] = useState("");
   const titles: Record<Screen, string> = {
     appearance: "Apparence", video: "Qualité vidéo", privacy: "Confidentialité",
     notifications: "Notifications", data: "Télécharger mes données",
@@ -177,6 +180,26 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
     } catch (e) {
       setExportError(e instanceof Error ? e.message : "Impossible de demander l’archive.");
     } finally { setRequesting(false); }
+  }
+
+  async function clearAppCache() {
+    setCacheMessage("");
+    setCacheError("");
+    if (!("caches" in window)) {
+      setCacheError("Le navigateur ne prend pas en charge le nettoyage du cache hors ligne.");
+      return;
+    }
+    setCacheClearing(true);
+    try {
+      const cacheNames = await window.caches.keys();
+      const results = await Promise.all(cacheNames.map(name => window.caches.delete(name)));
+      const removed = results.filter(Boolean).length;
+      setCacheMessage(removed > 0 ? `${removed} cache(s) temporaire(s) supprimé(s).` : "Aucun cache hors ligne à supprimer.");
+    } catch (e) {
+      setCacheError(e instanceof Error ? e.message : "Impossible de nettoyer le cache.");
+    } finally {
+      setCacheClearing(false);
+    }
   }
 
   const statusText = exportRequest?.status === "expired" || (exportRequest?.expires_at && new Date(exportRequest.expires_at) < new Date())
@@ -301,6 +324,12 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             </select>
           </SettingRow>)}
         </Group>
+        <Group title="Duo, Collage et téléchargements">
+          <div className="p-4">
+            <p className="text-xs leading-5 text-gray-600">Les autorisations Duo et Collage utilisent le droit de partage de chaque vidéo source. Le téléchargement est également autorisé ou refusé vidéo par vidéo. Tu peux régler ces droits dans les options de publication ; les vidéos déjà publiées conservent leurs propres réglages.</p>
+            <Link href="/create" className="mt-3 flex items-center justify-center rounded-xl border border-purple-200 px-4 py-3 text-xs font-bold text-moshi-purple">Créer une vidéo et régler ses autorisations</Link>
+          </div>
+        </Group>
         <Group title="Visibilité">
           <div className="flex items-center gap-3 px-4 py-3.5 opacity-60" aria-disabled="true">
             <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-gray-900">Afficher mon statut en ligne</p><p className="text-xs text-gray-500">La présence globale sur les profils n’est pas encore disponible.</p></div>
@@ -423,6 +452,17 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             <p className="mt-1 text-xs text-gray-500">Expire le {new Date(exportRequest.expires_at).toLocaleString("fr-FR")}</p>
             {statusText === "Prête à télécharger" && <a href={`/api/settings/export?id=${encodeURIComponent(exportRequest.id)}`} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-3 text-sm font-bold text-white"><Download className="h-4 w-4" /> Télécharger l’archive</a>}
           </div> : <p className="p-4 text-sm text-gray-500">Aucune demande d’archive pour le moment.</p>}
+        </Group>
+        <Group title="Cache de l’application">
+          <div className="p-4">
+            <p className="text-xs leading-5 text-gray-600">Supprime uniquement les caches hors ligne enregistrés par Moshi dans ce navigateur. Cela ne supprime ni ton compte, ni tes messages, ni tes publications, ni ta session. Le cache réseau géré directement par le navigateur n’est pas concerné.</p>
+            {cacheMessage && <p role="status" className="mt-3 rounded-lg bg-green-50 p-2 text-xs text-green-700">{cacheMessage}</p>}
+            {cacheError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-2 text-xs text-red-700">{cacheError}</p>}
+            <button type="button" onClick={() => void clearAppCache()} disabled={cacheClearing} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 px-4 py-3 text-xs font-bold text-gray-700 disabled:opacity-50">
+              {cacheClearing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {cacheClearing ? "Nettoyage…" : "Vider le cache hors ligne"}
+            </button>
+          </div>
         </Group>
       </>}
     </motion.div>
