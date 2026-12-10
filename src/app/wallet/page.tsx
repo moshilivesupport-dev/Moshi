@@ -168,7 +168,7 @@ export default function WalletPage() {
         ] = await Promise.all([
           supabase
             .from("wallets")
-            .select("balance,coins_balance,purchased_coins_balance,bonus_coins_balance,earned_coins_balance,coin_debt_balance")
+            .select("balance,creator_gift_balance_xof,coins_balance,purchased_coins_balance,bonus_coins_balance,earned_coins_balance,coin_debt_balance")
             .eq("user_id", user.id)
             .maybeSingle(),
 
@@ -273,7 +273,7 @@ export default function WalletPage() {
         }
 
         setBalance(Number(wallet?.coins_balance ?? 0));
-        setXofBalance(Number(wallet?.balance ?? 0));
+        setXofBalance(Number(wallet?.creator_gift_balance_xof ?? 0));
         setPurchasedBalance(Number(wallet?.purchased_coins_balance ?? 0));
         setBonusBalance(Number(wallet?.bonus_coins_balance ?? 0));
         setCoinDebtBalance(Number(wallet?.coin_debt_balance ?? 0));
