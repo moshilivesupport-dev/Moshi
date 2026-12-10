@@ -163,3 +163,59 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Une erreur interne est survenue." }, { status: 500 });
   }
 }
+
+export async function PATCH(request: Request) {
+  try {
+    const auth = await requireAdmin();
+    if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status });
+
+    const body = await request.json().catch(() => null);
+    const id = typeof body?.id === "string" ? body.id.trim() : "";
+    if (!UUID.test(id)) return NextResponse.json({ error: "Identifiant de dossier invalide." }, { status: 400 });
+
+    const update: Record<string, unknown> = {};
+    const nextStatus = typeof body?.status === "string" ? body.status : null;
+    if (nextStatus) {
+      if (!ALLOWED_STATUSES.includes(nextStatus as (typeof ALLOWED_STATUSES)[number])) {
+        return NextResponse.json({ error: "Statut de dossier invalide." }, { status: 400 });
+      }
+      update.status = nextStatus;
+      if (nextStatus === "resolved" || nextStatus === "closed") {
+        update.resolved_by = auth.user.id;
+        update.resolved_at = new Date().toISOString();
+      } else {
+        update.resolved_by = null;
+        update.resolved_at = null;
+      }
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body || {}, "admin_response")) {
+      const response = typeof body.admin_response === "string" ? body.admin_response.trim() : "";
+      if (response.length > 4000) return NextResponse.json({ error: "La réponse ne doit pas dépasser 4000 caractères." }, { status: 400 });
+      update.admin_response = response || null;
+    }
+
+    if (Object.keys(update).length === 0) {
+      return NextResponse.json({ error: "Aucune modification à enregistrer." }, { status: 400 });
+    }
+
+    update.updated_at = new Date().toISOString();
+    const { data, error } = await auth.adminClient
+      .from("support_tickets")
+      .update(update)
+      .eq("id", id)
+      .select("id,user_id,category,subject,description,status,priority,admin_response,resolved_by,resolved_at,updated_at")
+      .maybeSingle();
+
+    if (error) {
+      console.error("Admin disputes PATCH:", error);
+      return NextResponse.json({ error: "Impossible d'enregistrer le traitement du dossier." }, { status: 500 });
+    }
+    if (!data) return NextResponse.json({ error: "Dossier introuvable." }, { status: 404 });
+
+    return NextResponse.json({ success: true, ticket: data }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    console.error("Admin disputes PATCH error:", error);
+    return NextResponse.json({ error: "Une erreur interne est survenue." }, { status: 500 });
+  }
+}
