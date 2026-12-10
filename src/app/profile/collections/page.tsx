@@ -11,6 +11,7 @@ type SavedVideo = {
   caption: string | null;
   view_count: number;
   thumbnail_url: string | null;
+  user_id: string;
 };
 
 export default function SavedCollectionsPage() {
@@ -58,7 +59,7 @@ export default function SavedCollectionsPage() {
 
     const { data, error: videosError } = await supabase
       .from("videos")
-      .select("id,caption,view_count,thumbnail_url")
+      .select("id,caption,view_count,thumbnail_url,user_id")
       .in("id", ids)
       .eq("status", "published")
       .is("product_id", null);
@@ -303,7 +304,12 @@ export default function SavedCollectionsPage() {
             <article key={video.id} className="mb-2 flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
               <Link href={`/videos/${video.id}?source=collections`} aria-label="Lire cette vidéo" className="relative h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-gray-900">
                 {video.thumbnail_url ? (
-                  <img src={video.thumbnail_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  <img
+                    src={video.thumbnail_url.startsWith(`thumbnails/${video.user_id}/`) ? `/api/videos/${encodeURIComponent(video.id)}?thumbnail=1` : video.thumbnail_url}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <span className="flex h-full w-full items-center justify-center text-white"><Play size={18} /></span>
                 )}
