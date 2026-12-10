@@ -17,6 +17,7 @@ export type LiveChatMessage = {
   avatar: string | null;
   isGift?: boolean;
   isJoin?: boolean;
+  isActivity?: boolean;
   userId?: string;
   isVerified?: boolean;
 };
@@ -145,7 +146,7 @@ export default function LiveChatFeed({
 
         {messages.slice(-40).map((message) => {
           const role = roleOf(message.userId);
-          const interactive = !message.isJoin;
+          const interactive = !message.isJoin && !message.isActivity;
 
           return (
             <div
@@ -170,7 +171,12 @@ export default function LiveChatFeed({
               {message.isJoin ? (
                 <p className="px-1 text-[12px] text-white/70">
                   <span className="font-bold text-white/85">{message.name}</span>{" "}
-                  a rejoint le live
+                  {message.text || "a rejoint le live"}
+                </p>
+              ) : message.isActivity ? (
+                <p className="w-fit rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[11px] text-white/75 backdrop-blur-md">
+                  <span className="font-bold text-white">{message.name.startsWith("@") ? message.name : `@${message.name}`}</span>{" "}
+                  {message.text}
                 </p>
               ) : (
                 <div
