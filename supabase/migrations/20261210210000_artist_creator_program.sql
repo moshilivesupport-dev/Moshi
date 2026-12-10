@@ -43,10 +43,18 @@ drop policy if exists "Users can read their artist requests" on public.artist_co
 create policy "Users can read their artist requests"
   on public.artist_conversion_requests for select
   to authenticated
-  using (user_id = auth.uid());
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can submit their artist requests" on public.artist_conversion_requests;
+create policy "Users can submit their artist requests"
+  on public.artist_conversion_requests for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id and status = 'pending');
 
 revoke all on public.artist_conversion_requests from anon, authenticated;
 grant select on public.artist_conversion_requests to authenticated;
+grant insert (user_id, stage_name, genre, description, portfolio_urls, social_links)
+  on public.artist_conversion_requests to authenticated;
 
 create or replace function public.submit_artist_conversion_request(
   p_stage_name text,
@@ -57,7 +65,7 @@ create or replace function public.submit_artist_conversion_request(
 )
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
