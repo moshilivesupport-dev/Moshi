@@ -18,7 +18,6 @@ import {
   Languages,
   Check,
   Coins,
-  Store,
   Palette,
   Lock,
   Download,
