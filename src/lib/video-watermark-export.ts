@@ -59,7 +59,7 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("Impossible de préparer le filigrane.");
 
-    const fps = 24;
+    const fps = 30;
     stream = canvas.captureStream(fps);
     const capturedVideo = video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream };
     const capture = capturedVideo.captureStream || capturedVideo.mozCaptureStream;
