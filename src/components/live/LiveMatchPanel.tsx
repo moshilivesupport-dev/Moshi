@@ -682,7 +682,7 @@ export default function LiveMatchPanel({
       ) : null}
 
       {open && isHost && !active && (
-        <div className="mb-2 flex max-h-[65dvh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1F1F1F] p-3 text-white shadow-2xl">
+        <div className="mb-2 max-h-[65dvh] overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#1F1F1F] p-3 text-white shadow-2xl">
           <div className="mb-2 flex shrink-0 items-center justify-between">
             <div>
               <h3 className="font-extrabold">
@@ -761,7 +761,7 @@ export default function LiveMatchPanel({
             />
           </div>
 
-          <div className="mb-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
+          <div className="mb-2 space-y-1.5 pr-1">
             {searchingLives ? (
               <div className="flex justify-center py-5">
                 <Loader2 size={20} className="animate-spin" />
