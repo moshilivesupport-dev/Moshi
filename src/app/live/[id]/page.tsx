@@ -1612,6 +1612,22 @@ export default function LiveRoomPage() {
   const handleEndLive = async () => {
     if (!live || !isHost) return;
 
+    // Demander l'arrêt de l'enregistrement R2 avant de terminer le live.
+    // Une indisponibilité de l'enregistrement ne doit jamais empêcher la fin du direct.
+    try {
+      const recordingResponse = await fetch("/api/live/recording", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "stop", liveId: live.id }),
+      });
+      if (!recordingResponse.ok) {
+        const recordingError = await recordingResponse.json().catch(() => null);
+        console.warn("Arrêt de l'enregistrement LIVE :", recordingError?.error || recordingResponse.status);
+      }
+    } catch (recordingError) {
+      console.warn("Arrêt de l'enregistrement LIVE impossible :", recordingError);
+    }
+
     const { error } = await supabase
       .from("lives")
       .update({ status: "ended" })
