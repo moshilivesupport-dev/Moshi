@@ -184,7 +184,7 @@ const LiveReactionCanvas = forwardRef<LiveReactionCanvasHandle, Props>(
 
     useImperativeHandle(ref, () => ({
       emit(count = 1) {
-        if (reducedMotionRef.current) return;
+        const useReducedMotion = reducedMotionRef.current;
         const canvas = canvasRef.current;
         if (!canvas) return;
         const { width, height } = sizeRef.current;
@@ -216,13 +216,13 @@ const LiveReactionCanvas = forwardRef<LiveReactionCanvasHandle, Props>(
             originX: x,
             size: kind === "heart" ? 25 + Math.random() * 12 : 21 + Math.random() * 12,
             age: 0,
-            duration: 1850 + Math.random() * 650,
-            speedY: 1.05 + Math.random() * 1.05,
-            drift: 9 + Math.random() * 18,
-            wave: 2.1 + Math.random() * 1.5,
+            duration: useReducedMotion ? 700 : 1850 + Math.random() * 650,
+            speedY: useReducedMotion ? 0.2 : 1.05 + Math.random() * 1.05,
+            drift: useReducedMotion ? 0 : 9 + Math.random() * 18,
+            wave: useReducedMotion ? 0 : 2.1 + Math.random() * 1.5,
             phase: Math.random() * Math.PI * 2,
-            rotation: (Math.random() - 0.5) * 0.35,
-            rotationSpeed: (Math.random() - 0.5) * 0.025,
+            rotation: useReducedMotion ? 0 : (Math.random() - 0.5) * 0.35,
+            rotationSpeed: useReducedMotion ? 0 : (Math.random() - 0.5) * 0.025,
             scale: 0.45,
           });
         }
@@ -235,7 +235,7 @@ const LiveReactionCanvas = forwardRef<LiveReactionCanvasHandle, Props>(
     return (
       <canvas
         ref={canvasRef}
-        className="pointer-events-none absolute inset-0 z-40 h-full w-full"
+        className="pointer-events-none absolute inset-0 z-[45] h-full w-full"
         aria-hidden="true"
       />
     );
