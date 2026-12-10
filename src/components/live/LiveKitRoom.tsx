@@ -450,6 +450,17 @@ function LiveVideoLayout({
   const hostParticipant = participants.find(
     (participant) => participant.identity === hostId
   );
+
+  // Force l'abonnement au flux caméra de l'hôte côté spectateur.
+  // LiveKit peut connaître la publication distante sans encore avoir
+  // souscrit au média ; VideoTrack ne peut alors rien afficher.
+  useEffect(() => {
+    const remoteHost = room.remoteParticipants.get(hostId);
+    const hostCameraPublication = remoteHost?.getTrackPublication(Track.Source.Camera);
+    if (hostCameraPublication && !hostCameraPublication.isSubscribed) {
+      void hostCameraPublication.setSubscribed(true);
+    }
+  }, [room, participants, hostId]);
   const opponentParticipant = matchLayout.opponentId
     ? participants.find(
         (participant) => participant.identity === matchLayout.opponentId
@@ -461,10 +472,14 @@ function LiveVideoLayout({
     if (opponentParticipant) setOpponentSeen(true);
   }, [opponentParticipant]);
 
+  // Seuls les diffuseurs invités/co-animateurs occupent une vignette.
+  // Les spectateurs distants et le participant local ne sont jamais une scène.
   const guestParticipants = participants
     .filter(
       (participant) =>
         participant.identity !== hostId &&
+        participant.identity !== localParticipant.identity &&
+        participant.permissions?.canPublish === true &&
         (!matchLayout.active ||
           participant.identity !== matchLayout.opponentId)
     )
