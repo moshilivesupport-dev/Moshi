@@ -173,34 +173,9 @@ html[data-theme="dark"] .bg-emerald-50,
 html[data-theme="dark"] .bg-orange-50 { background-color: #293548 !important; }
 
 
-/* Notifications: surface cohérente avec l'identité sombre de Moshi. */
-.moshi-notifications {
-  background: #09090f !important;
-  color: #f8fafc;
-}
-.moshi-notifications > header {
-  background: rgba(9, 9, 15, 0.94) !important;
-  border-color: rgba(255,255,255,.09) !important;
-}
-.moshi-notifications > header h1 { color: #fff !important; }
-.moshi-notifications > header p { color: rgba(255,255,255,.58) !important; }
-.moshi-notifications section > div > a > div,
-.moshi-notifications section > div > button > div {
-  background: rgba(255,255,255,.055) !important;
-  border-color: rgba(255,255,255,.09) !important;
-  color: #f8fafc !important;
-  box-shadow: none !important;
-}
-.moshi-notifications section > div > a > div.bg-purple-50,
-.moshi-notifications section > div > button > div.bg-purple-50 {
-  background: rgba(157,123,234,.14) !important;
-  border-color: rgba(157,123,234,.28) !important;
-}
-.moshi-notifications h2 { color: #fff !important; }
-.moshi-notifications .text-gray-800,
-.moshi-notifications .text-gray-900 { color: #f8fafc !important; }
-.moshi-notifications .text-gray-500,
-.moshi-notifications .text-gray-400 { color: rgba(226,232,240,.62) !important; }
+/* Activités : laisser le composant appliquer son fond clair Moshi
+   (dégradé rose/violet/bleu), ses surfaces blanches et ses textes contrastés.
+   Ne pas réintroduire de surcharge sombre globale ici. */
 
 @media (min-width: 1024px) {
   .moshi-feed {
