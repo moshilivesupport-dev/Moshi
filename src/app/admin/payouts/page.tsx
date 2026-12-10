@@ -308,9 +308,9 @@ export default function AdminPayoutsPage() {
           <div>
             <p className="font-semibold">Versements sécurisés</p>
             <p className="mt-1 text-amber-200/70">
-              Cette interface permet actuellement de consulter les
-              demandes. Un retrait ne peut pas être déclaré payé sans
-              confirmation réelle du prestataire de paiement.
+              Les demandes sont réservées sur le solde du créateur.
+              Effectue le transfert auprès de l'opérateur Mobile Money, puis
+              confirme « Payé » uniquement après vérification du transfert.
             </p>
           </div>
         </div>
