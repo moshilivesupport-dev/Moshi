@@ -50,6 +50,7 @@ import LiveGuestRequestsPanel from "@/components/live/LiveGuestRequestsPanel";
 import LiveMatchPanel, { BoxingGloves } from "@/components/live/LiveMatchPanel";
 import LiveTopBar from "@/components/live/LiveTopBar";
 import LiveChatFeed from "@/components/live/LiveChatFeed";
+import LiveReactionCanvas, { type LiveReactionCanvasHandle } from "@/components/live/LiveReactionCanvas";
 import LiveBottomBar from "@/components/live/LiveBottomBar";
 import LiveProductCard from "@/components/live/LiveProductCard";
 import LiveShopSheet from "@/components/live/LiveShopSheet";
@@ -88,14 +89,6 @@ const LiveKitRoomComponent = dynamic(
     ),
   }
 );
-
-interface HeartParticle {
-  id: number;
-  x: number;
-  y: number;
-  colorStart: string;
-  colorEnd: string;
-}
 
 interface ChatMessage {
   id: string;
@@ -156,6 +149,7 @@ export default function LiveRoomPage() {
   const { settings: moshiSettings } = useMoshiSettings();
 
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
+  const reactionCanvasRef = useRef<LiveReactionCanvasHandle | null>(null);
   const giftChannelRef = useRef<RealtimeChannel | null>(null);
   const pendingGiftRequestRef = useRef<{ signature: string; requestId: string } | null>(null);
   const activityLastNoticeRef = useRef(new Map<string, number>());
@@ -182,7 +176,6 @@ export default function LiveRoomPage() {
   const [pendingCommentDeletion, setPendingCommentDeletion] = useState<ChatMessage | null>(null);
   const [topDonors, setTopDonors] = useState<any[]>([]);
 
-  const [hearts, setHearts] = useState<HeartParticle[]>([]);
   const [likeCount, setLikeCount] = useState(0);
   const [walletBalance, setWalletBalance] = useState(0);
 
@@ -342,18 +335,13 @@ export default function LiveRoomPage() {
   }, [id, supabase]);
 
   const addLiveHeart = useCallback((x: number, y: number, colorStart = "#FF8FB1", colorEnd = "#9D7BEA") => {
+    // Les coordonnées et anciennes couleurs restent acceptées pour ne pas modifier le protocole Realtime.
+    void x;
+    void y;
+    void colorStart;
+    void colorEnd;
     if (moshiSettings.reducedMotion) return;
-    const heart: HeartParticle = {
-      id: Date.now() + Math.random(),
-      x: Math.max(12, Math.min(window.innerWidth - 12, x)),
-      y: Math.max(24, Math.min(window.innerHeight - 24, y)),
-      colorStart,
-      colorEnd,
-    };
-    setHearts((previous) => [...previous.slice(-35), heart]);
-    window.setTimeout(() => {
-      setHearts((previous) => previous.filter((item) => item.id !== heart.id));
-    }, 2200);
+    reactionCanvasRef.current?.emit(1);
   }, [moshiSettings.reducedMotion]);
 
   const addLiveActivityNotice = useCallback((kind: "like" | "share", name: string, userId?: string, isVerified = false) => {
@@ -1797,56 +1785,10 @@ export default function LiveRoomPage() {
         onClose={() => (isHost ? setIsEndLiveConfirmOpen(true) : router.back())}
       />
 
-      <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
-        {hearts.map((heart) => {
-          const gradientId = `heart-${String(heart.id).replace(
-            /[^a-zA-Z0-9]/g,
-            ""
-          )}`;
-
-          return (
-            <div
-              key={heart.id}
-              className="absolute"
-              style={{
-                left: heart.x,
-                top: heart.y,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              <svg
-                width="38"
-                height="38"
-                viewBox="0 0 24 24"
-                style={{
-                  filter: `drop-shadow(0 0 8px ${heart.colorStart})`,
-                  animation: "moshi-live-heart 2.2s ease-out forwards",
-                }}
-              >
-                <defs>
-                  <linearGradient
-                    id={gradientId}
-                    x1="0%"
-                    y1="0%"
-                    x2="100%"
-                    y2="100%"
-                  >
-                    <stop offset="0%" stopColor={heart.colorStart} />
-                    <stop offset="100%" stopColor={heart.colorEnd} />
-                  </linearGradient>
-                </defs>
-
-                <path
-                  d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
-                  fill={`url(#${gradientId})`}
-                />
-                <Image src="/brand/moshi-mark.png" alt="" width={18} height={18} className="absolute -bottom-2 -right-2 rounded-full bg-black/70 p-0.5" unoptimized />
-              </svg>
-            </div>
-          );
-        })}
-      </div>
-      <style jsx>{`@keyframes moshi-live-heart { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.35) rotate(-12deg); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15) rotate(8deg); } 75% { opacity: 1; transform: translate(-50%, -190%) scale(1) rotate(-5deg); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(.8) rotate(10deg); } }`}</style>
+      <LiveReactionCanvas
+        ref={reactionCanvasRef}
+        reducedMotion={moshiSettings.reducedMotion}
+      />
 
       <LiveChatFeed
         liveId={live.id}
