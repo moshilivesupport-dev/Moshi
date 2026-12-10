@@ -340,7 +340,7 @@ export default function LiveRoomPage() {
     void y;
     void colorStart;
     void colorEnd;
-    if (moshiSettings.reducedMotion) return;
+    // Le canvas applique lui-même une version courte et discrète si le mouvement réduit est activé.
     reactionCanvasRef.current?.emit(1);
   }, [moshiSettings.reducedMotion]);
 
