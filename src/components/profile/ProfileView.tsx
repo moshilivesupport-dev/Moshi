@@ -29,6 +29,7 @@ import {
   Repeat2,
   FolderHeart,
   BarChart3,
+  Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import FollowListModal from "@/components/profile/FollowListModal";
