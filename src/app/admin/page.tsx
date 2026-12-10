@@ -94,10 +94,11 @@ const modules: AdminModule[] = [
     status: "coming",
   },
   {
-    title: "Litiges",
-    description: "Réclamations, décisions et remboursements.",
+    title: "Assistance et signalements",
+    description: "Recevoir et traiter les problèmes de compte, lives, commandes et paiements.",
+    href: "/admin/disputes",
     icon: Gavel,
-    status: "coming",
+    status: "active",
   },
   {
     title: "Portefeuilles vendeurs",
@@ -167,6 +168,12 @@ const activeShortcuts = [
       "Suivre les demandes et contrôler les versements vendeurs.",
     href: "/admin/payouts",
     icon: Wallet,
+  },
+  {
+    title: "Assistance et signalements",
+    description: "Répondre aux problèmes envoyés depuis le centre d'aide et suivre leur résolution.",
+    href: "/admin/disputes",
+    icon: Gavel,
   },
   {
     title: "File de modération",
