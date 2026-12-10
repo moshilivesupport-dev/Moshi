@@ -908,19 +908,6 @@ export default function SettingsPage() {
               icon: MessageCircle,
               iconStyle: "bg-pink-50 text-pink-600",
             },
-          ]}
-        />
-
-        <SettingSection
-          title="Aide et informations légales"
-          items={[
-            {
-              title: "Aide et support",
-              description: "Consulter tes demandes et contacter Moshi",
-              href: "/support/report-problem",
-              icon: Headphones,
-              iconStyle: "bg-orange-50 text-orange-600",
-            },
             {
               title: "Informations légales",
               description: "Documents et informations de référence",
