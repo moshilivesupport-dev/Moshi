@@ -37,13 +37,6 @@ import {
 import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 
-type AccountRole = "acheteur" | "vendeur" | "admin";
-type ConversionStatus =
-  | "pending"
-  | "approved"
-  | "rejected"
-  | null;
-
 type SettingItem = {
   title: string;
   description?: string;
@@ -171,15 +164,6 @@ export default function SettingsPage() {
   const [currency, setCurrency] =
     useState<MoshiCurrency>(globalCurrency);
 
-  const [role, setRole] =
-    useState<AccountRole>("acheteur");
-
-  const [conversionStatus, setConversionStatus] =
-    useState<ConversionStatus>(null);
-  const [sellerStatus, setSellerStatus] = useState<"none" | "pending" | "approved" | "rejected" | "suspended">("none");
-  const [artistStatus, setArtistStatus] = useState<"none" | "pending" | "approved" | "rejected">("none");
-  const [capabilitySaving, setCapabilitySaving] = useState<"seller" | "artist" | null>(null);
-
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -212,7 +196,7 @@ export default function SettingsPage() {
         const { data, error: profileError } = await supabase
           .from("profiles")
           .select(
-            "preferred_language,preferred_currency,role,seller_status,artist_status"
+            "preferred_language,preferred_currency"
           )
           .eq("id", user.id)
           .maybeSingle();
@@ -240,46 +224,7 @@ export default function SettingsPage() {
           currency: savedCurrency,
         });
 
-        setSellerStatus(
-          data?.seller_status === "pending" ||
-            data?.seller_status === "approved" ||
-            data?.seller_status === "rejected" ||
-            data?.seller_status === "suspended"
-            ? data.seller_status
-            : "none"
-        );
-        setArtistStatus(data?.artist_status === "pending" || data?.artist_status === "approved" || data?.artist_status === "rejected" ? data.artist_status : "none");
-
-        const accountRole = data?.role;
-
-        setRole(
-          accountRole === "vendeur" ||
-            accountRole === "admin"
-            ? accountRole
-            : "acheteur"
-        );
-
-        const {
-          data: requestData,
-          error: requestError,
-        } = await supabase
-          .from("seller_conversion_requests")
-          .select("status")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (requestError) throw requestError;
-        if (!active) return;
-
-        setConversionStatus(
-          requestData?.status === "pending" ||
-            requestData?.status === "approved" ||
-            requestData?.status === "rejected"
-            ? requestData.status
-            : null
-        );
+        // Les rôles et les statuts Créateur sont gérés dans /creator-space.
       } catch (err) {
         console.error("Chargement paramètres :", err);
 
@@ -300,45 +245,7 @@ export default function SettingsPage() {
     };
   }, [supabase, router, setPreferences, t]);
 
-  async function handleToggleAdminCapability(
-    capability: "seller" | "artist",
-    enabled: boolean
-  ) {
-    if (role !== "admin" || !userId || capabilitySaving) return;
-
-    setCapabilitySaving(capability);
-    setError("");
-    setSuccess("");
-
-    try {
-      const response = await fetch("/api/admin/account-capabilities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({ capability, enabled }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.error || t("Impossible de modifier ce statut."));
-      }
-
-      const statuses = result.result || {};
-      if (statuses.seller_status) setSellerStatus(statuses.seller_status);
-      if (statuses.artist_status) setArtistStatus(statuses.artist_status);
-      setSuccess(result.message || t("Statut mis à jour."));
-      router.refresh();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : t("Impossible de modifier ce statut.")
-      );
-    } finally {
-      setCapabilitySaving(null);
-    }
-  }
-
-  async function savePreferences(
+  async function savePreferences(  async function savePreferences(
     nextLanguage: MoshiLanguage,
     nextCurrency: MoshiCurrency
   ) {
@@ -507,145 +414,14 @@ export default function SettingsPage() {
         {settingsSaved && <div role="status" className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-xs font-semibold text-green-700"><Check className="h-4 w-4" />Enregistré</div>}
         {settingsError && <div role="alert" className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-xs text-amber-800"><AlertCircle className="h-4 w-4" />{settingsError}<button type="button" onClick={() => void retrySave()} className="ml-auto font-bold underline">Réessayer</button></div>}
 
-        {role === "admin" && (
-          <section className="rounded-2xl border border-purple-200 bg-white p-4 shadow-sm">
-            <div className="mb-4">
-              <h2 className="text-sm font-extrabold text-gray-900">{t("Statuts de mon compte administrateur")}</h2>
-              <p className="mt-1 text-xs leading-5 text-gray-500">
-                {t("Active ou désactive directement tes badges Vendeur et Artiste. Ton rôle administrateur et tes accès de gestion restent inchangés.")}
-              </p>
-            </div>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600"><Store className="h-5 w-5" /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-gray-900">{t("Badge Vendeur")}</p>
-                  <p className="text-xs text-gray-600">{sellerStatus === "approved" ? t("Activé") : sellerStatus === "pending" ? t("Ancienne demande en attente") : t("Désactivé")}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleAdminCapability("seller", sellerStatus !== "approved")}
-                  disabled={capabilitySaving !== null}
-                  className="min-h-10 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  {capabilitySaving === "seller" ? t("Enregistrement…") : sellerStatus === "approved" ? t("Désactiver") : t("Activer")}
-                </button>
-              </div>
-              <div className="flex items-center gap-3 rounded-xl border border-pink-100 bg-pink-50/50 p-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-pink-600"><Sparkles className="h-5 w-5" /></div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-gray-900">{t("Badge Artiste")}</p>
-                  <p className="text-xs text-gray-600">{artistStatus === "approved" ? t("Activé") : artistStatus === "pending" ? t("Ancienne demande en attente") : t("Désactivé")}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void handleToggleAdminCapability("artist", artistStatus !== "approved")}
-                  disabled={capabilitySaving !== null}
-                  className="min-h-10 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 px-3 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  {capabilitySaving === "artist" ? t("Enregistrement…") : artistStatus === "approved" ? t("Désactiver") : t("Activer")}
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {(role === "vendeur" || (role === "admin" && sellerStatus === "approved")) && (
-          <section className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-gray-900">{t("Candidature vendeur approuvée")}</h2>
-                <p className="mt-1 text-xs leading-5 text-gray-600">{t("Ton compte est maintenant activé comme vendeur. Tu peux gérer ta boutique et tes ventes depuis ton espace vendeur.")}</p>
-                <Link href="/seller" className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-moshi-purple px-4 py-2 text-xs font-bold text-white transition hover:opacity-90">
-                  {t("Ouvrir mon espace vendeur")}
-                  <ChevronRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <section className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50 text-pink-600"><Sparkles className="h-5 w-5"/></div>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-sm font-bold text-gray-900">{t("Univers Artiste")}</h2>
-              <p className="mt-1 text-xs leading-5 text-gray-500">{t("Mets en avant tes créations, tes sons et tes lives auprès de la communauté Moshi.")}</p>
-              {artistStatus === "pending" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">{t("Demande Artiste en attente de validation.")}</p>}
-              {artistStatus === "approved" && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{t("Ton profil Artiste est validé.")}</p>}
-              {artistStatus === "rejected" && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{t("Ta précédente demande a été refusée. Tu peux la renvoyer.")}</p>}
-              {role === "admin" ? (
-                <p className="mt-3 text-xs font-semibold text-purple-700">{t("Gestion directe disponible dans les statuts de ton compte administrateur ci-dessus.")}</p>
-              ) : artistStatus !== "pending" && <Link href="/artist/apply" className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 px-4 py-2 text-xs font-bold text-white">{artistStatus === "approved" ? t("Voir mon espace Artiste") : t("Devenir Artiste")}</Link>}
-            </div>
-          </div>
-        </section>
-
-        <Link href="/viral-ai" className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-purple-100 bg-white p-4 shadow-sm transition hover:border-purple-200 hover:shadow-md">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100 text-purple-700">
-            <Sparkles className="h-6 w-6" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-extrabold text-gray-900">{t("Viral AI")}</h2>
-              <span className="rounded-full bg-gradient-to-r from-pink-100 to-blue-100 px-2 py-0.5 text-[9px] font-extrabold text-purple-700">6 $ / mois</span>
-            </div>
-            <p className="mt-1 text-xs text-gray-500">{t("Analyse tes vidéos et développe ton audience avec l’IA.")}</p>
-          </div>
+        <Link href="/creator-space" className="group flex items-center gap-3 rounded-2xl border border-purple-100 bg-white p-4 shadow-sm transition hover:border-purple-200 hover:shadow-md">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50 text-purple-700"><Sparkles className="h-5 w-5" /></div>
+          <div className="min-w-0 flex-1"><h2 className="text-sm font-extrabold text-gray-900">{t("Espace Créateurs")}</h2><p className="mt-1 text-xs leading-5 text-gray-500">{t("Gérer tes statuts Vendeur et Artiste, accéder à tes espaces et à Viral AI.")}</p></div>
           <ChevronRight className="h-5 w-5 shrink-0 text-moshi-purple transition group-hover:translate-x-0.5" />
         </Link>
 
-        {role === "acheteur" && (
-          <section className="rounded-2xl border border-purple-100 bg-white p-4 shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pink-50 text-pink-600">
-                <Store className="h-5 w-5" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold text-gray-900">
-                  {t("Devenir vendeur")}
-                </h2>
-
-                <p className="mt-1 text-xs leading-5 text-gray-500">
-                  {t(
-                    "Envoie une demande à l'administration pour convertir ton compte acheteur en compte vendeur."
-                  )}
-                </p>
-
-                {conversionStatus === "pending" && (
-                  <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">
-                    {t("Demande en attente de validation.")}
-                  </p>
-                )}
-
-                {conversionStatus === "rejected" && (
-                  <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-                    {t(
-                      "Ta précédente demande a été refusée. Tu peux en envoyer une nouvelle."
-                    )}
-                  </p>
-                )}
-
-                {conversionStatus !== "pending" && (
-                  <Link
-                    href="/seller/apply"
-                    className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-moshi-purple px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
-                  >
-                    {conversionStatus === "rejected"
-                      ? t("Renvoyer une candidature")
-                      : t("Remplir ma candidature vendeur")}
-                  </Link>
-                )}
-              </div>
-            </div>
-          </section>
-        )}
-
         <SettingSection
+          title="Compte"        <SettingSection
           title="Compte"
           items={[
             {
@@ -684,18 +460,7 @@ export default function SettingsPage() {
               icon: ShieldCheck,
               iconStyle: "bg-purple-100 text-purple-700",
             },
-            ...(role === "vendeur" || (role === "admin" && sellerStatus === "approved")
-              ? [
-                  {
-                    title: "Espace vendeur",
-                    description:
-                      "Gérer ta boutique et tes ventes",
-                    href: "/seller",
-                    icon: Store,
-                    iconStyle: "bg-pink-50 text-pink-600",
-                  },
-                ]
-              : []),
+
           ]}
         />
 
