@@ -1,13 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  EgressClient,
-} from "livekit-server-sdk";
-import {
-  EncodedFileOutput,
-  EncodedFileType,
-  EncodingOptionsPreset,
-  S3Upload,
-} from "@livekit/protocol";
+import { AccessToken } from "livekit-server-sdk";
 import { getLiveAccess } from "@/lib/live/permissions";
 
 export const runtime = "nodejs";
@@ -47,6 +39,37 @@ function getRecordingConfig() {
     apiSecret,
     region: process.env.R2_S3_REGION || "auto",
   };
+}
+
+async function callEgress(
+  host: string,
+  apiKey: string,
+  apiSecret: string,
+  method: "StartRoomCompositeEgress" | "StopEgress",
+  body: Record<string, unknown>
+): Promise<Record<string, unknown>> {
+  const token = new AccessToken(apiKey, apiSecret, {
+    identity: "moshi-recording-service",
+    ttl: "5m",
+  });
+  token.addGrant({ roomRecord: true });
+  const jwt = await token.toJwt();
+
+  const response = await fetch(`${host}/twirp/livekit.Egress/${method}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const result = await response.json().catch(() => null) as Record<string, unknown> | null;
+  if (!response.ok || !result) {
+    const message = typeof result?.message === "string" ? result.message : `LiveKit Egress HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  return result;
 }
 
 export async function POST(request: Request) {
@@ -107,39 +130,27 @@ export async function POST(request: Request) {
       }
 
       const roomName = `live-${liveId}`;
-      const egress = new EgressClient(config.host, config.apiKey, config.apiSecret);
-      const active = await egress.listEgress({ roomName, active: true });
-      const existing = active.find((item) => item.status === 0 || item.status === 1 || item.status === 2);
-      if (existing?.egressId) {
-        settings.recordingEgressId = existing.egressId;
-        settings.recordingStatus = "recording";
-        const { error: saveError } = await access.admin.from("lives").update({ settings }).eq("id", liveId);
-        if (saveError) throw new Error("Enregistrement déjà actif, mais impossible de sauvegarder son identifiant.");
-        return NextResponse.json({ recording: true, alreadyStarted: true, egressId: existing.egressId });
-      }
-
       const key = `live-replays/${live.host_id}/${liveId}.mp4`;
-      const file = new EncodedFileOutput({
-        fileType: EncodedFileType.MP4,
-        filepath: key,
-        output: {
-          case: "s3",
-          value: new S3Upload({
+      const info = await callEgress(config.host, config.apiKey, config.apiSecret, "StartRoomCompositeEgress", {
+        roomName,
+        file: {
+          fileType: "MP4",
+          filepath: key,
+          s3: {
             accessKey: config.accessKey,
             secret: config.secret,
             endpoint: config.endpoint,
             region: config.region,
             bucket: config.bucket,
             forcePathStyle: true,
-          }),
+          },
         },
+        preset: "PORTRAIT_H264_1080P_30",
       });
+      const egressId = typeof info.egressId === "string" ? info.egressId : "";
+      if (!egressId) throw new Error("LiveKit n'a pas retourné l'identifiant de l'enregistrement.");
 
-      const info = await egress.startRoomCompositeEgress(roomName, file, {
-        encodingOptions: EncodingOptionsPreset.PORTRAIT_H264_1080P_30,
-      });
-
-      settings.recordingEgressId = info.egressId;
+      settings.recordingEgressId = egressId;
       settings.recordingKey = key;
       settings.recordingUrl = `/api/media?key=${encodeURIComponent(key)}`;
       settings.recordingStatus = "recording";
@@ -147,11 +158,11 @@ export async function POST(request: Request) {
 
       const { error: saveError } = await access.admin.from("lives").update({ settings }).eq("id", liveId);
       if (saveError) {
-        await egress.stopEgress(info.egressId).catch(() => undefined);
+        await callEgress(config.host, config.apiKey, config.apiSecret, "StopEgress", { egressId }).catch(() => undefined);
         throw new Error("Le direct a démarré, mais l'identifiant d'enregistrement n'a pas pu être sauvegardé.");
       }
 
-      return NextResponse.json({ recording: true, configured: true, egressId: info.egressId, key });
+      return NextResponse.json({ recording: true, configured: true, egressId, key });
     }
 
     const egressId = settings.recordingEgressId;
@@ -162,14 +173,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Les identifiants R2 nécessaires pour terminer proprement l'enregistrement sont absents." }, { status: 503 });
     }
 
-    const egress = new EgressClient(config.host, config.apiKey, config.apiSecret);
-    const info = await egress.stopEgress(egressId);
+    const info = await callEgress(config.host, config.apiKey, config.apiSecret, "StopEgress", {
+      egressId,
+    });
     settings.recordingStatus = "stop_requested";
     settings.recordingUrl = settings.recordingKey
       ? `/api/media?key=${encodeURIComponent(settings.recordingKey)}`
       : null;
     settings.recordingStoppedAt = new Date().toISOString();
-    settings.recordingFinalStatus = info.status;
+    settings.recordingFinalStatus = info.status ?? null;
 
     const { error: saveError } = await access.admin.from("lives").update({ settings }).eq("id", liveId);
     if (saveError) throw new Error("L'enregistrement a été arrêté, mais son état n'a pas pu être sauvegardé.");
