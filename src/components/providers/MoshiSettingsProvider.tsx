@@ -94,55 +94,51 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
 
   const persist = useCallback(async (next: MoshiSettings, uid = userId) => {
     window.localStorage.setItem(LOCAL_KEY, JSON.stringify(next));
-    if (!navigator.onLine || !uid) {
+    if (!uid || !navigator.onLine) {
       window.localStorage.setItem(QUEUE_KEY, JSON.stringify(next));
-      setSaved(true);
-      window.setTimeout(() => setSaved(false), 2000);
+      setSaved(false);
+      if (!uid) setError("Connecte-toi pour synchroniser tes réglages sur ton compte.");
       return;
     }
     setSaving(true);
     setError(null);
-    const { error: saveError } = await supabase.from("user_settings").upsert(
-      { user_id: uid, settings: next, updated_at: new Date().toISOString() },
-      { onConflict: "user_id" }
-    );
-    setSaving(false);
-    if (saveError) {
+    try {
+      const { error: saveError } = await supabase.from("user_settings").upsert(
+        { user_id: uid, settings: next, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+      if (saveError) throw saveError;
+      window.localStorage.removeItem(QUEUE_KEY);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 2000);
+    } catch (saveError) {
+      console.error("Synchronisation des réglages Moshi :", saveError);
       window.localStorage.setItem(QUEUE_KEY, JSON.stringify(next));
-      setError("Modification conservée sur cet appareil. Synchronisation en attente.");
-      return;
+      setError("Modification conservée sur cet appareil. Synchronisation en attente. Réessaie.");
+    } finally {
+      setSaving(false);
     }
-    window.localStorage.removeItem(QUEUE_KEY);
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2000);
   }, [supabase, userId]);
 
   const retrySave = useCallback(async () => {
-    const queued = readJson(QUEUE_KEY);
-    if (!navigator.onLine) return;
-    if (queued && userId) {
-      const next = { ...DEFAULT_MOSHI_SETTINGS, ...queued } as MoshiSettings;
-      await persist(next, userId);
+    if (!navigator.onLine) {
+      setError("Aucune connexion Internet. Tes réglages restent enregistrés sur cet appareil.");
       return;
     }
     if (!userId) {
       setError("Connecte-toi pour synchroniser tes réglages sur ton compte.");
       return;
     }
-    setSaving(true);
-    const { data, error: loadError } = await supabase
-      .from("user_settings").select("settings").eq("user_id", userId).maybeSingle();
-    setSaving(false);
-    if (loadError) {
-      setError("Impossible de recharger les réglages. Vérifie ta connexion puis réessaie.");
-      return;
-    }
-    const nextSettings = { ...DEFAULT_MOSHI_SETTINGS, ...(data?.settings || {}) } as MoshiSettings;
-    setSettings(nextSettings);
-    applySettings(nextSettings);
-    window.localStorage.setItem(LOCAL_KEY, JSON.stringify(nextSettings));
-    setError(null);
-  }, [persist, userId, supabase]);
+    const queued = readJson(QUEUE_KEY);
+    const local = queued || readJson(LOCAL_KEY);
+    const source = local || settings;
+    const next = {
+      ...DEFAULT_MOSHI_SETTINGS,
+      ...source,
+      notifications: { ...DEFAULT_MOSHI_SETTINGS.notifications, ...(source.notifications || {}) },
+    } as MoshiSettings;
+    await persist(next, userId);
+  }, [persist, userId, settings]);
 
   useEffect(() => {
     let active = true;
@@ -205,23 +201,12 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
       window.setTimeout(() => {
         const queued = readJson(QUEUE_KEY);
         if (queued && navigator.onLine) {
-          const nextSettings = { ...DEFAULT_MOSHI_SETTINGS, ...queued } as MoshiSettings;
-          void supabase.from("user_settings").upsert(
-            { user_id: uid, settings: nextSettings, updated_at: new Date().toISOString() },
-            { onConflict: "user_id" }
-          ).then(({ error: queueError }) => {
-            if (!queueError) {
-              window.localStorage.removeItem(QUEUE_KEY);
-              window.localStorage.setItem(LOCAL_KEY, JSON.stringify(nextSettings));
-              setSettings(nextSettings);
-              applySettings(nextSettings);
-              setError(null);
-              setSaved(true);
-              window.setTimeout(() => setSaved(false), 2000);
-            } else {
-              setError("Les réglages restent enregistrés sur cet appareil. Réessaie la synchronisation.");
-            }
-          });
+          const nextSettings = {
+            ...DEFAULT_MOSHI_SETTINGS,
+            ...queued,
+            notifications: { ...DEFAULT_MOSHI_SETTINGS.notifications, ...(queued.notifications || {}) },
+          } as MoshiSettings;
+          void persist(nextSettings, uid);
         }
         void supabase.from("account_deletion_requests")
           .select("scheduled_for").eq("user_id", uid).eq("status", "pending")
@@ -230,7 +215,7 @@ export function MoshiSettingsProvider({ children }: { children: ReactNode }) {
       }, 0);
     });
     return () => subscription.unsubscribe();
-  }, [supabase]);
+  }, [supabase, persist]);
 
   async function restoreAccount() {
     const { error: restoreError } = await supabase.rpc("cancel_account_deletion");
