@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Mail, Phone, ShieldCheck, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
@@ -24,9 +24,11 @@ export default function ContactSettingsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  useState(() => {
+  useEffect(() => {
+    let active = true;
     void (async () => {
       const { data, error: authError } = await supabase.auth.getUser();
+      if (!active) return;
       if (authError || !data.user) {
         router.replace("/auth/login");
         return;
@@ -37,7 +39,8 @@ export default function ContactSettingsPage() {
       setPhoneVerified(Boolean(data.user.phone_confirmed_at));
       setLoading(false);
     })();
-  });
+    return () => { active = false; };
+  }, [router, supabase]);
 
   async function refreshContact() {
     const { data, error: authError } = await supabase.auth.getUser();
