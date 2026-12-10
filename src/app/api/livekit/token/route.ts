@@ -43,10 +43,36 @@ export async function GET(request: Request) {
       .eq("id", liveId)
       .maybeSingle();
 
-    if (liveError || !live || live.status !== "live") {
+    if (liveError) {
+      console.error("LiveKit live lookup failed:", liveError);
       return NextResponse.json(
-        { error: "Ce live n'est pas disponible." },
+        { error: "Impossible de vérifier l'état de ce live." },
+        { status: 500 }
+      );
+    }
+
+    if (!live) {
+      return NextResponse.json(
+        { error: "Ce live n'existe pas ou n'est plus accessible.", code: "LIVE_NOT_FOUND" },
         { status: 404 }
+      );
+    }
+
+    // Normaliser le statut avant comparaison pour éviter un refus dû
+    // à une casse ou à des espaces inattendus. Le contrat SQL crée
+    // les nouvelles sessions avec status = 'live'.
+    const liveStatus = typeof live.status === "string"
+      ? live.status.trim().toLowerCase()
+      : "";
+
+    if (liveStatus !== "live") {
+      console.info("LiveKit join refused: live is not active", {
+        liveId,
+        status: live.status,
+      });
+      return NextResponse.json(
+        { error: "Ce live n'est pas actif.", code: "LIVE_NOT_ACTIVE" },
+        { status: 409 }
       );
     }
 
