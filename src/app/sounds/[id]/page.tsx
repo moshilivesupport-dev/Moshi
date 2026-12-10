@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import ArtistBadge from "@/components/ui/ArtistBadge";
-import VideoWatermark from "@/components/video/VideoWatermark";
 
 type Sound = { id: string; title: string; artist: string | null; audio_url: string; duration: number | null; usage_count: number | null; user_id?: string | null };
 type OriginalVideo = {
@@ -172,7 +171,6 @@ export default function SoundPage() {
               <button type="button" onClick={() => router.push("/videos/" + video.id)} className="relative block aspect-[9/16] w-full overflow-hidden bg-gray-900 text-left">
                 {video.thumbnail_url ? <img src={video.thumbnail_url} alt="" className="h-full w-full object-cover"/> : <div className="flex h-full items-center justify-center text-white"><Play/></div>}
                 <span className="absolute inset-0 flex items-center justify-center bg-black/10 text-white"><Play size={30} fill="currentColor"/></span>
-                <VideoWatermark username={video.profiles?.username} className="bottom-9 right-2" />
                 <span className="absolute bottom-2 left-2 text-[10px] font-bold text-white drop-shadow">{compactCount(video.view_count)} vues</span>
               </button>
               <div className="p-3">
