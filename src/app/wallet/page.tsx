@@ -189,7 +189,7 @@ export default function WalletPage() {
             .from("wallet_transactions")
             .select("id,type,amount,currency,status,description,created_at,reference")
             .eq("user_id", user.id)
-            .in("type", ["gift_earning", "gift_conversion_out", "gift_conversion_in", "withdrawal_request", "withdrawal_refund"])
+            .in("type", ["gift_earning", "gift_conversion_out", "gift_conversion_in", "withdrawal_refund"])
             .order("created_at", { ascending: false })
             .limit(30),
 
