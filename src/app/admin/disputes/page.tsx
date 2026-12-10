@@ -61,15 +61,21 @@ type Order = {
 
   id: string;
 
-  total_amount: number;
+  order_number: string | null;
+
+  total: number;
+
+  subtotal: number;
+
+  shipping_fee: number;
 
   currency: string | null;
 
   status: string | null;
 
-  escrow_status: string | null;
+  payment_status: string | null;
 
-  tracking_code: string | null;
+  payment_method: string | null;
 
   created_at: string | null;
 
@@ -892,7 +898,7 @@ export default function AdminDisputesPage() {
 
                           {formatMoney(
 
-                            ticket.order.total_amount,
+                            ticket.order.total,
 
                             ticket.order.currency
 
@@ -940,11 +946,11 @@ export default function AdminDisputesPage() {
 
                         <div className="text-sm text-gray-400">
 
-                          Séquestre :{" "}
+                          Paiement :{" "}
 
                           <strong className="text-white">
 
-                            {ticket.order.escrow_status || "Non renseigné"}
+                            {ticket.order.payment_status || "Non renseigné"}
 
                           </strong>
 
@@ -952,11 +958,11 @@ export default function AdminDisputesPage() {
 
                       </div>
 
-                      {ticket.order.tracking_code && (
+                      {ticket.order.order_number && (
 
                         <p className="mt-2 text-xs text-gray-500">
 
-                          Suivi : {ticket.order.tracking_code}
+                          Suivi : {ticket.order.order_number}
 
                         </p>
 
@@ -1304,7 +1310,7 @@ export default function AdminDisputesPage() {
 
                     {formatMoney(
 
-                      selected.order.total_amount,
+                      selected.order.total,
 
                       selected.order.currency
 
@@ -1320,13 +1326,13 @@ export default function AdminDisputesPage() {
 
                   <Detail label="Statut du séquestre">
 
-                    {selected.order.escrow_status || "Non renseigné"}
+                    {selected.order.payment_status || "Non renseigné"}
 
                   </Detail>
 
                   <Detail label="Numéro de suivi">
 
-                    {selected.order.tracking_code || "Non renseigné"}
+                    {selected.order.order_number || "Non renseigné"}
 
                   </Detail>
 
