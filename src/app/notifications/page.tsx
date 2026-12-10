@@ -416,7 +416,7 @@ export default function NotificationsPage() {
         </Link>
       </div>
 
-      <section className="mx-auto max-w-xl space-y-3 px-4 py-4>
+      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
         {error && (
           <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
             <p>{error === "Connecte-toi pour consulter tes notifications." ? error : "Impossible de charger tes notifications"}</p>
