@@ -86,7 +86,7 @@ export default function LiveShopSheet({ open, onClose, hostId, pinnedProductId, 
         role="dialog"
         aria-modal="true"
         aria-label="Boutique du live"
-        className="max-h-[72dvh] w-full overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#111111] p-4 pb-[max(env(safe-area-inset-bottom),20px)] text-white"
+        className="max-h-[65dvh] w-full overflow-y-auto rounded-t-3xl border-t border-white/10 bg-[#111111] p-3 pb-[max(env(safe-area-inset-bottom),12px)] text-white"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
