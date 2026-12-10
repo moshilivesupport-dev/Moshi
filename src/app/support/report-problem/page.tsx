@@ -82,8 +82,8 @@ const CATEGORIES = [
 const STATUS_LABELS: Record<string, string> = {
   open: "En attente",
   in_progress: "En cours de traitement",
-  resolved: "Approuvé",
-  closed: "Refusée",
+  resolved: "Résolu",
+  closed: "Fermé",
 };
 
 function getCountryLabel(value: string) {
