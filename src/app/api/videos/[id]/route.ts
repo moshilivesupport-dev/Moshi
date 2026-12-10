@@ -208,6 +208,7 @@ export async function GET(
   const { id } = await context.params;
 
   const wantsDownload = request.nextUrl.searchParams.get("download") === "1";
+  const wantsWatermark = request.nextUrl.searchParams.get("watermark") === "1";
   const wantsThumbnail = request.nextUrl.searchParams.get("thumbnail") === "1";
 
   if (
@@ -436,8 +437,8 @@ export async function GET(
 
       headers.set(
         "Content-Disposition",
-        wantsDownload
-          ? `attachment; filename="moshi-${video.id}.mp4"`
+        wantsDownload && !wantsWatermark
+          ? `attachment; filename="Moshi-${video.id}.mp4"`
           : "inline"
       );
 
@@ -475,8 +476,8 @@ export async function GET(
         .createSignedUrl(
           storagePath,
           60,
-          wantsDownload
-            ? { download: `moshi-${video.id}.mp4` }
+          wantsDownload && !wantsWatermark
+            ? { download: `Moshi-${video.id}.mp4` }
             : undefined
         );
 
@@ -487,12 +488,42 @@ export async function GET(
       );
     }
 
-    return NextResponse.redirect(signed.signedUrl, {
-      status: 307,
-      headers: {
-        "Cache-Control": "private, no-store, max-age=0",
-        "Referrer-Policy": "no-referrer",
-      },
+    // Proxy le flux sur le même domaine Moshi : le canvas peut incruster
+    // le vrai filigrane sans CORS et sans charger une copie Blob complète.
+    const rangeHeader = request.headers.get("range");
+    const upstream = await fetch(signed.signedUrl, {
+      method: "GET",
+      headers: rangeHeader ? { Range: rangeHeader } : undefined,
+      cache: "no-store",
+      redirect: "follow",
+    });
+
+    if (!upstream.ok && upstream.status !== 206) {
+      return NextResponse.json(
+        { error: "Fichier vidéo temporairement indisponible." },
+        { status: upstream.status === 404 ? 404 : 503 }
+      );
+    }
+
+    const headers = new Headers({
+      "Content-Type": upstream.headers.get("content-type") || "video/mp4",
+      "Cache-Control": "private, no-store, max-age=0",
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Accept-Ranges": upstream.headers.get("accept-ranges") || "bytes",
+      "Content-Disposition":
+        wantsDownload && !wantsWatermark
+          ? `attachment; filename="Moshi-${video.id}.mp4"`
+          : "inline",
+    });
+    for (const name of ["content-length", "content-range", "etag"]) {
+      const value = upstream.headers.get(name);
+      if (value) headers.set(name, value);
+    }
+
+    return new NextResponse(upstream.body, {
+      status: upstream.status,
+      headers,
     });
   } catch (error) {
     console.error("Erreur inattendue dans l'accès vidéo.");
