@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { requireRole } from "@/lib/supabase/roles";
+import { createClient as createServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -301,6 +302,16 @@ export async function GET(request: NextRequest) {
     // Elles doivent exclusivement passer par /api/comments/voice.
     if (!key || !isValidKey(key)) {
       return jsonError("Adresse du média invalide.", 400);
+    }
+
+    // Les replays LIVE restent privés : seul l'hôte authentifié peut les lire.
+    if (key.startsWith("live-replays/")) {
+      const ownerId = key.split("/")[1];
+      const supabase = await createServerClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user || user.id !== ownerId) {
+        return jsonError("Ce replay est privé et réservé à son créateur.", 403);
+      }
     }
 
     const bucket = await getBucket();
