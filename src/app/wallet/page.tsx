@@ -631,6 +631,10 @@ export default function WalletPage() {
   // ÉTAT DU PAIEMENT
   // --------------------------------------------------
 
+  const pendingWithdrawalTotal = withdrawalHistory
+    .filter((item) => item.status === "pending" || item.status === "approved")
+    .reduce((total, item) => total + Number(item.amount || 0), 0);
+
   const currentStatus =
     paymentStatus?.status ||
     activePayment?.paymentStatus ||
@@ -828,6 +832,11 @@ export default function WalletPage() {
             <p className="mt-1 text-xs text-gray-500">
               Revenus disponibles après la commission Moshi. Choisis une conversion en Coins ou une demande de retrait.
             </p>
+            {pendingWithdrawalTotal > 0 && (
+              <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                {formatMoney(pendingWithdrawalTotal)} FCFA déjà réservés pour des retraits en attente ou approuvés.
+              </p>
+            )}
 
             <div className="mt-5 rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
               <div className="flex items-center gap-2 text-violet-800">
