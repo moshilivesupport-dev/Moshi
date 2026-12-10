@@ -1545,7 +1545,8 @@ export default function HomeFeed({
               >
                 @{authorName}{" "}
                 {(author?.is_verified || author?.role === "admin") && <VerifiedBadge size={17} />}
-                {author?.seller_status === "approved" && <SellerBadge size="sm" />}\n                {author?.artist_status === "approved" && <ArtistBadge size="sm" />} 
+                {author?.seller_status === "approved" && <SellerBadge size="sm" />}
+                {author?.artist_status === "approved" && <ArtistBadge size="sm" />} 
               </Link>
 
               {item.caption && (
