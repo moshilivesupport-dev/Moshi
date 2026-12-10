@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BarChart3, Gift, Heart, MessageCircle, Mic, MicOff, MoreHorizontal, Send, Share2, ShoppingBag, Smile, X } from "lucide-react";
+import { BarChart3, Gift, Heart, MessageCircle, Mic, MicOff, MoreHorizontal, Send, ShoppingBag, Smile, X } from "lucide-react";
 
 type Props = {
   isHost: boolean;
@@ -10,7 +10,6 @@ type Props = {
   onChatChange: (value: string) => void;
   onSend: () => void;
   onGift: () => void;
-  onShare: () => void;
   onMore: () => void;
   onLike: () => void;
   likeCount: number;
@@ -40,7 +39,6 @@ export default function LiveBottomBar({
   onChatChange,
   onSend,
   onGift,
-  onShare,
   onMore,
   onLike,
   likeCount,
@@ -136,10 +134,6 @@ export default function LiveBottomBar({
           className={`${round} !bg-gradient-to-br from-moshi-pink via-moshi-purple to-moshi-blue`}
         >
           <Gift size={18} />
-        </button>}
-
-        {!isHost && <button type="button" onClick={onShare} aria-label="Partager le live" className={round}>
-          <Share2 size={17} />
         </button>}
 
         {!isHost && <button type="button" onClick={onMore} aria-label="Plus d’options" className={`${round} relative`}>
