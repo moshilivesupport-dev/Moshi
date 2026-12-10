@@ -420,7 +420,6 @@ export default function SettingsPage() {
         </Link>
 
         <SettingSection
-          title="Compte"        <SettingSection
           title="Compte"
           items={[
             {
