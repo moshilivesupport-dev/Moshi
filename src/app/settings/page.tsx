@@ -209,7 +209,7 @@ export default function SettingsPage() {
         const { data, error: profileError } = await supabase
           .from("profiles")
           .select(
-            "preferred_language,preferred_currency,role,seller_status"
+            "preferred_language,preferred_currency,role,seller_status,artist_status"
           )
           .eq("id", user.id)
           .maybeSingle();
@@ -237,7 +237,7 @@ export default function SettingsPage() {
           currency: savedCurrency,
         });
 
-        const accountRole = data?.role;
+        setArtistStatus(data?.artist_status === "pending" || data?.artist_status === "approved" || data?.artist_status === "rejected" ? data.artist_status : "none");\n\n        const accountRole = data?.role;
 
         setRole(
           accountRole === "vendeur" ||
@@ -473,6 +473,20 @@ export default function SettingsPage() {
             </div>
           </section>
         )}
+
+        <section className="rounded-2xl border border-pink-100 bg-white p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-50 via-purple-50 to-sky-50 text-pink-600"><Sparkles className="h-5 w-5"/></div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold text-gray-900">{t("Univers Artiste")}</h2>
+              <p className="mt-1 text-xs leading-5 text-gray-500">{t("Mets en avant tes créations, tes sons et tes lives auprès de la communauté Moshi.")}</p>
+              {artistStatus === "pending" && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700">{t("Demande Artiste en attente de validation.")}</p>}
+              {artistStatus === "approved" && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">{t("Ton profil Artiste est validé.")}</p>}
+              {artistStatus === "rejected" && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">{t("Ta précédente demande a été refusée. Tu peux la renvoyer.")}</p>}
+              {artistStatus !== "pending" && <Link href="/artist/apply" className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-sky-500 px-4 py-2 text-xs font-bold text-white">{artistStatus === "approved" ? t("Voir mon espace Artiste") : t("Devenir Artiste")}</Link>}
+            </div>
+          </div>
+        </section>
 
         <Link href="/viral-ai" className="group flex items-center gap-3 overflow-hidden rounded-2xl border border-purple-100 bg-white p-4 shadow-sm transition hover:border-purple-200 hover:shadow-md">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100 text-purple-700">
