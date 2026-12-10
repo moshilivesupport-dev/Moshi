@@ -10,8 +10,6 @@ import {
   ChevronRight, FileArchive, FileJson, RefreshCw,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { LANGUAGE_OPTIONS, type MoshiLanguage } from "@/lib/currency";
-import { useMoshiPreferences } from "@/components/providers/MoshiPreferencesProvider";
 import {
   useMoshiSettings, type MoshiSettings, type PrivacyChoice, type VideoQuality,
 } from "@/components/providers/MoshiSettingsProvider";
@@ -72,7 +70,6 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { settings, ready, saving, saved, error, updateSetting, retrySave } = useMoshiSettings();
-  const { setPreferences } = useMoshiPreferences();
   const [exportCategories, setExportCategories] = useState(["profile", "posts", "orders", "gifts", "messages"]);
   const [exportFormat, setExportFormat] = useState<"zip" | "json">("zip");
   const [password, setPassword] = useState("");
@@ -114,7 +111,6 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
 
   async function change<K extends keyof MoshiSettings>(key: K, value: MoshiSettings[K]) {
     await updateSetting(key, value);
-    if (key === "language") setPreferences({ language: value as MoshiLanguage });
   }
 
   async function changeNotification<K extends keyof MoshiSettings["notifications"]>(
@@ -246,13 +242,6 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
           </div>
           <SettingRow title="Animations réduites" description="Réduit les cœurs flottants, confettis et transitions.">
             <Switch checked={settings.reducedMotion} onChange={v => void change("reducedMotion", v)} label="Animations réduites" />
-          </SettingRow>
-        </Group>
-        <Group title="Langue de l’application">
-          <SettingRow title="Langue" description="Langue utilisée dans les menus Moshi">
-            <select value={settings.language} onChange={e => void change("language", e.target.value as MoshiLanguage)} className="max-w-[150px] rounded-xl border border-gray-200 bg-white px-2 py-2 text-xs font-semibold">
-              {LANGUAGE_OPTIONS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-            </select>
           </SettingRow>
         </Group>
       </>}
