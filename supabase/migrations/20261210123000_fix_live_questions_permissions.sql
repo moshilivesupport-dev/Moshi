@@ -6,9 +6,16 @@ alter table public.live_questions enable row level security;
 -- Les privilèges SQL et RLS sont deux contrôles distincts.
 -- authenticated doit pouvoir appeler le Data API; RLS limite ensuite les lignes.
 revoke all on table public.live_questions from anon;
-grant usage on schema public to authenticated;
+grant usage on schema public to authenticated, service_role;
 grant select, insert, update on table public.live_questions to authenticated;
 grant all on table public.live_questions to service_role;
+
+-- Le serveur utilise service_role pour vérifier/créer les demandes d'invités.
+-- Le rôle authentifié doit pouvoir lire sa demande et les demandes qu'il gère
+-- (politiques RLS live_guest_requests_participants).
+revoke all on table public.live_guest_requests from anon;
+grant select on table public.live_guest_requests to authenticated;
+grant select, insert, update on table public.live_guest_requests to service_role;
 
 create index if not exists live_questions_live_idx
   on public.live_questions (live_id, created_at);
@@ -24,7 +31,15 @@ create policy "live_questions_select"
       select 1
       from public.lives l
       where l.id = live_questions.live_id
-        and l.host_id = (select auth.uid())
+        and (
+          l.host_id = (select auth.uid())
+          or exists (
+            select 1
+            from public.live_moderators m
+            where m.live_id = l.id
+              and m.moderator_id = (select auth.uid())
+          )
+        )
     )
   );
 
