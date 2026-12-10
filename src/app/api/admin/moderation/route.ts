@@ -35,9 +35,22 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Mise à jour invalide." }, { status: 400 });
     }
     const table = type === "content" ? "content_reports" : type === "comment" ? "video_comment_reports" : "video_reports";
-    const updatePayload = type === "content" ? { status, resolved_by: auth.user.id } : { status };
-    const { error } = await auth.adminClient.from(table).update(updatePayload).eq("id", id);
+    const isFinalStatus = ["actioned", "dismissed", "resolved", "rejected"].includes(status);
+    const updatePayload = type === "content"
+      ? {
+          status,
+          resolved_by: isFinalStatus ? auth.user.id : null,
+          resolved_at: isFinalStatus ? new Date().toISOString() : null,
+        }
+      : { status };
+    const { data: updated, error } = await auth.adminClient
+      .from(table)
+      .update(updatePayload)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
     if (error) throw error;
+    if (!updated) return NextResponse.json({ error: "Signalement introuvable." }, { status: 404 });
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Mise à jour modération:", error);
