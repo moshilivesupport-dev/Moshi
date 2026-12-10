@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { requireAdmin } from "@/lib/supabase/admin";
+import { createAdminClient, requireAdmin } from "@/lib/supabase/admin";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ type StorageEntry = {
 };
 
 async function listFiles(
-  admin: Awaited<ReturnType<typeof requireAdmin>> extends { ok: true; adminClient: infer T } ? T : never,
+  admin: SupabaseClient,
   prefix = ""
 ): Promise<string[]> {
   const storage = admin.storage.from("live-covers");
