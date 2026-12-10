@@ -344,18 +344,19 @@ export default function LiveRoomPage() {
     reactionCanvasRef.current?.emit(1);
   }, [moshiSettings.reducedMotion]);
 
-  const addLiveActivityNotice = useCallback((kind: "like" | "share", name: string, userId?: string, isVerified = false) => {
-    const key = `${kind}:${userId || name}`;
+  // Les likes sont des réactions visuelles, pas des messages de chat.
+  // Seuls les partages génèrent une notification d'activité.
+  const addLiveActivityNotice = useCallback((name: string, userId?: string, isVerified = false) => {
+    const safeName = name || "Un spectateur";
     const now = Date.now();
+    const key = `share:${userId || safeName}`;
     const previousNotice = activityLastNoticeRef.current.get(key) || 0;
-    // Regroupe les tapotements rapides d'une même personne pour ne pas saturer le chat.
     if (now - previousNotice < 2500) return;
     activityLastNoticeRef.current.set(key, now);
-    const safeName = name || "Un spectateur";
     const activity: ChatMessage = {
-      id: `activity-${kind}-${userId || safeName}-${now}`,
+      id: `activity-share-${userId || safeName}-${now}`,
       name: safeName,
-      text: kind === "like" ? "a envoyé des J’aime ❤️" : "a partagé le live ↗",
+      text: "a partagé le live ↗",
       avatar: null,
       userId,
       isVerified,
@@ -373,7 +374,9 @@ export default function LiveRoomPage() {
       x: typeof x === "number" ? x / Math.max(1, window.innerWidth) : undefined,
       y: typeof y === "number" ? y / Math.max(1, window.innerHeight) : undefined,
     };
-    addLiveActivityNotice(kind, userName, currentUser?.id, isAdmin);
+    if (kind === "share") {
+      addLiveActivityNotice(userName, currentUser?.id, isAdmin);
+    }
     const channel = chatChannelRef.current;
     if (channel) {
       void channel.send({ type: "broadcast", event: "live_activity", payload })
@@ -723,10 +726,13 @@ export default function LiveRoomPage() {
       .on("broadcast", { event: "live_activity" }, ({ payload }) => {
         const activity = payload as { kind?: string; name?: string; userId?: string | null; isVerified?: boolean; x?: number; y?: number } | null;
         if (!activity || (activity.kind !== "like" && activity.kind !== "share")) return;
-        if (activity.kind === "like" && typeof activity.x === "number" && typeof activity.y === "number") {
-          addLiveHeart(activity.x * window.innerWidth, activity.y * window.innerHeight);
+        if (activity.kind === "like") {
+          if (typeof activity.x === "number" && typeof activity.y === "number") {
+            addLiveHeart(activity.x * window.innerWidth, activity.y * window.innerHeight);
+          }
+          return;
         }
-        addLiveActivityNotice(activity.kind, activity.name || "Un spectateur", activity.userId || undefined, activity.isVerified === true);
+        addLiveActivityNotice(activity.name || "Un spectateur", activity.userId || undefined, activity.isVerified === true);
       })
       .on("broadcast", { event: "delete_message" }, ({ payload }) => {
         const messageId = (payload as { messageId?: string } | null)?.messageId;
