@@ -1287,9 +1287,11 @@ export default function HomeFeed({
 
   const openSoundActions = (item: FeedItem) => {
     if (item.sound_id) {
-      router.push("/sound/" + encodeURIComponent(item.sound_id));
+      router.push("/sounds/" + encodeURIComponent(item.sound_id));
     } else {
-      router.push("/sound/original?videoId=" + encodeURIComponent(item.id));
+      // Une piste originale n'a pas de fiche dans le catalogue des sons :
+      // ouvrir la vidéo elle-même pour conserver ses actions et autorisations.
+      router.push("/videos/" + encodeURIComponent(item.id));
     }
   };
 
