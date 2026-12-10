@@ -12,17 +12,18 @@ export async function GET(){
  const admin=createAdminClient();
  const [videos,comments]=await Promise.all([
   admin.from("video_reports").select("id,video_id,reporter_id,reason,status,created_at").order("created_at",{ascending:false}).limit(100),
-  admin.from("video_comment_reports").select("id,comment_id,reporter_id,reason,status,created_at").order("created_at",{ascending:false}).limit(100)
+  admin.from("video_comment_reports").select("id,comment_id,reporter_id,reason,status,created_at").order("created_at",{ascending:false}).limit(100),
+  admin.from("content_reports").select("id,target_type,target_id,live_id,reported_user_id,reporter_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(100)
  ]);
- if(videos.error||comments.error){console.error("File modération:",videos.error||comments.error);return NextResponse.json({error:"Impossible de charger la file de modération."},{status:500});}
- return NextResponse.json({videos:videos.data||[],comments:comments.data||[]},{headers:{"Cache-Control":"no-store"}});
+ if(videos.error||comments.error||contentReports.error){console.error("File modération:",videos.error||comments.error||contentReports.error);return NextResponse.json({error:"Impossible de charger la file de modération."},{status:500});}
+ return NextResponse.json({videos:videos.data||[],comments:comments.data||[],contentReports:contentReports.data||[]},{headers:{"Cache-Control":"no-store"}});
 }
 export async function PATCH(request:Request){
  const user=await requireAdmin();if(!user)return NextResponse.json({error:"Accès administrateur requis."},{status:403});
  try{
-  const body=await request.json();const type=body.type==="comment"?"comment":"video";const id=String(body.id||"");const status=String(body.status||"");
-  if(!id||!["reviewing","actioned","dismissed"].includes(status))return NextResponse.json({error:"Mise à jour invalide."},{status:400});
-  const admin=createAdminClient();const table=type==="comment"?"video_comment_reports":"video_reports";
+  const body=await request.json();const type=body.type==="comment"?"comment":body.type==="content"?"content":"video";const id=String(body.id||"");const status=String(body.status||"");
+  if(!id||!["reviewing","actioned","dismissed","resolved","rejected","pending"].includes(status))return NextResponse.json({error:"Mise à jour invalide."},{status:400});
+  const admin=createAdminClient();const table=type==="content"?"content_reports":type==="comment"?"video_comment_reports":"video_reports";
   const {error}=await admin.from(table).update({status}).eq("id",id);if(error)throw error;
   return NextResponse.json({success:true});
  }catch(error){console.error("Mise à jour modération:",error);return NextResponse.json({error:"Impossible de mettre à jour ce signalement."},{status:500});}

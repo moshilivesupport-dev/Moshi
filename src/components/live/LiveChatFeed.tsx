@@ -35,6 +35,7 @@ type Props = {
   busy: boolean;
   onReply: (message: LiveChatMessage) => void;
   onReport: (message: LiveChatMessage) => void;
+  onReportAuthor: (message: LiveChatMessage) => void;
   onFollowAuthor: (message: LiveChatMessage) => void;
   onTranslate: (message: LiveChatMessage) => void;
   onDelete: (message: LiveChatMessage) => void;
@@ -64,6 +65,7 @@ export default function LiveChatFeed({
   busy,
   onReply,
   onReport,
+  onReportAuthor,
   onFollowAuthor,
   onTranslate,
   onDelete,
@@ -274,6 +276,11 @@ export default function LiveChatFeed({
             <button type="button" className={sheetButton} disabled={busy} onClick={() => onReport(activeMessage)}>
               Signaler
             </button>
+            {activeMessage.userId && activeMessage.userId !== currentUserId && (
+              <button type="button" className={sheetButton} disabled={busy} onClick={() => onReportAuthor(activeMessage)}>
+                Signaler cet utilisateur
+              </button>
+            )}
             {canHostActions && !activeMessage.isGift && onPin && (
               <button type="button" className={sheetButton} onClick={() => onPin(activeMessage)}>
                 Épingler le commentaire

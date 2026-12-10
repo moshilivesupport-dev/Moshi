@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 
 import { createClient } from "@/lib/supabase/client";
 import LiveModeratorManager from "@/components/live/LiveModeratorManager";
+import LiveReportDialog from "@/components/live/LiveReportDialog";
 
 import {
   ShoppingBag,
@@ -174,6 +175,7 @@ export default function LiveRoomPage() {
   const [activeCommentMenuId, setActiveCommentMenuId] = useState<string | null>(null);
   const [commentActionLoading, setCommentActionLoading] = useState(false);
   const [pendingCommentDeletion, setPendingCommentDeletion] = useState<ChatMessage | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ type: "live" | "chat_message" | "user"; id: string; liveId?: string; reportedUserId?: string; label: string; details?: string } | null>(null);
   const [topDonors, setTopDonors] = useState<any[]>([]);
 
   const [likeCount, setLikeCount] = useState(0);
@@ -1017,22 +1019,23 @@ export default function LiveRoomPage() {
     finally { setCommentActionLoading(false); setActiveCommentMenuId(null); }
   };
 
-  const handleReportComment = async (message: ChatMessage) => {
+  const handleReportComment = (message: ChatMessage) => {
     if (!currentUser) { router.push("/auth/login"); return; }
-    const reason = window.prompt("Pourquoi souhaites-tu signaler ce commentaire ?");
-    if (!reason || !reason.trim()) return;
-    setCommentActionLoading(true);
-    try {
-      const { error } = await supabase.from("support_tickets").insert({
-        user_id: currentUser.id,
-        subject: "Signalement d’un commentaire pendant un live",
-        message: "Live : " + id + "\nAuteur : " + message.name + "\nIdentifiant : " + (message.userId || "indisponible") + "\nCommentaire : " + message.text + "\nMotif : " + reason.trim(),
-      });
-      if (error) throw error;
-      alert("Merci. Ton signalement a été transmis à l’équipe Moshi.");
-      setActiveCommentMenuId(null);
-    } catch (error) { console.error(error); alert("Le signalement n’a pas pu être envoyé."); }
-    finally { setCommentActionLoading(false); }
+    setActiveCommentMenuId(null);
+    setReportTarget({ type: "chat_message", id: message.id, liveId: id, reportedUserId: message.userId || undefined, label: "Commentaire de @" + message.name, details: message.text.slice(0, 1000) });
+  };
+
+  const handleReportChatUser = (message: ChatMessage) => {
+    if (!currentUser) { router.push("/auth/login"); return; }
+    if (!message.userId || message.userId === currentUser.id) return;
+    setActiveCommentMenuId(null);
+    setReportTarget({ type: "user", id: message.userId, liveId: id, reportedUserId: message.userId, label: "Utilisateur @" + message.name, details: "Signalement depuis le chat du live." });
+  };
+
+  const handleReportLive = () => {
+    if (!currentUser) { router.push("/auth/login"); return; }
+    setIsMoreOpen(false);
+    setReportTarget({ type: "live", id, liveId: id, label: "Ce live" });
   };
 
   const handleDeleteLiveComment = (message: ChatMessage) => {
@@ -1808,7 +1811,8 @@ export default function LiveRoomPage() {
         onMenuChange={setActiveCommentMenuId}
         busy={commentActionLoading}
         onReply={handleReplyToComment}
-        onReport={(message) => void handleReportComment(message)}
+        onReport={handleReportComment}
+        onReportAuthor={handleReportChatUser}
         onFollowAuthor={(message) => void handleFollowCommentAuthor(message)}
         onTranslate={handleTranslateComment}
         onDelete={handleDeleteLiveComment}
@@ -1821,6 +1825,8 @@ export default function LiveRoomPage() {
         onMuteAuthor={(message) => { void toggleMuteUser(authorRef(message)); setActiveCommentMenuId(null); }}
         onBlockAuthor={(message) => { void blockUser(authorRef(message)); setActiveCommentMenuId(null); }}
       />
+
+      {reportTarget && <LiveReportDialog target={reportTarget} onClose={() => setReportTarget(null)} onSubmitted={() => setReportTarget(null)} />}
 
       {pendingCommentDeletion && (
         <div className="absolute inset-0 z-[110] flex items-center justify-center bg-black/75 p-5 backdrop-blur-sm">
@@ -1906,6 +1912,7 @@ export default function LiveRoomPage() {
             </button>
             <button type="button" onClick={handleShare} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><Share2 size={18}/></span><span className="text-xs font-bold text-white">Partager le live</span></button>
             <button type="button" onClick={() => { setIsMoreOpen(false); setIsQuestionsOpen(true); }} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><HelpCircle size={18}/></span><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-white">Poser une question</span><span className="mt-0.5 block text-[10px] text-white/45">Envoyée à l’hôte</span></span></button>
+            <button type="button" onClick={handleReportLive} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-rose-400/20 bg-rose-500/[0.08] p-3 text-left"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-500/15 text-rose-300"><ShieldCheck size={18}/></span><span className="text-xs font-bold text-white">Signaler ce live</span></button>
           </section>
         </div>
       )}
@@ -1974,6 +1981,7 @@ export default function LiveRoomPage() {
                 </div>
               </section>
 
+              <button type="button" onClick={handleReportLive} className="flex w-full items-center gap-3 rounded-xl border border-rose-400/20 bg-rose-500/[0.08] p-3 text-left text-sm font-semibold text-rose-200"><ShieldCheck size={17}/> Signaler ce live</button>
               {isHost && isSellerLive && (
                 <section>
                   <div className="mb-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/45">

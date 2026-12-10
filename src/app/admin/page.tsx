@@ -115,7 +115,7 @@ const modules: AdminModule[] = [
   },
   {
     title: "Modération",
-    description: "Signalements de vidéos et commentaires, revue et décisions.",
+    description: "Signalements de lives, chats, vidéos et commentaires, revue et décisions.",
     href: "/admin/moderation",
     icon: Flag,
     status: "active",
@@ -170,7 +170,7 @@ const activeShortcuts = [
   },
   {
     title: "File de modération",
-    description: "Traiter les signalements des vidéos et commentaires.",
+    description: "Traiter les signalements des lives, chats, vidéos et commentaires.",
     href: "/admin/moderation",
     icon: Flag,
   },
