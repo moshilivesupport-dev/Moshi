@@ -187,9 +187,18 @@ export async function POST(request: Request) {
       .single();
 
     if (insertError || !invitation) {
-      console.error("Invitation creation:", insertError);
+      console.error("Invitation creation failed:", {
+        code: insertError?.code,
+        message: insertError?.message,
+        details: insertError?.details,
+        hint: insertError?.hint,
+        liveId: canonicalLiveId,
+        inviterId: access.live.host_id,
+        inviteeId,
+        invitationType,
+      });
       return NextResponse.json(
-        { error: "Impossible d'envoyer l'invitation." },
+        { error: "Impossible d'envoyer l'invitation.", code: "LIVE_INVITATION_INSERT_FAILED" },
         { status: 500 }
       );
     }
