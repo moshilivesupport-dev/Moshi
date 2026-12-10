@@ -35,6 +35,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
   const [balance, setBalance] = useState(0);
   const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [bonusBalance, setBonusBalance] = useState(0);
+  const [earnedCoinsBalance, setEarnedCoinsBalance] = useState(0);
   const [coinDebtBalance, setCoinDebtBalance] = useState(0);
   const [debtRecovered, setDebtRecovered] = useState(0);
   const [creditedCoins, setCreditedCoins] = useState(0);
@@ -60,7 +61,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     const [{ data: packRows }, { data: profile }, { data: wallet }, { data: prior }, { data: offerRow }, { data: economyRow }] = await Promise.all([
       supabase.from("coin_packs").select("id,name,coins,bonus,price_fcfa,tag,is_popular,sort_order").eq("is_active", true).order("sort_order", { ascending: true }),
       supabase.from("profiles").select("phone,created_at").eq("id", user.id).maybeSingle(),
-      supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle(),
+      supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,earned_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle(),
       supabase.from("coin_topups").select("id").eq("user_id", user.id).eq("status", "paid").limit(1),
       supabase.from("recharge_offers").select("is_active,bonus_percent,bonus_max_coins,gift_count,gift_release_hours,gift_validity_days,duration_days,offer_starts_at").eq("id", true).maybeSingle(),
       supabase.from("coin_economy_config").select("coin_value_numerator,coin_value_denominator,min_purchase_coins").eq("id", true).maybeSingle(),
@@ -75,6 +76,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
     setBalance(Number(wallet?.coins_balance || 0));
     setPurchasedBalance(Number(wallet?.purchased_coins_balance || 0));
     setBonusBalance(Number(wallet?.bonus_coins_balance || 0));
+    setEarnedCoinsBalance(Number(wallet?.earned_coins_balance || 0));
     setCoinDebtBalance(Number(wallet?.coin_debt_balance || 0));
     setPhone(profile?.phone || "");
     const activeOffer = offerRow as Offer | null;
@@ -174,11 +176,12 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       setOfferVisible(false);
       setOfferEndsAt(null);
       setRemaining("");
-      const { data: wallet } = await supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle();
+      const { data: wallet } = await supabase.from("wallets").select("coins_balance,purchased_coins_balance,bonus_coins_balance,earned_coins_balance,coin_debt_balance").eq("user_id", user.id).maybeSingle();
       const nextBalance = Number(wallet?.coins_balance || 0);
       setBalance(nextBalance);
       setPurchasedBalance(Number(wallet?.purchased_coins_balance || 0));
       setBonusBalance(Number(wallet?.bonus_coins_balance || 0));
+      setEarnedCoinsBalance(Number(wallet?.earned_coins_balance || 0));
       setCoinDebtBalance(Number(wallet?.coin_debt_balance || 0));
       if (data.status === "paid") {
         setDebtRecovered(Number(data.debt_recovered || 0));
@@ -236,7 +239,7 @@ export default function CoinRechargeExperience({ isOpen = true, onClose, initial
       <section role="dialog" aria-modal="true" aria-label="Recharger les coins Moshi" className={`${sheetClass} flex flex-col overflow-hidden bg-[#F7F5FC] text-[#17152D] shadow-[0_-20px_70px_rgba(14,8,35,.3)]`}>
         {!fullPage && <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-[#C9C4D7]" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end-touchY.current > 65) closeSheet(); touchY.current=null; }} />}
         <div className="shrink-0 flex items-center justify-between px-4 py-2" onTouchStart={(e) => { touchY.current = e.touches[0]?.clientY ?? null; }} onTouchEnd={(e) => { const end = e.changedTouches[0]?.clientY ?? 0; if (touchY.current !== null && end - touchY.current > 65) closeSheet(); touchY.current = null; }}>
-          <div><span className="block text-[15px] font-black">Recharger</span><span className="block text-[10px] text-[#77748B]">Solde : {money(balance)} coins</span><span className="block text-[9px] text-[#8B879B]">{money(purchasedBalance)} achetés · {money(bonusBalance)} bonus</span>{coinDebtBalance > 0 && <span className="block text-[9px] font-semibold text-violet-700">{money(coinDebtBalance)} coins à régulariser sur les prochaines recharges</span>}</div>
+          <div><span className="block text-[15px] font-black">Recharger</span><span className="block text-[10px] text-[#77748B]">Solde : {money(balance)} coins</span><span className="block text-[9px] text-[#8B879B]">{money(purchasedBalance)} achetés · {money(bonusBalance)} bonus · {money(earnedCoinsBalance)} convertis</span>{coinDebtBalance > 0 && <span className="block text-[9px] font-semibold text-violet-700">{money(coinDebtBalance)} coins à régulariser sur les prochaines recharges</span>}</div>
           {!offerVisible && <button onClick={closeSheet} aria-label="Fermer" className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#24213E] shadow-sm"><X size={18}/></button> }
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4">
