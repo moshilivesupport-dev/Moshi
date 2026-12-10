@@ -89,6 +89,7 @@ jobs:
             "/profile/me"
             "/profile/edit"
             "/settings"
+            "/creator-space"
             "/viral-ai"
             "/shop"
             "/seller"
