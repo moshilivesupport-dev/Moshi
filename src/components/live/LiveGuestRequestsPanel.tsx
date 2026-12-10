@@ -185,10 +185,10 @@ export default function LiveGuestRequestsPanel({
           onClick={() => setIsOpen(false)}
         >
           <section
-            className="max-h-[82dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
+            className="max-h-[65dvh] w-full max-w-md overflow-hidden rounded-t-[28px] border border-white/10 bg-[#1F1F1F] sm:rounded-[28px]"
             onClick={(event) => event.stopPropagation()}
           >
-            <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-white">
                   <Users size={19} className="text-moshi-pink" />
@@ -236,7 +236,7 @@ export default function LiveGuestRequestsPanel({
               </div>
             </header>
 
-            <div className="max-h-[calc(82dvh-76px)] overflow-y-auto p-4">
+            <div className="min-h-0 max-h-[calc(65dvh-64px)] overflow-y-auto overscroll-contain p-3">
               {error && (
                 <p className="mb-3 rounded-xl bg-red-500/10 p-3 text-xs text-red-300">
                   {error}
