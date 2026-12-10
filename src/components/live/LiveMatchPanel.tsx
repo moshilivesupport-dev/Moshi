@@ -477,13 +477,14 @@ export default function LiveMatchPanel({
         body: JSON.stringify({
           live_id: liveId,
           invitee_id: candidate.host_id,
+          invitation_type: "match",
         }),
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        throw new Error(result?.error || "Invitation impossible.");
+        throw new Error(result?.error || `Invitation impossible (HTTP ${response.status}).`);
       }
 
       setNotice(
@@ -681,8 +682,8 @@ export default function LiveMatchPanel({
       ) : null}
 
       {open && isHost && !active && (
-        <div className="mb-2 max-h-[68dvh] overflow-y-auto rounded-2xl border border-white/10 bg-[#1F1F1F] p-4 text-white shadow-2xl">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="mb-2 flex max-h-[65dvh] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#1F1F1F] p-3 text-white shadow-2xl">
+          <div className="mb-2 flex shrink-0 items-center justify-between">
             <div>
               <h3 className="font-extrabold">
                 Trouver un adversaire
@@ -710,7 +711,7 @@ export default function LiveMatchPanel({
                 : void startAutomaticSearch()
             }
             disabled={processing}
-            className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-moshi-pink to-moshi-purple py-3 text-sm font-extrabold disabled:opacity-50"
+            className="mb-2 flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-moshi-pink to-moshi-purple py-3 text-sm font-extrabold disabled:opacity-50"
           >
             {processing ? (
               <Loader2 size={17} className="animate-spin" />
@@ -750,17 +751,17 @@ export default function LiveMatchPanel({
             </button>
           </div>
 
-          <div className="mb-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
+          <div className="mb-2 flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3">
             <Search size={16} className="text-white/40" />
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Rechercher un diffuseur..."
-              className="h-10 min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/35"
+              className="h-9 min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/35"
             />
           </div>
 
-          <div className="mb-4 space-y-2">
+          <div className="mb-2 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
             {searchingLives ? (
               <div className="flex justify-center py-5">
                 <Loader2 size={20} className="animate-spin" />
