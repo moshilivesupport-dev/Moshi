@@ -25,9 +25,13 @@ export default function ArtistApplicationPage() {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.replace("/auth/login"); return; }
-      const { data, error: profileError } = await supabase.from("profiles").select("artist_status,username,full_name").eq("id", user.id).maybeSingle();
+      const { data, error: profileError } = await supabase.from("profiles").select("role,artist_status,username,full_name").eq("id", user.id).maybeSingle();
       if (!active) return;
       if (profileError) { setError("Impossible de charger ton profil."); setLoading(false); return; }
+      if (data?.role === "admin") {
+        router.replace("/settings");
+        return;
+      }
       setStatus(data?.artist_status || "none");
       setStageName(data?.full_name || data?.username || "");
       setLoading(false);
