@@ -30,6 +30,7 @@ import SendToSheet from "@/components/video/SendToSheet";
 import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import SellerBadge from "@/components/ui/SellerBadge";
+import ArtistBadge from "@/components/ui/ArtistBadge";
 
 interface FeedItem {
   id: string;
@@ -60,11 +61,12 @@ interface FeedItem {
     is_verified?: boolean;
     role?: string | null;
     seller_status?: string | null;
+    artist_status?: string | null;
   } | null;
 }
 
 interface HomeFeedProps {
-  mode?: "forYou" | "following" | "community" | "live";
+  mode?: "forYou" | "following" | "community" | "artist" | "live";
 }
 
 function formatNumber(num: number): string {
@@ -521,6 +523,19 @@ export default function HomeFeed({
 
     try {
       let followedIds: string[] | null = null;
+      let artistIds: string[] | null = null;
+
+      if (mode === "artist") {
+        const { data: artistProfiles, error: artistProfilesError } = await supabase
+          .from("profiles").select("id").eq("artist_status", "approved").limit(1000);
+        if (artistProfilesError) throw artistProfilesError;
+        artistIds = (artistProfiles || []).map(profile => profile.id);
+        if (!artistIds.length) {
+          setItems([]); setLiked({}); setSaved({});
+          setEmptyMessage("Les artistes Moshi arrivent bientôt. Les profils validés apparaîtront ici.");
+          return;
+        }
+      }
 
       if (mode === "following") {
         if (!currentUser) {
@@ -579,6 +594,9 @@ export default function HomeFeed({
 
       if (followedIds) {
         videosQuery = videosQuery.in("user_id", followedIds);
+      }
+      if (artistIds) {
+        videosQuery = videosQuery.in("user_id", artistIds);
       }
 
       const { data: recentVideosData, error: recentVideosError } = await videosQuery;
@@ -660,6 +678,9 @@ export default function HomeFeed({
       if (followedIds) {
         livesQuery = livesQuery.in("host_id", followedIds);
       }
+      if (artistIds) {
+        livesQuery = livesQuery.in("host_id", artistIds);
+      }
 
       const { data: livesData, error: livesError } = await livesQuery;
 
@@ -689,7 +710,7 @@ export default function HomeFeed({
       if (uniqueIds.length > 0) {
         const { data: profiles, error } = await supabase
           .from("profiles")
-          .select("id, username, avatar_url, full_name, country, is_verified, role, seller_status")
+          .select("id, username, avatar_url, full_name, country, is_verified, role, seller_status, artist_status")
           .in("id", uniqueIds);
 
         if (error) throw error;
@@ -830,7 +851,7 @@ export default function HomeFeed({
       setEmptyMessage(
         mode === "following"
           ? "Les comptes que tu suis n'ont pas encore publié de vidéo ou lancé de live."
-          : "Aucune vidéo pour le moment"
+          : mode === "artist" ? "Aucune création ou aucun live d’artiste pour le moment." : "Aucune vidéo pour le moment"
       );
     } catch (error) {
       console.error("Erreur chargement du fil :", error);
@@ -851,7 +872,7 @@ export default function HomeFeed({
           }>;
           const ids = [...new Set(safeRows.map(row => row.user_id))];
           const { data: profiles, error: profilesError } = ids.length
-            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified,role,seller_status").in("id", ids)
+            ? await supabase.from("profiles").select("id,username,avatar_url,full_name,country,is_verified,role,seller_status,artist_status").in("id", ids)
             : { data: [], error: null };
           if (profilesError) throw profilesError;
           const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
@@ -1524,7 +1545,7 @@ export default function HomeFeed({
               >
                 @{authorName}{" "}
                 {(author?.is_verified || author?.role === "admin") && <VerifiedBadge size={17} />}
-                {author?.seller_status === "approved" && <SellerBadge size="sm" />} 
+                {author?.seller_status === "approved" && <SellerBadge size="sm" />}\n                {author?.artist_status === "approved" && <ArtistBadge size="sm" />} 
               </Link>
 
               {item.caption && (
