@@ -784,7 +784,7 @@ export default function HomeFeed({
       const mixedFeed = mode === "live" ? [] : [...feedVideos];
       const shuffledLives = [...lives].sort(() => Math.random() - 0.5);
       for (const live of shuffledLives) {
-        if (mixedFeed.length === 0) continue;
+        if (mixedFeed.length === 0) { if (mode === "artist") mixedFeed.push(live); continue; }
         const availableSlots = Array.from(
           { length: mixedFeed.length + 1 },
           (_, index) => index
@@ -1475,7 +1475,7 @@ export default function HomeFeed({
                 </h2>
 
                 <p className="font-semibold text-white/80">
-                  par @{authorName}
+                  par @{authorName} {author?.artist_status === "approved" && <ArtistBadge size="sm" />}
                 </p>
 
                 <span className="mb-3 text-xs font-semibold text-white/80">{formatNumber(item.viewer_count || 0)} spectateurs</span>
