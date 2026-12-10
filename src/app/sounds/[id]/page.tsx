@@ -49,7 +49,7 @@ export default function SoundPage() {
     setLoading(true);
     const [{ data: soundData, error: soundError }, { data: items, error: videoError }, { count: uses }, { data: auth }] = await Promise.all([
       supabase.from("sounds").select("id,title,artist,audio_url,duration,usage_count").eq("id", params.id).maybeSingle(),
-      supabase.from("videos").select("id,url,thumbnail_url,caption,view_count,like_count,comment_count,share_count,user_id,allow_download,allow_share,profiles!videos_user_id_fkey(username,full_name,avatar_url)").eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null).order("created_at", { ascending: false }).limit(60),
+      supabase.from("videos").select("id,url,thumbnail_url,caption,view_count,like_count,comment_count,share_count,user_id,allow_download,allow_share").eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null).order("created_at", { ascending: false }).limit(60),
       supabase.from("videos").select("id", { count: "exact", head: true }).eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null),
       supabase.auth.getUser(),
     ]);
@@ -58,7 +58,14 @@ export default function SoundPage() {
     const user = auth.user;
     setUserId(user?.id || null);
     setSound(soundData as Sound | null);
-    const rows = (items || []) as unknown as OriginalVideo[];
+    const baseRows = (items || []) as Omit<OriginalVideo, "profiles">[];
+    const ownerIds = [...new Set(baseRows.map(video => video.user_id))];
+    const { data: profileRows, error: profileError } = ownerIds.length
+      ? await supabase.from("profiles").select("id,username,full_name,avatar_url").in("id", ownerIds)
+      : { data: [], error: null };
+    if (profileError) console.error("Profils des vidéos du son :", profileError);
+    const profileById = new Map((profileRows || []).map(profile => [profile.id, profile]));
+    const rows = baseRows.map(video => ({ ...video, profiles: profileById.get(video.user_id) || null })) as OriginalVideo[];
     setVideos(rows);
     setUsageCount(uses ?? Number(soundData?.usage_count || 0));
     if (user) {
@@ -176,7 +183,7 @@ export default function SoundPage() {
         </div>
       )}
       {showComments && activeVideo && <CommentsSheet videoId={activeVideo.id} onCommentAdded={() => void refreshCommentCount(activeVideo.id)} onClose={() => { setShowComments(false); void refreshCommentCount(activeVideo.id); }}/>}
-      {showShare && activeVideo && <SendToSheet videoId={activeVideo.id} videoUrl={"/api/videos/" + encodeURIComponent(activeVideo.id)} creatorUsername={activeVideo.profiles?.username || "moshi"} allowDownload={activeVideo.allow_download === true} isOwner={activeVideo.user_id === userId} onClose={() => setShowShare(false)} onShared={() => setVideos(state => state.map(item => item.id === activeVideo.id ? { ...item, share_count: item.share_count + 1 } : item))} onHide={() => setVideos(state => state.filter(item => item.id !== activeVideo.id))}/>}
+      {showShare && activeVideo && <SendToSheet videoId={activeVideo.id} videoUrl={activeVideo.url} creatorUsername={activeVideo.profiles?.username || "moshi"} allowDownload={activeVideo.allow_download === true} isOwner={activeVideo.user_id === userId} onClose={() => setShowShare(false)} onShared={() => setVideos(state => state.map(item => item.id === activeVideo.id ? { ...item, share_count: item.share_count + 1 } : item))} onHide={() => setVideos(state => state.filter(item => item.id !== activeVideo.id))}/>}
     </main>
   );
 }
