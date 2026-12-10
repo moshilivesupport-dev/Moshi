@@ -633,13 +633,14 @@ export default function ProfileView({
   const isVerified = profile.is_verified === true || isAdmin;
 
   const tabs: {
-    id: ProfileTab;
+    id: ProfileTab | "collections";
     label: string;
     icon: typeof Grid3X3;
   }[] = [
     { id: "videos", label: "Vidéos", icon: Grid3X3 },
     { id: "private", label: "Privé", icon: Lock },
     { id: "saved", label: "Favoris", icon: Bookmark },
+    { id: "collections", label: "Collections", icon: FolderHeart },
     { id: "liked", label: "J'aime", icon: Heart },
     { id: "reposted", label: "Republiées", icon: Repeat2 },
   ];
@@ -892,13 +893,32 @@ export default function ProfileView({
         <div className="sticky top-[60px] z-20 flex border-b border-gray-100 bg-white/95 shadow-sm backdrop-blur">
           {tabs.map((tab) => {
             const Icon = tab.icon;
-            const selected = activeTab === tab.id;
+            const selected = tab.id !== "collections" && activeTab === tab.id;
 
             const disabled =
               !isOwnProfile &&
-              (tab.id === "private" || tab.id === "saved");
+              (tab.id === "private" || tab.id === "saved" || tab.id === "collections");
 
             if (disabled) return null;
+
+            const tabClassName = `flex-1 min-w-0 py-3 flex flex-col items-center justify-center gap-1 border-b-2 text-[10px] font-semibold transition-colors ${
+              selected
+                ? "border-moshi-purple text-moshi-purple"
+                : "border-transparent text-gray-400"
+            }`;
+
+            if (tab.id === "collections") {
+              return (
+                <Link
+                  key={tab.id}
+                  href="/profile/collections"
+                  aria-label="Collections"
+                  className={tabClassName}
+                >
+                  <Icon className="h-5 w-5" /><span>{tab.label}</span>
+                </Link>
+              );
+            }
 
             return (
               <button
@@ -907,11 +927,7 @@ export default function ProfileView({
                 aria-label={tab.label}
                 aria-pressed={selected}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 py-3 flex flex-col items-center justify-center gap-1 border-b-2 text-[10px] font-semibold transition-colors ${
-                  selected
-                    ? "border-moshi-purple text-moshi-purple"
-                    : "border-transparent text-gray-400"
-                }`}
+                className={tabClassName}
               >
                 <Icon className="h-5 w-5" /><span>{tab.label}</span>
               </button>
