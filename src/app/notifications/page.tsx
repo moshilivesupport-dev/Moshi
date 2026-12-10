@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Bell,
+  Activity,
   CheckCheck,
   Heart,
   MessageCircle,
@@ -377,8 +377,8 @@ export default function NotificationsPage() {
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-4 backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
-            aria-label="Retour"
+            href="/messages"
+            aria-label="Retour à la messagerie"
             className="rounded-full p-2 hover:bg-gray-100"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -419,7 +419,7 @@ export default function NotificationsPage() {
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-24 text-center">
             <div className="mb-4 rounded-full bg-purple-100 p-5">
-              <Bell className="h-8 w-8 text-purple-600" />
+              <Activity className="h-8 w-8 text-purple-600" />
             </div>
 
             <h2 className="font-bold text-gray-900">
