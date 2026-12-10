@@ -189,8 +189,9 @@ export async function PATCH(request: Request) {
       }
     }
 
-    if (Object.prototype.hasOwnProperty.call(body || {}, "admin_response")) {
-      const response = typeof body.admin_response === "string" ? body.admin_response.trim() : "";
+    if (Object.prototype.hasOwnProperty.call(body || {}, "admin_response") || Object.prototype.hasOwnProperty.call(body || {}, "adminResponse")) {
+      const rawResponse = body.admin_response ?? body.adminResponse;
+      const response = typeof rawResponse === "string" ? rawResponse.trim() : "";
       if (response.length > 4000) return NextResponse.json({ error: "La réponse ne doit pas dépasser 4000 caractères." }, { status: 400 });
       update.admin_response = response || null;
     }
