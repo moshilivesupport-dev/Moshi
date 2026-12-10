@@ -183,10 +183,11 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {label:"Lien de la publication",icon:Link2,fn:copyLink},
               ].map(item=><button key={item.label} type="button" onClick={item.fn} disabled={!!busy||("disabled" in item&&!!item.disabled)} className="flex w-[72px] shrink-0 snap-start flex-col items-center gap-1 text-center disabled:opacity-35">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F0ECF8] text-[#1E1B4B]"><item.icon size={25} strokeWidth={2.3}/></span>
-                <span className="line-clamp-2 w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{item.label}</span>
+                <span className="line-clamp-2 w-full text-[11px] font-semibold leading-tight text-[#1E1B4B]">{busy === "download" && item.label === "Télécharger" ? "Préparation…" : item.label}</span>
               </button>)}
             </div>
           </div>
+          {busy === "download" && <p role="status" aria-live="polite" className="mt-2 text-center text-[11px] font-semibold text-[#7657D6]">Préparation de ta vidéo filigranée… Garde cette fenêtre ouverte jusqu’à la fin.</p>}
           {!allowDownload && <p className="mt-1 text-[10px] text-[#8A83A6]">Le créateur n’autorise pas le téléchargement.</p>}
         </div>
         {copied && <p role="status" className="mt-2 text-center text-xs font-bold text-[#7657D6]">Lien copié</p>}{error && <p role="alert" className="mt-3 rounded-xl border border-[#F3D7E2] bg-[#FFF2F6] px-3 py-2 text-xs text-[#9F315B]">{error}</p>}
