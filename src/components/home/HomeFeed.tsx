@@ -31,6 +31,7 @@ import { useMoshiSettings } from "@/components/providers/MoshiSettingsProvider";
 import VerifiedBadge from "@/components/ui/VerifiedBadge";
 import SellerBadge from "@/components/ui/SellerBadge";
 import ArtistBadge from "@/components/ui/ArtistBadge";
+import VideoWatermark from "@/components/video/VideoWatermark";
 
 interface FeedItem {
   id: string;
@@ -349,8 +350,7 @@ function FeedVideo({
         }}
       />
 
-
-
+      <VideoWatermark username={item.profiles?.username} className="right-3 top-[calc(env(safe-area-inset-top)+12px)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[42%] bg-gradient-to-t from-black/25 via-black/10 to-transparent" />
       {audioBlocked && !audioGestureUnlockedRef.current && isVisible && <div className="pointer-events-none absolute right-3 top-[calc(env(safe-area-inset-top)+68px)] z-30 rounded-full bg-black/25 px-3 py-1.5 text-[11px] font-semibold text-white shadow-md">Touche pour activer le son</div>}
 
