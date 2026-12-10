@@ -275,7 +275,13 @@ html:not([data-theme="dark"]) main[class*="bg-[#f8f6fc]"] {
 html:not([data-theme="dark"]) [class~="bg-white"] {
   background-color: rgba(255, 255, 255, 0.82) !important;
 }
-html:not([data-theme="dark"]) [class*="bg-white/"] {
+html:not([data-theme="dark"]) [class~="bg-white/95"],
+html:not([data-theme="dark"]) [class~="bg-white/90"],
+html:not([data-theme="dark"]) [class~="bg-white/85"],
+html:not([data-theme="dark"]) [class~="bg-white/80"],
+html:not([data-theme="dark"]) [class~="bg-white/75"],
+html:not([data-theme="dark"]) [class~="bg-white/70"],
+html:not([data-theme="dark"]) [class~="bg-white/60"] {
   background-color: rgba(255, 255, 255, 0.78) !important;
 }
 
@@ -301,4 +307,69 @@ html[data-theme="dark"] [class*="bg-white/"] {
   html[data-theme="system"] [class*="bg-white/"] {
     background-color: var(--moshi-surface) !important;
   }
+}
+
+
+/* Couverture globale du thème pastel Moshi.
+   Les grandes surfaces claires laissent transparaître le dégradé de page ;
+   les cartes restent légèrement teintées pour conserver le contraste. */
+html:not([data-theme="dark"]) body {
+  background-image: var(--moshi-page-gradient) !important;
+  background-color: #f8f5ff !important;
+}
+
+html:not([data-theme="dark"]) main.bg-moshi-bg,
+html:not([data-theme="dark"]) main[class~="bg-white"],
+html:not([data-theme="dark"]) main[class~="bg-gray-50"],
+html:not([data-theme="dark"]) main[class~="bg-gray-100"],
+html:not([data-theme="dark"]) main[class~="bg-slate-50"],
+html:not([data-theme="dark"]) main[class~="bg-neutral-50"],
+html:not([data-theme="dark"]) main[class*="bg-[#fff]"],
+html:not([data-theme="dark"]) main[class*="bg-[#FFF]"],
+html:not([data-theme="dark"]) main[class*="bg-[#ffffff]"],
+html:not([data-theme="dark"]) main[class*="bg-[#FFFFFF]"],
+html:not([data-theme="dark"]) main[class*="bg-[white]"] {
+  background-color: transparent !important;
+  background-image: var(--moshi-page-gradient) !important;
+}
+
+/* Remplace les variantes de blanc pur, y compris les surfaces de modales. */
+html:not([data-theme="dark"]) [class*="bg-[#fff]"],
+html:not([data-theme="dark"]) [class*="bg-[#FFF]"],
+html:not([data-theme="dark"]) [class*="bg-[#ffffff]"],
+html:not([data-theme="dark"]) [class*="bg-[#FFFFFF]"],
+html:not([data-theme="dark"]) [class*="bg-[white]"] {
+  background-color: rgba(250, 247, 255, 0.88) !important;
+}
+
+/* Surfaces neutres : teinte lavande très légère plutôt que gris/blanc plat. */
+html:not([data-theme="dark"]) [class~="bg-gray-50"],
+html:not([data-theme="dark"]) [class~="bg-slate-50"],
+html:not([data-theme="dark"]) [class~="bg-neutral-50"] {
+  background-color: rgba(250, 247, 255, 0.72) !important;
+}
+html:not([data-theme="dark"]) [class~="bg-gray-100"],
+html:not([data-theme="dark"]) [class~="bg-slate-100"],
+html:not([data-theme="dark"]) [class~="bg-neutral-100"] {
+  background-color: rgba(244, 240, 252, 0.78) !important;
+}
+
+/* Les styles inline blancs sont également adoucis, sans toucher aux vidéos. */
+html:not([data-theme="dark"]) [style*="background-color: white" i],
+html:not([data-theme="dark"]) [style*="background-color:#fff" i],
+html:not([data-theme="dark"]) [style*="background-color: #fff" i],
+html:not([data-theme="dark"]) [style*="background-color:#ffffff" i],
+html:not([data-theme="dark"]) [style*="background-color: #ffffff" i] {
+  background-color: rgba(250, 247, 255, 0.88) !important;
+}
+
+/* Les panneaux très clairs restent translucides et ne masquent pas le fond. */
+html:not([data-theme="dark"]) [class~="bg-white/95"],
+html:not([data-theme="dark"]) [class~="bg-white/90"],
+html:not([data-theme="dark"]) [class~="bg-white/85"],
+html:not([data-theme="dark"]) [class~="bg-white/80"],
+html:not([data-theme="dark"]) [class~="bg-white/75"],
+html:not([data-theme="dark"]) [class~="bg-white/70"],
+html:not([data-theme="dark"]) [class~="bg-white/60"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
 }
