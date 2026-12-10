@@ -141,6 +141,7 @@ export async function POST(request: Request) {
 
       settings.recordingEgressId = info.egressId;
       settings.recordingKey = key;
+      settings.recordingUrl = `/api/media?key=${encodeURIComponent(key)}`;
       settings.recordingStatus = "recording";
       settings.recordingStartedAt = new Date().toISOString();
 
@@ -164,6 +165,9 @@ export async function POST(request: Request) {
     const egress = new EgressClient(config.host, config.apiKey, config.apiSecret);
     const info = await egress.stopEgress(egressId);
     settings.recordingStatus = "stop_requested";
+    settings.recordingUrl = settings.recordingKey
+      ? `/api/media?key=${encodeURIComponent(settings.recordingKey)}`
+      : null;
     settings.recordingStoppedAt = new Date().toISOString();
     settings.recordingFinalStatus = info.status;
 
