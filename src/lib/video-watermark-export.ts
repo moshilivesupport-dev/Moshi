@@ -20,18 +20,13 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     throw new Error("L’export vidéo filigrané n’est pas pris en charge par ce navigateur. Mets Safari ou Chrome à jour.");
   }
 
-  const response = await fetch(videoUrl, { credentials: "same-origin", cache: "no-store" });
-  if (!response.ok) {
-    if (response.status === 401) throw new Error("Connecte-toi pour télécharger cette vidéo.");
-    if (response.status === 403) throw new Error("Le créateur n’autorise pas le téléchargement de cette vidéo.");
-    if (response.status === 404) throw new Error("Cette vidéo n’est plus disponible.");
-    throw new Error("Impossible de récupérer cette vidéo.");
+  // Le lecteur consomme directement l’endpoint Moshi : pas de copie Blob complète en RAM.
+  // Cela évite de doubler la mémoire vidéo sur les téléphones.
+  const source = new URL(videoUrl, window.location.href);
+  if (source.origin !== window.location.origin) {
+    throw new Error("Le téléchargement filigrané doit passer par le lecteur sécurisé Moshi.");
   }
 
-  const sourceBlob = await response.blob();
-  if (!sourceBlob.size) throw new Error("Le fichier vidéo reçu est vide.");
-
-  const sourceUrl = URL.createObjectURL(sourceBlob);
   const video = document.createElement("video");
   video.preload = "auto";
   video.playsInline = true;
@@ -48,8 +43,8 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadedmetadata = () => resolve();
-      video.onerror = () => reject(new Error("Impossible de lire cette vidéo source."));
-      video.src = sourceUrl;
+      video.onerror = () => reject(new Error("Impossible de lire cette vidéo. Vérifie ta connexion et les autorisations de téléchargement."));
+      video.src = source.toString();
       video.load();
     });
 
@@ -229,7 +224,6 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     video.pause();
     video.removeAttribute("src");
     video.load();
-    URL.revokeObjectURL(sourceUrl);
     outputStream?.getTracks().forEach(track => track.stop());
     sourceStream?.getTracks().forEach(track => track.stop());
     if (audioContext && audioContext.state !== "closed") {
