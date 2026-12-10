@@ -3,7 +3,7 @@
 function safeFilePart(value: string): string {
   return value
     .normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/^@/, "")
     .replace(/[^a-zA-Z0-9_-]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -103,15 +103,16 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     }
 
     const author = creatorUsername?.trim().replace(/^@/, "") || "";
+    const displayAuthor = author.slice(0, 28);
     const fontSize = Math.max(13, Math.round(width * 0.021));
     const padding = Math.max(9, Math.round(width * 0.012));
     const logoSize = Math.max(22, Math.round(fontSize * 1.65));
     const gap = Math.max(6, Math.round(fontSize * 0.45));
     context.font = `700 ${fontSize}px Arial, sans-serif`;
     const brandWidth = context.measureText("Moshi").width;
-    const authorText = author ? `@ ${author}` : "";
-    const authorWidth = author ? context.measureText(authorText).width : 0;
-    const contentWidth = logoSize + gap + brandWidth + (author ? gap + authorWidth : 0);
+    const authorText = displayAuthor ? `@${displayAuthor}` : "";
+    const authorWidth = displayAuthor ? context.measureText(authorText).width : 0;
+    const contentWidth = logoSize + gap + brandWidth + (displayAuthor ? gap + authorWidth : 0);
     const pillWidth = contentWidth + padding * 2;
     const pillHeight = Math.max(logoSize, fontSize) + padding * 2;
     const x = Math.max(padding, width - pillWidth - Math.max(12, Math.round(width * 0.025)));
@@ -149,7 +150,7 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
       context.font = `800 ${fontSize}px Arial, sans-serif`;
       context.fillText("Moshi", textX, y + pillHeight / 2);
       textX += brandWidth;
-      if (author) {
+      if (displayAuthor) {
         context.fillStyle = "rgba(255,255,255,.78)";
         context.font = `600 ${fontSize}px Arial, sans-serif`;
         context.fillText(authorText, textX + gap, y + pillHeight / 2, authorWidth);
