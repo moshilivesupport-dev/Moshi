@@ -1548,7 +1548,7 @@ export default function HomeFeed({
                 <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.share_count || 0)}</span>
               </button>
               <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.preventDefault(); event.stopPropagation(); void openSoundActions(item); }} aria-label="Actions du son de la vidéo" className="mt-0.5 flex h-12 w-12 animate-[spin_8s_linear_infinite] items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
-                <Music2 size={23}/>
+                {author?.avatar_url ? <Image src={author.avatar_url} alt={authorName} width={48} height={48} className="h-full w-full rounded-full object-cover"/> : <Music2 size={23}/>}
               </button>
             </div>
 
