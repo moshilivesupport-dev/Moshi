@@ -415,3 +415,22 @@ html:not([data-theme="dark"]) select {
   background-color: #fff7fb;
   background-image: linear-gradient(135deg, #fff7fb, #f7f1ff);
 }
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] [class~="bg-white"],
+  html[data-theme="system"] [class~="bg-white/95"],
+  html[data-theme="system"] [class~="bg-white/90"],
+  html[data-theme="system"] [class~="bg-white/85"],
+  html[data-theme="system"] [class~="bg-white/80"],
+  html[data-theme="system"] [class~="bg-white/75"],
+  html[data-theme="system"] [class~="bg-white/70"],
+  html[data-theme="system"] [class~="bg-white/60"],
+  html[data-theme="system"] [class*="bg-[#fff]"],
+  html[data-theme="system"] [class*="bg-[#FFF]"],
+  html[data-theme="system"] [class*="bg-[#ffffff]"],
+  html[data-theme="system"] [class*="bg-[#FFFFFF]"],
+  html[data-theme="system"] [class*="bg-[white]"] {
+    background-image: none !important;
+    background-color: var(--moshi-surface) !important;
+  }
+}
