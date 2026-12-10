@@ -8,7 +8,7 @@
   --moshi-pink: #FF8FB1;
   --moshi-purple: #9D7BEA;
   --moshi-blue: #60A5FA;
-  --moshi-bg: #F9FAFB;
+  --moshi-bg: #F8F5FF;
   --moshi-dark: #111111;
   --moshi-text: #1F2937;
 }
@@ -80,7 +80,7 @@ body {
   --moshi-accent-mid: #9d7bea;
   --moshi-accent-end: #60a5fa;
   --moshi-surface: #ffffff;
-  --moshi-surface-muted: #f9fafb;
+  --moshi-surface-muted: #fbf9ff;
   --moshi-border: #f3f4f6;
   --moshi-foreground: #1f2937;
 }
@@ -229,5 +229,76 @@ html[data-theme="dark"] .bg-orange-50 { background-color: #293548 !important; }
   .moshi-video-detail > button.absolute.bottom-24.left-4 {
     left: calc(50% - 270px) !important;
     bottom: 72px !important;
+  }
+}
+
+
+/* Fond global Moshi : même dégradé pastel que l'écran Activités. */
+:root {
+  --moshi-page-gradient: linear-gradient(
+    180deg,
+    #fff4fa 0%,
+    #f8f5ff 48%,
+    #f2f8ff 100%
+  );
+  --moshi-bg: #f8f5ff;
+  --moshi-surface: rgba(255, 255, 255, 0.84);
+}
+
+html,
+body {
+  background-color: #f8f5ff;
+}
+
+body {
+  min-height: 100dvh;
+  background-image: var(--moshi-page-gradient);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Les principaux conteneurs de page laissent apparaître le fond signature.
+   Les surfaces internes restent légèrement translucides pour préserver le contraste. */
+html:not([data-theme="dark"]) main.bg-moshi-bg,
+html:not([data-theme="dark"]) main[class~="bg-white"],
+html:not([data-theme="dark"]) main[class~="bg-gray-50"],
+html:not([data-theme="dark"]) main[class~="bg-gray-100"],
+html:not([data-theme="dark"]) main[class*="bg-[#f7f5fb]"],
+html:not([data-theme="dark"]) main[class*="bg-[#F7F5FB]"],
+html:not([data-theme="dark"]) main[class*="bg-[#F8F6FC]"],
+html:not([data-theme="dark"]) main[class*="bg-[#f8f6fc]"] {
+  background-color: transparent !important;
+  background-image: var(--moshi-page-gradient) !important;
+}
+
+/* Cartes, champs et en-têtes blancs : blanc doux, jamais blanc plat opaque. */
+html:not([data-theme="dark"]) [class~="bg-white"] {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+}
+html:not([data-theme="dark"]) [class*="bg-white/"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+/* Le mode sombre choisi par l'utilisateur reste prioritaire. */
+html[data-theme="dark"] body,
+html[data-theme="dark"] main.bg-moshi-bg {
+  background-image: none !important;
+  background-color: var(--moshi-bg) !important;
+}
+html[data-theme="dark"] [class~="bg-white"] {
+  background-color: var(--moshi-surface) !important;
+}
+html[data-theme="dark"] [class*="bg-white/"] {
+  background-color: var(--moshi-surface) !important;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme="system"] body,
+  html[data-theme="system"] main.bg-moshi-bg {
+    background-image: none !important;
+    background-color: var(--moshi-bg) !important;
+  }
+  html[data-theme="system"] [class~="bg-white"],
+  html[data-theme="system"] [class*="bg-white/"] {
+    background-color: var(--moshi-surface) !important;
   }
 }
