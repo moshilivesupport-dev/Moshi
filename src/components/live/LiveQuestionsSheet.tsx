@@ -90,12 +90,40 @@ export default function LiveQuestionsSheet({ open, onClose, supabase, liveId, cu
     const content = text.trim().slice(0, 200);
     if (!content || !currentUserId || sending) return;
     setSending(true);
-    const { error } = await supabase.from("live_questions").insert({ live_id: liveId, user_id: currentUserId, content });
-    setSending(false);
-    if (error) {
-      console.error("Envoi de la question :", error);
-      alert(error.message || "La question n’a pas pu être envoyée.");
-      return;
+    try {
+      // Vérifier la session réelle avant l'INSERT : currentUserId est une
+      // valeur d'interface et ne doit jamais remplacer l'identité JWT.
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError || !user || user.id !== currentUserId) {
+        throw new Error("Ta session a expiré. Reconnecte-toi pour poser une question.");
+      }
+
+      const { error } = await supabase.from("live_questions").insert({
+        live_id: liveId,
+        user_id: user.id,
+        content,
+      });
+      if (error) {
+        console.error("Envoi de la question :", {
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+        });
+        if (error.code === "42501") {
+          throw new Error("L'envoi des questions est temporairement bloqué par les permissions du direct. Réessaie après actualisation.");
+        }
+        throw new Error(error.message || "La question n’a pas pu être envoyée.");
+      }
+
+      setText("");
+      setSent(true);
+      window.setTimeout(() => setSent(false), 2500);
+    } catch (error) {
+      console.error("Envoi question live impossible :", error);
+      alert(error instanceof Error ? error.message : "La question n’a pas pu être envoyée.");
+    } finally {
+      setSending(false);
     }
     setText("");
     setSent(true);
