@@ -80,7 +80,7 @@ export async function GET(request: Request) {
         ? auth.adminClient.from("profiles").select("id,username,full_name,avatar_url,phone,country").in("id", userIds)
         : Promise.resolve({ data: [], error: null }),
       orderIds.length
-        ? auth.adminClient.from("orders").select("id,total_amount,currency,status,escrow_status,tracking_code,created_at").in("id", orderIds)
+        ? auth.adminClient.from("orders").select("id,order_number,total,subtotal,shipping_fee,currency,status,payment_status,payment_method,created_at").in("id", orderIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
 
