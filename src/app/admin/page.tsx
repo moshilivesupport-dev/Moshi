@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Sparkles,
   Truck,
   Users,
   Wallet,
@@ -48,6 +49,13 @@ const modules: AdminModule[] = [
     description: "Examiner les boutiques, les produits proposés et leur conformité.",
     href: "/admin/seller-requests",
     icon: Store,
+    status: "active",
+  },
+  {
+    title: "Demandes Artiste",
+    description: "Examiner les candidatures, portfolios et profils de créateurs.",
+    href: "/admin/artist-requests",
+    icon: Sparkles,
     status: "active",
   },
   {
@@ -149,6 +157,12 @@ const activeShortcuts = [
     description: "Contrôler les activités et les produits avant d'activer les boutiques.",
     href: "/admin/seller-requests",
     icon: Store,
+  },
+  {
+    title: "Candidatures Artiste",
+    description: "Valider les artistes, leurs domaines et leurs portfolios.",
+    href: "/admin/artist-requests",
+    icon: Sparkles,
   },
   {
     title: "Demandes de certification",
