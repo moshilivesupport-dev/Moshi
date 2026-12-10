@@ -297,7 +297,7 @@ export default function LiveKitRoomComponent({
       <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center px-5 text-center text-white">
         <div className="rounded-full bg-black/35 px-4 py-2 text-xs text-white/85 backdrop-blur-md">
           <VideoOff className="mr-2 inline h-4 w-4 align-[-3px] text-white/70" />
-          <span>Ce live n'est pas disponible.</span>
+          <span>{error || "Impossible de rejoindre ce live pour le moment."}</span>
         </div>
       </div>
     );
