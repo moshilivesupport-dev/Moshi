@@ -52,6 +52,7 @@ function getIcon(type: string) {
     case "comment":
       return MessageCircle;
     case "story_like":
+    case "comment_like":
       return Heart;
     case "message":
       return MessageCircle;
