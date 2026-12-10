@@ -103,9 +103,8 @@ export default function NotificationsPage() {
   const [error, setError] = useState("");
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const authUserIdRef = useRef<string | null>(null);
-
-  const unreadCount = items.filter((item) => !item.read_at).length;
 
   const loadNotifications = useCallback(
     async (uid: string, options: { append?: boolean; before?: string } = {}) => {
@@ -137,6 +136,16 @@ export default function NotificationsPage() {
       }
 
       const notifications = (data || []) as NotificationItem[];
+      const { count: unreadTotal, error: unreadError } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", uid)
+        .is("read_at", null);
+      if (unreadError) {
+        console.warn("Compteur des notifications non lues indisponible :", unreadError);
+      } else {
+        setUnreadCount(unreadTotal ?? 0);
+      }
 
       const actorIds = Array.from(
         new Set(
@@ -241,6 +250,7 @@ export default function NotificationsPage() {
       authUserIdRef.current = nextUserId;
       setUserId(nextUserId);
       setItems([]);
+      setUnreadCount(0);
       if (!nextUserId) {
         setLoading(false);
         setError("Connecte-toi pour consulter tes notifications.");
@@ -287,6 +297,7 @@ export default function NotificationsPage() {
     if (!userId) return;
 
     const previous = items;
+    const wasUnread = previous.some((item) => item.id === id && !item.read_at);
     const readAt = new Date().toISOString();
 
     setItems((current) =>
@@ -294,6 +305,7 @@ export default function NotificationsPage() {
         item.id === id ? { ...item, read_at: readAt } : item
       )
     );
+    if (wasUnread) setUnreadCount((count) => Math.max(0, count - 1));
 
     const { data, error: updateError } = await supabase
       .from("notifications")
@@ -306,6 +318,7 @@ export default function NotificationsPage() {
 
     if (updateError || !data) {
       setItems(previous);
+      if (wasUnread) setUnreadCount((count) => count + 1);
       console.error("Marquage notification comme lue impossible :", updateError ?? "Aucune ligne mise à jour");
       setError("Impossible de marquer cette notification comme lue.");
       return;
@@ -317,6 +330,7 @@ export default function NotificationsPage() {
     if (!userId || unreadCount === 0) return;
 
     const previous = items;
+    const previousUnreadCount = unreadCount;
     const readAt = new Date().toISOString();
 
     setItems((current) =>
@@ -325,6 +339,7 @@ export default function NotificationsPage() {
         read_at: item.read_at ?? readAt,
       }))
     );
+    setUnreadCount(0);
 
     const { error: updateError } = await supabase
       .from("notifications")
@@ -334,6 +349,7 @@ export default function NotificationsPage() {
 
     if (updateError) {
       setItems(previous);
+      setUnreadCount(previousUnreadCount);
       console.error("Marquage global des notifications impossible :", updateError);
       setError("Impossible de tout marquer comme lu.");
       return;
@@ -446,13 +462,13 @@ export default function NotificationsPage() {
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-gray-800">
-                      {item.actor_id && (
-                        <strong>{actorName} </strong>
-                      )}
-
-                      {item.body || item.title ||
-                        "Tu as une nouvelle notification."}
+                    <p className="text-sm font-semibold text-gray-900">
+                      {item.title || "Nouvelle notification"}
+                    </p>
+                    <p className="mt-0.5 text-sm text-gray-700">
+                      {item.body || (item.actor_id
+                        ? actorName + " a interagi avec toi."
+                        : "Tu as une nouvelle notification.")}
                     </p>
 
                     <p className="mt-1 text-xs text-gray-400">
