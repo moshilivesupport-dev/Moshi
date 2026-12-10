@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     const { data: existing, error: existingError } = await access.admin
       .from("live_guest_requests")
       .select("id, status, created_at")
-      .eq("live_id", liveId)
+      .eq("live_id", canonicalLiveId)
       .eq("user_id", user.id)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
