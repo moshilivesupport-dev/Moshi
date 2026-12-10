@@ -114,6 +114,10 @@ export default function GiftPanel({
   const supabase = useMemo(() => createClient(), []);
   const touchStartY = useRef<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
+  const holdSendTimerRef = useRef<number | null>(null);
+  const holdSendActiveRef = useRef(false);
+  const suppressSendClickRef = useRef(false);
+  const sendOneRef = useRef<() => Promise<boolean>>(async () => false);
 
   const [gifts, setGifts] = useState<Gift[]>([]);
   const [giftTiers, setGiftTiers] = useState<GiftTier[]>([]);
@@ -434,8 +438,8 @@ export default function GiftPanel({
     setRechargeOpen(true);
   };
 
-  const handleSend = async (keepOpen = false) => {
-    if (!selectedGift || !canAfford || sending) return;
+  const handleSend = async (keepOpen = false): Promise<boolean> => {
+    if (!selectedGift || !canAfford || sending) return false;
 
     try {
       setSending(true);
@@ -451,12 +455,60 @@ export default function GiftPanel({
         setQuantity(1);
         onClose();
       }
+      return true;
     } catch (error) {
       console.error("Erreur envoi cadeau:", error);
+      return false;
     } finally {
       setSending(false);
     }
   };
+
+  // Le bouton Envoyer déclenche un cadeau immédiatement, puis répète
+  // l'envoi à intervalle régulier tant que le doigt/la souris reste appuyé.
+  const sendHeldGift = async () => {
+    if (!holdSendActiveRef.current) return;
+    const sent = await sendOneRef.current();
+    if (!sent || !holdSendActiveRef.current) {
+      stopSendHold();
+      return;
+    }
+    holdSendTimerRef.current = window.setTimeout(() => {
+      holdSendTimerRef.current = null;
+      void sendHeldGift();
+    }, 360);
+  };
+
+  const startSendHold = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || sending || !selectedGift) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    suppressSendClickRef.current = true;
+    holdSendActiveRef.current = true;
+    if (holdSendTimerRef.current !== null) {
+      window.clearTimeout(holdSendTimerRef.current);
+      holdSendTimerRef.current = null;
+    }
+    void sendHeldGift();
+  };
+
+  const stopSendHold = () => {
+    holdSendActiveRef.current = false;
+    if (holdSendTimerRef.current !== null) {
+      window.clearTimeout(holdSendTimerRef.current);
+      holdSendTimerRef.current = null;
+    }
+  };
+
+  // Toujours appeler la version la plus récente (solde, sélection, état sending).
+  sendOneRef.current = () => handleSend(true);
+
+  useEffect(() => () => {
+    holdSendActiveRef.current = false;
+    if (holdSendTimerRef.current !== null) {
+      window.clearTimeout(holdSendTimerRef.current);
+    }
+  }, []);
 
   const handleClose = () => {
     if (!sending) onClose();
@@ -710,10 +762,22 @@ export default function GiftPanel({
                     <button
                       type="button"
                       disabled={sending || !selectedGift}
-                      onClick={() => { if (canAfford) void handleSend(); else { setRechargeRequiredCoins(requiredRechargeCoins); setRechargeOpen(true); } }}
-                      className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-moshi-gradient px-5 text-[14px] font-extrabold text-white shadow-[0_4px_14px_rgba(157,123,234,.45)] transition active:scale-95 disabled:opacity-40"
+                      onPointerDown={startSendHold}
+                      onPointerUp={stopSendHold}
+                      onPointerCancel={stopSendHold}
+                      onLostPointerCapture={stopSendHold}
+                      onContextMenu={(event) => event.preventDefault()}
+                      onClick={() => {
+                        if (suppressSendClickRef.current) {
+                          suppressSendClickRef.current = false;
+                          return;
+                        }
+                        if (canAfford) void handleSend();
+                        else { setRechargeRequiredCoins(requiredRechargeCoins); setRechargeOpen(true); }
+                      }}
+                      className="flex h-10 shrink-0 touch-none select-none items-center justify-center gap-1.5 rounded-full bg-moshi-gradient px-5 text-[14px] font-extrabold text-white shadow-[0_4px_14px_rgba(157,123,234,.45)] transition active:scale-95 disabled:opacity-40"
                     >
-                      {sending ? "Envoi…" : selectedGift && !canAfford ? <><Plus size={16} />Recharger</> : <><Send size={15} />Envoyer</>}
+                      {sending ? "Envoi…" : selectedGift && !canAfford ? <><Plus size={16} />Recharger</> : <><Send size={15} />Maintenir</>}
                     </button>
                   </div>
                 )}
