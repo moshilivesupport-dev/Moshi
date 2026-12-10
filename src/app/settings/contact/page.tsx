@@ -12,6 +12,7 @@ export default function ContactSettingsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [emailVerified, setEmailVerified] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [newEmail, setNewEmail] = useState("");
   const [newPhone, setNewPhone] = useState("");
@@ -21,6 +22,7 @@ export default function ContactSettingsPage() {
   const [savingEmail, setSavingEmail] = useState(false);
   const [savingPhone, setSavingPhone] = useState(false);
   const [verifyingPhone, setVerifyingPhone] = useState(false);
+  const [resendingPhone, setResendingPhone] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -34,6 +36,7 @@ export default function ContactSettingsPage() {
         return;
       }
       setEmail(data.user.email ?? "");
+      setPendingEmail(data.user.new_email ?? "");
       setPhone(data.user.phone ?? "");
       setEmailVerified(Boolean(data.user.email_confirmed_at));
       setPhoneVerified(Boolean(data.user.phone_confirmed_at));
@@ -47,6 +50,7 @@ export default function ContactSettingsPage() {
     if (authError) throw authError;
     if (!data.user) throw new Error("Session expirée. Reconnecte-toi.");
     setEmail(data.user.email ?? "");
+    setPendingEmail(data.user.new_email ?? "");
     setPhone(data.user.phone ?? "");
     setEmailVerified(Boolean(data.user.email_confirmed_at));
     setPhoneVerified(Boolean(data.user.phone_confirmed_at));
@@ -97,11 +101,27 @@ export default function ContactSettingsPage() {
     }
   }
 
+  async function resendPhoneCode() {
+    if (!pendingPhone) return;
+    setError("");
+    setSuccess("");
+    setResendingPhone(true);
+    try {
+      const { error: resendError } = await supabase.auth.resend({ type: "phone_change", phone: pendingPhone });
+      if (resendError) throw resendError;
+      setSuccess("Un nouveau code SMS a été envoyé.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Impossible de renvoyer le code SMS.");
+    } finally {
+      setResendingPhone(false);
+    }
+  }
+
   async function verifyPhone(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setSuccess("");
-    if (!pendingPhone || !/^\d{6,8}$/.test(phoneCode.trim())) {
+    if (!pendingPhone || !/^\d{6}$/.test(phoneCode.trim())) {
       setError("Saisis le code reçu par SMS.");
       return;
     }
@@ -145,6 +165,7 @@ export default function ContactSettingsPage() {
           <section className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center gap-3"><span className="rounded-xl bg-pink-50 p-3 text-pink-600"><Mail className="h-5 w-5" /></span><div><h2 className="font-bold text-gray-900">Adresse e-mail</h2><p className="text-xs text-gray-500">Utilisée pour te connecter et récupérer ton compte</p></div></div>
             <div className="flex items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-3"><span className="min-w-0 break-all text-sm text-gray-700">{email || "Aucune adresse e-mail"}</span><span className={emailVerified ? "shrink-0 text-xs font-bold text-emerald-600" : "shrink-0 text-xs font-bold text-amber-600"}>{emailVerified ? "Vérifiée" : "Non vérifiée"}</span></div>
+            {pendingEmail && <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-800">Confirmation en attente pour {pendingEmail}. Vérifie ta boîte e-mail et, si nécessaire, confirme aussi l’adresse actuelle. Ton adresse de connexion ne change pas avant la validation.</p>}
             <form onSubmit={requestEmailChange} className="mt-4 space-y-3">
               <label className="block text-xs font-semibold text-gray-600" htmlFor="new-email">Nouvelle adresse e-mail</label>
               <input id="new-email" type="email" autoComplete="email" required value={newEmail} onChange={e => setNewEmail(e.target.value)} placeholder="nom@exemple.com" className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-moshi-purple" />
@@ -162,8 +183,9 @@ export default function ContactSettingsPage() {
             </form>
             {pendingPhone && <form onSubmit={verifyPhone} className="mt-4 space-y-3 rounded-xl bg-purple-50 p-3">
               <label htmlFor="phone-code" className="block text-xs font-semibold text-purple-900">Code reçu sur {pendingPhone}</label>
-              <input id="phone-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={phoneCode} onChange={e => setPhoneCode(e.target.value.replace(/\\D/g, ""))} placeholder="Code SMS" className="w-full rounded-xl border border-purple-200 bg-white px-3 py-3 text-center text-lg tracking-[0.3em]" />
-              <button disabled={verifyingPhone} className="flex w-full items-center justify-center gap-2 rounded-xl moshi-gradient px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{verifyingPhone && <Loader2 className="h-4 w-4 animate-spin" />}Vérifier le numéro</button>
+              <input id="phone-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={phoneCode} onChange={e => setPhoneCode(e.target.value.replace(/\D/g, ""))} placeholder="Code SMS" className="w-full rounded-xl border border-purple-200 bg-white px-3 py-3 text-center text-lg tracking-[0.3em]" />
+              <button disabled={verifyingPhone || phoneCode.length !== 6} className="flex w-full items-center justify-center gap-2 rounded-xl moshi-gradient px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{verifyingPhone && <Loader2 className="h-4 w-4 animate-spin" />}Vérifier le numéro</button>
+              <button type="button" onClick={() => void resendPhoneCode()} disabled={resendingPhone} className="w-full rounded-xl border border-purple-200 px-4 py-3 text-xs font-bold text-moshi-purple disabled:opacity-50">{resendingPhone ? "Envoi du code…" : "Renvoyer le code SMS"}</button>
             </form>}
           </section>
         </>}
