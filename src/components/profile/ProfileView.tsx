@@ -640,9 +640,9 @@ export default function ProfileView({
     { id: "videos", label: "Vidéos", icon: Grid3X3 },
     { id: "private", label: "Privé", icon: Lock },
     { id: "saved", label: "Favoris", icon: Bookmark },
-    { id: "collections", label: "Collections", icon: FolderHeart },
     { id: "liked", label: "J'aime", icon: Heart },
     { id: "reposted", label: "Republiées", icon: Repeat2 },
+    { id: "collections", label: "Collections", icon: FolderHeart },
   ];
 
   const emptyMessages: Record<ProfileTab, string> = {
@@ -883,7 +883,6 @@ export default function ProfileView({
         {isOwnProfile && (
           <div className={`mb-4 grid gap-2 px-4 ${isVendeur || isArtist ? "grid-cols-2" : "grid-cols-1"}`}>
             <Link href="/profile/edit" className="moshi-gradient flex items-center justify-center rounded-full py-3 text-sm font-bold text-white shadow-sm">Modifier le profil</Link>
-            <Link href="/profile/collections" className="flex items-center justify-center gap-2 rounded-full border border-purple-200 bg-white py-3 text-sm font-bold text-moshi-purple"><FolderHeart size={16}/> Collections</Link>
             {isVendeur && <Link href="/seller/products" className="flex items-center justify-center rounded-full border border-purple-200 bg-white py-3 text-sm font-bold text-moshi-purple">Ma boutique</Link>}
             {isOwnProfile && !isAdmin && !isArtist && <Link href="/artist/apply" className="flex items-center justify-center gap-2 rounded-full border border-pink-200 bg-white py-3 text-sm font-bold text-pink-600"><Sparkles size={16}/> {profile.artist_status === "pending" ? "Demande en cours" : profile.artist_status === "rejected" ? "Renvoyer candidature" : "Devenir Artiste"}</Link>}
             {isOwnProfile && isArtist && <Link href="/artist/apply" className="flex items-center justify-center gap-2 rounded-full border border-pink-200 bg-white py-3 text-sm font-bold text-pink-600"><Sparkles size={16}/> Espace Artiste</Link>}
