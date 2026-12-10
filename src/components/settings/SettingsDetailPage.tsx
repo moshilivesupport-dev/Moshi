@@ -340,7 +340,7 @@ export default function SettingsDetailPage({ screen }: { screen: Screen }) {
             {([
               ["Lives des comptes suivis", "followedLives", "Quand un compte suivi démarre un live"],
               ["Rappels de lives planifiés", "liveReminder", "15 minutes avant le début"],
-              ["Invitations de match LIVE", "liveInvitations", "Quand un créateur t’invite à un battle"],
+              ["Invitations LIVE et Match", "liveInvitations", "Invitations pour rejoindre un live comme invité ou participer à un battle"],
               ["Messages", "messages", "Nouveaux messages privés"],
               ["J’aime sur mes vidéos", "videoLikes", "Quand quelqu’un aime une de tes vidéos"],
               ["Commentaires et mentions", "comments", "Quand quelqu’un commente ou te mentionne"],
