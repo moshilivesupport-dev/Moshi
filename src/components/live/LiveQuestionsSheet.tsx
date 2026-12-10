@@ -163,7 +163,7 @@ export default function LiveQuestionsSheet({ open, onClose, supabase, liveId, cu
         aria-modal="true"
         aria-label="Questions"
         data-no-heart
-        className="flex max-h-[80dvh] w-full flex-col rounded-t-3xl border-t border-white/10 bg-zinc-950 p-5 pb-[max(env(safe-area-inset-bottom),24px)] text-white"
+        className="flex max-h-[65dvh] w-full flex-col rounded-t-3xl border-t border-white/10 bg-zinc-950 p-3 pb-[max(env(safe-area-inset-bottom),12px)] text-white"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
