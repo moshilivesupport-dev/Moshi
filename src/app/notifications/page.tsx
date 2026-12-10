@@ -373,23 +373,23 @@ export default function NotificationsPage() {
   }
 
   return (
-    <main className="moshi-notifications min-h-[100dvh] bg-moshi-bg pb-[calc(140px+env(safe-area-inset-bottom))]">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-100 bg-white/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-4 backdrop-blur-xl">
+    <main className="moshi-notifications min-h-[100dvh] bg-gradient-to-b from-[#FFF4FA] via-[#F8F5FF] to-[#F2F8FF] pb-[calc(140px+env(safe-area-inset-bottom))] text-[#211B3A]">
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[#E9DDF7] bg-gradient-to-r from-[#FFF0F7]/95 via-[#F5EEFF]/95 to-[#EDF6FF]/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-4 text-[#211B3A] shadow-[0_4px_18px_rgba(91,65,140,0.08)] backdrop-blur-xl">
         <div className="flex items-center gap-3">
           <Link
             href="/messages"
             aria-label="Retour à la messagerie"
-            className="rounded-full p-2 hover:bg-gray-100"
+            className="rounded-full bg-white/80 p-2 text-[#55417E] shadow-sm ring-1 ring-[#E8DDF6] transition hover:bg-white"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
 
           <div>
-            <h1 className="text-lg font-bold text-gray-900">
+            <h1 className="text-lg font-extrabold tracking-tight text-[#211B3A]">
               Activités
             </h1>
 
-            <p className="text-xs text-gray-500">
+            <p className="text-xs font-medium text-[#655A7D]">
               {unreadCount} non lue{unreadCount > 1 ? "s" : ""}
             </p>
           </div>
@@ -399,20 +399,20 @@ export default function NotificationsPage() {
           type="button"
           onClick={markAllAsRead}
           disabled={unreadCount === 0}
-          className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-purple-600 disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-full border border-[#E4D5F7] bg-white/85 px-3 py-2 text-xs font-bold text-[#6844B8] shadow-sm transition hover:bg-white disabled:opacity-40"
         >
           <CheckCheck className="h-4 w-4" />
           Tout lire
         </button>
       </header>
 
-      <div className="sticky top-[64px] z-10 flex border-b border-gray-100 bg-white px-4">
-        <Link href="/messages" className="relative flex-1 py-3 text-center text-sm font-semibold text-gray-500">
+      <div className="sticky top-[64px] z-10 flex border-b border-[#E8DFF2] bg-white/95 px-4 shadow-[0_3px_12px_rgba(75,55,110,0.05)] backdrop-blur-lg">
+        <Link href="/messages" className="relative flex-1 py-3 text-center text-sm font-bold text-[#625A73] transition-colors hover:text-[#6844B8]">
           Messages
         </Link>
-        <Link href="/notifications" aria-current="page" className="relative flex-1 py-3 text-center text-sm font-extrabold text-gray-900">
+        <Link href="/notifications" aria-current="page" className="relative flex-1 py-3 text-center text-sm font-extrabold text-[#5B35A5]">
           Activités
-          <span className="absolute inset-x-5 bottom-0 h-[3px] rounded-full moshi-gradient" />
+          <span className="absolute inset-x-5 bottom-0 h-[3px] rounded-full bg-gradient-to-r from-[#F45AA5] via-[#9865E8] to-[#4FA3F7]" />
         </Link>
       </div>
 
@@ -428,15 +428,15 @@ export default function NotificationsPage() {
           <div className="space-y-3 py-2">{[1,2,3,4,5].map(n => <div key={n} className="h-[76px] animate-pulse rounded-2xl bg-white" />)}</div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center py-24 text-center">
-            <div className="mb-4 rounded-full bg-purple-100 p-5">
-              <Activity className="h-8 w-8 text-purple-600" />
+            <div className="mb-4 rounded-full bg-gradient-to-br from-[#FFE1EF] via-[#EDE2FF] to-[#DDEEFF] p-5 ring-1 ring-white shadow-sm">
+              <Activity className="h-8 w-8 text-[#7548C7]" />
             </div>
 
-            <h2 className="font-bold text-gray-900">
+            <h2 className="font-extrabold text-[#211B3A]">
               Aucune notification
             </h2>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-[#625A73]">
               Tes nouvelles notifications apparaîtront ici.
             </p>
           </div>
@@ -451,8 +451,10 @@ export default function NotificationsPage() {
 
               const content = (
                 <div
-                  className={`flex items-start gap-3 rounded-2xl border border-gray-100 p-4 shadow-sm transition ${
-                    item.read_at ? "bg-white" : "bg-purple-50"
+                  className={`flex items-start gap-3 rounded-2xl border p-4 shadow-[0_4px_16px_rgba(67,49,105,0.06)] transition ${
+                    item.read_at
+                      ? "border-[#E8E2F0] bg-white"
+                      : "border-[#DCCBF4] bg-gradient-to-r from-[#FFF5FA] via-[#F8F3FF] to-[#F1F8FF]"
                   }`}
                 >
                   <div className="relative shrink-0">
@@ -463,33 +465,33 @@ export default function NotificationsPage() {
                         className="h-11 w-11 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-purple-100">
-                        <Icon className="h-5 w-5 text-purple-600" />
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#FFE1EF] via-[#EDE2FF] to-[#DDEEFF] ring-1 ring-white">
+                        <Icon className="h-5 w-5 text-[#7548C7]" />
                       </div>
                     )}
 
-                    <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-white bg-purple-600 p-1">
+                    <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-white bg-gradient-to-br from-[#F45AA5] via-[#9865E8] to-[#4FA3F7] p-1">
                       <Icon className="h-3 w-3 text-white" />
                     </span>
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-gray-900">
+                    <p className="text-sm font-extrabold leading-snug text-[#211B3A]">
                       {item.title || "Nouvelle notification"}
                     </p>
-                    <p className="mt-0.5 text-sm text-gray-700">
+                    <p className="mt-0.5 text-sm leading-relaxed text-[#403852]">
                       {item.body || (item.actor_id
                         ? actorName + " a interagi avec toi."
                         : "Tu as une nouvelle notification.")}
                     </p>
 
-                    <p className="mt-1 text-xs text-gray-400">
+                    <p className="mt-1 text-xs font-medium text-[#716780]">
                       {timeAgo(item.created_at)}
                     </p>
                   </div>
 
                   {!item.read_at && (
-                    <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-purple-600" />
+                    <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-gradient-to-br from-[#F45AA5] via-[#9865E8] to-[#4FA3F7] ring-2 ring-white" />
                   )}
                 </div>
               );
@@ -538,7 +540,7 @@ export default function NotificationsPage() {
               await loadNotifications(userId, { append: true, before: oldest });
               setLoadingMore(false);
             }}
-            className="w-full rounded-xl border border-purple-200 bg-white px-4 py-3 text-sm font-semibold text-purple-700 disabled:opacity-50"
+            className="w-full rounded-xl border border-[#DCCBF4] bg-white px-4 py-3 text-sm font-bold text-[#6844B8] shadow-sm transition hover:bg-[#FBF8FF] disabled:opacity-50"
           >
             {loadingMore ? "Chargement…" : "Voir les notifications précédentes"}
           </button>
