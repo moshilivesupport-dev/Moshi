@@ -33,6 +33,9 @@ create index if not exists artist_conversion_requests_status_created_idx
   on public.artist_conversion_requests(status, created_at desc);
 create index if not exists artist_conversion_requests_user_created_idx
   on public.artist_conversion_requests(user_id, created_at desc);
+create unique index if not exists artist_conversion_requests_one_pending_per_user_idx
+  on public.artist_conversion_requests(user_id)
+  where status = 'pending';
 
 alter table public.artist_conversion_requests enable row level security;
 
