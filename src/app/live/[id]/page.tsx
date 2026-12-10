@@ -48,7 +48,6 @@ import LiveInvitePanel from "@/components/live/LiveInvitePanel";
 import LiveGuestManager from "@/components/live/LiveGuestManager";
 import LiveGuestRequestsPanel from "@/components/live/LiveGuestRequestsPanel";
 import LiveMatchPanel, { BoxingGloves } from "@/components/live/LiveMatchPanel";
-import LiveTapSync from "@/components/live/LiveTapSync";
 import LiveTopBar from "@/components/live/LiveTopBar";
 import LiveChatFeed from "@/components/live/LiveChatFeed";
 import LiveBottomBar from "@/components/live/LiveBottomBar";
@@ -105,6 +104,7 @@ interface ChatMessage {
   avatar: string | null;
   isGift?: boolean;
   isJoin?: boolean;
+  isActivity?: boolean;
   userId?: string;
   isVerified?: boolean;
 }
@@ -158,6 +158,7 @@ export default function LiveRoomPage() {
   const chatChannelRef = useRef<RealtimeChannel | null>(null);
   const giftChannelRef = useRef<RealtimeChannel | null>(null);
   const pendingGiftRequestRef = useRef<{ signature: string; requestId: string } | null>(null);
+  const activityLastNoticeRef = useRef(new Map<string, number>());
 
   const [live, setLive] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -340,86 +341,93 @@ export default function LiveRoomPage() {
     }
   }, [id, supabase]);
 
-  // GESTION DES J'AIME
+  const addLiveHeart = useCallback((x: number, y: number, colorStart = "#FF8FB1", colorEnd = "#9D7BEA") => {
+    if (moshiSettings.reducedMotion) return;
+    const heart: HeartParticle = {
+      id: Date.now() + Math.random(),
+      x: Math.max(12, Math.min(window.innerWidth - 12, x)),
+      y: Math.max(24, Math.min(window.innerHeight - 24, y)),
+      colorStart,
+      colorEnd,
+    };
+    setHearts((previous) => [...previous.slice(-35), heart]);
+    window.setTimeout(() => {
+      setHearts((previous) => previous.filter((item) => item.id !== heart.id));
+    }, 2200);
+  }, [moshiSettings.reducedMotion]);
+
+  const addLiveActivityNotice = (kind: "like" | "share", name: string, userId?: string, isVerified = false) => {
+    const key = `${kind}:${userId || name}`;
+    const now = Date.now();
+    const previousNotice = activityLastNoticeRef.current.get(key) || 0;
+    // Regroupe les tapotements rapides d'une même personne pour ne pas saturer le chat.
+    if (now - previousNotice < 2500) return;
+    activityLastNoticeRef.current.set(key, now);
+    const safeName = name || "Un spectateur";
+    const activity: ChatMessage = {
+      id: `activity-${kind}-${userId || safeName}-${now}`,
+      name: safeName,
+      text: kind === "like" ? "a envoyé des J’aime ❤️" : "a partagé le live ↗",
+      avatar: null,
+      userId,
+      isVerified,
+      isActivity: true,
+    };
+    setMessages((previous) => [...previous.slice(-99), activity]);
+  };
+
+  const broadcastLiveActivity = (kind: "like" | "share", x?: number, y?: number) => {
+    const payload = {
+      kind,
+      name: userName,
+      userId: currentUser?.id || null,
+      isVerified: isAdmin,
+      x: typeof x === "number" ? x / Math.max(1, window.innerWidth) : undefined,
+      y: typeof y === "number" ? y / Math.max(1, window.innerHeight) : undefined,
+    };
+    addLiveActivityNotice(kind, userName, currentUser?.id, isAdmin);
+    const channel = chatChannelRef.current;
+    if (channel) {
+      void channel.send({ type: "broadcast", event: "live_activity", payload })
+        .then((result) => {
+          if (result !== "ok") console.warn("Activité live non diffusée :", result);
+        })
+        .catch((error) => console.error("Diffusion activité live :", error));
+    }
+  };
+
+  // Un tap crée le cœur immédiatement, incrémente le compteur et diffuse la réaction aux autres spectateurs.
+  const registerLiveLike = (x: number, y: number) => {
+    addLiveHeart(x, y);
+    broadcastLiveActivity("like", x, y);
+    if (!currentUser || !id) return;
+    void supabase.rpc("increment_live_like", { p_live_id: id }).then(({ data, error }) => {
+      if (error) {
+        console.error("Erreur enregistrement J'aime :", error);
+        return;
+      }
+      setLikeCount(Number(data || 0));
+    });
+  };
+
+  // GESTION DES J'AIME : tap sur la vidéo ou sur le bouton cœur.
   const handleScreenTap = (e: MouseEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
-
     if (
       target.closest("button") ||
       target.closest("input") ||
       target.closest("a") ||
       target.closest("[data-no-heart]")
-    ) {
-      return;
-    }
-
-    const rect = e.currentTarget.getBoundingClientRect();
-
-    const gradients = [
-      { start: "#FF8FB1", end: "#9D7BEA" },
-      { start: "#FF8FB1", end: "#60A5FA" },
-      { start: "#FF7AA2", end: "#9D7BEA" },
-      { start: "#FFA3C0", end: "#9D7BEA" },
-    ];
-
-    const gradient =
-      gradients[Math.floor(Math.random() * gradients.length)];
-
-    const heart: HeartParticle = {
-      id: Date.now() + Math.random(),
-      // Les cœurs apparaissent toujours depuis le coin inférieur droit,
-      // indépendamment de la zone de l'écran touchée.
-      x: rect.width - 46,
-      y: rect.height - 112,
-      colorStart: gradient.start,
-      colorEnd: gradient.end,
-    };
-
-    if (!moshiSettings.reducedMotion) {
-      setHearts((previous) => [...previous, heart]);
-    }
-
-    if (currentUser && id) {
-      void supabase
-        .rpc("increment_live_like", {
-          p_live_id: id,
-        })
-        .then(({ data, error }) => {
-          if (error) {
-            console.error("Erreur enregistrement J'aime :", error);
-            return;
-          }
-
-          setLikeCount(Number(data || 0));
-        });
-    }
-
-    if (!moshiSettings.reducedMotion) {
-      window.setTimeout(() => {
-        setHearts((previous) =>
-          previous.filter((item) => item.id !== heart.id)
-        );
-      }, 2200);
-    }
+    ) return;
+    registerLiveLike(e.clientX, e.clientY);
   };
 
-  // LIKE VIA LE BOUTON CŒUR DE LA BARRE SPECTATEUR
-  const handleQuickLike = async () => {
-    if (!currentUser || !id) {
-      if (!currentUser) router.push("/auth/login");
+  const handleQuickLike = () => {
+    if (!currentUser) {
+      router.push("/auth/login");
       return;
     }
-
-    const { data, error } = await supabase.rpc("increment_live_like", {
-      p_live_id: id,
-    });
-
-    if (error) {
-      console.error("Erreur enregistrement J'aime :", error);
-      return;
-    }
-
-    setLikeCount(Number(data || 0));
+    registerLiveLike(window.innerWidth - 44, window.innerHeight - 150);
   };
 
   // CHARGEMENT DU LIVE ET DU PROFIL
@@ -724,6 +732,14 @@ export default function LiveRoomPage() {
         };
         setMessages((previous) => previous.some((item) => item.id === incoming.id) ? previous : [...previous, incoming]);
       })
+      .on("broadcast", { event: "live_activity" }, ({ payload }) => {
+        const activity = payload as { kind?: string; name?: string; userId?: string | null; isVerified?: boolean; x?: number; y?: number } | null;
+        if (!activity || (activity.kind !== "like" && activity.kind !== "share")) return;
+        if (activity.kind === "like" && typeof activity.x === "number" && typeof activity.y === "number") {
+          addLiveHeart(activity.x * window.innerWidth, activity.y * window.innerHeight);
+        }
+        addLiveActivityNotice(activity.kind, activity.name || "Un spectateur", activity.userId || undefined, activity.isVerified === true);
+      })
       .on("broadcast", { event: "delete_message" }, ({ payload }) => {
         const messageId = (payload as { messageId?: string } | null)?.messageId;
         if (!messageId) return;
@@ -799,7 +815,7 @@ export default function LiveRoomPage() {
       chatChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [id, supabase, userName, userAvatar, isAdmin]);
+  }, [id, supabase, userName, userAvatar, isAdmin, addLiveHeart]);
 
   useEffect(() => {
     if (!id) return;
@@ -1105,9 +1121,10 @@ export default function LiveRoomPage() {
     }
   };
 
-  // PARTAGER LE LIVE
+  // PARTAGER LE LIVE : prévenir les autres spectateurs seulement après un partage confirmé.
   const handleShare = async () => {
     const url = window.location.href;
+    const announceShare = () => broadcastLiveActivity("share");
 
     try {
       if (navigator.share) {
@@ -1116,10 +1133,12 @@ export default function LiveRoomPage() {
           text: "Rejoins-moi sur ce live Moshi !",
           url,
         });
+        announceShare();
       } else {
         await navigator.clipboard.writeText(url);
         setShareCopied(true);
         window.setTimeout(() => setShareCopied(false), 2000);
+        announceShare();
       }
     } catch (error) {
       if ((error as Error).name !== "AbortError") {
@@ -1127,6 +1146,7 @@ export default function LiveRoomPage() {
           await navigator.clipboard.writeText(url);
           setShareCopied(true);
           window.setTimeout(() => setShareCopied(false), 2000);
+          announceShare();
         } catch {
           alert(`Copie ce lien : ${url}`);
         }
@@ -1724,8 +1744,6 @@ export default function LiveRoomPage() {
       onClick={handleScreenTap}
       data-live-tap-area
     >
-      <LiveTapSync liveId={live.id} />
-
       <LiveKitRoomComponent
         roomName={`live-${live.id}`}
         participantName={userName}
@@ -1779,7 +1797,7 @@ export default function LiveRoomPage() {
         onClose={() => (isHost ? setIsEndLiveConfirmOpen(true) : router.back())}
       />
 
-      <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
         {hearts.map((heart) => {
           const gradientId = `heart-${String(heart.id).replace(
             /[^a-zA-Z0-9]/g,
@@ -1800,9 +1818,9 @@ export default function LiveRoomPage() {
                 width="38"
                 height="38"
                 viewBox="0 0 24 24"
-                className="animate-float-heart"
                 style={{
                   filter: `drop-shadow(0 0 8px ${heart.colorStart})`,
+                  animation: "moshi-live-heart 2.2s ease-out forwards",
                 }}
               >
                 <defs>
@@ -1822,11 +1840,13 @@ export default function LiveRoomPage() {
                   d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"
                   fill={`url(#${gradientId})`}
                 />
+                <Image src="/brand/moshi-mark.png" alt="" width={18} height={18} className="absolute -bottom-2 -right-2 rounded-full bg-black/70 p-0.5" unoptimized />
               </svg>
             </div>
           );
         })}
       </div>
+      <style jsx>{`@keyframes moshi-live-heart { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.35) rotate(-12deg); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15) rotate(8deg); } 75% { opacity: 1; transform: translate(-50%, -190%) scale(1) rotate(-5deg); } 100% { opacity: 0; transform: translate(-50%, -260%) scale(.8) rotate(10deg); } }`}</style>
 
       <LiveChatFeed
         liveId={live.id}
