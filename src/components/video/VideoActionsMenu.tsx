@@ -24,13 +24,13 @@ interface VideoActionsMenuProps {
   allowDownload: boolean;
 }
 
-export async function downloadWithWatermark(videoUrl: string, creatorUsername: string) {
+export async function downloadWithWatermark(videoUrl: string, _creatorUsername: string) {
   if (
     typeof MediaRecorder === "undefined" ||
     typeof HTMLCanvasElement.prototype.captureStream !== "function"
   ) {
     throw new Error(
-      "Ton navigateur ne permet pas le téléchargement filigrané."
+      "Ce navigateur ne prend pas en charge l’export vidéo filigrané. Essaie avec une version récente de Safari ou Chrome."
     );
   }
 
@@ -45,213 +45,184 @@ export async function downloadWithWatermark(videoUrl: string, creatorUsername: s
         "Le créateur n'autorise pas le téléchargement de cette vidéo."
       );
     }
-
     throw new Error("Impossible de récupérer cette vidéo.");
   }
 
   const originalBlob = await response.blob();
   const objectUrl = URL.createObjectURL(originalBlob);
   const video = document.createElement("video");
-
   video.src = objectUrl;
   video.playsInline = true;
-  video.muted = false;
   video.preload = "auto";
+  video.muted = false;
+
+  let canvasStream: MediaStream | null = null;
+  let audioContext: AudioContext | null = null;
+  let animationFrame = 0;
+  let recorder: MediaRecorder | null = null;
 
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadedmetadata = () => resolve();
-      video.onerror = () =>
-        reject(new Error("Impossible de lire cette vidéo."));
+      video.onerror = () => reject(new Error("Impossible de lire cette vidéo."));
     });
 
-    const width = video.videoWidth || 720;
-    const height = video.videoHeight || 1280;
+    // La sortie garde exactement les dimensions natives et la durée de la source.
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+    if (!width || !height || !Number.isFinite(video.duration)) {
+      throw new Error("Les dimensions ou la durée de cette vidéo sont invalides.");
+    }
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Impossible de préparer le filigrane.");
 
-    const context = canvas.getContext("2d");
+    canvasStream = canvas.captureStream(30);
 
-    if (!context) {
-      throw new Error("Impossible de préparer le filigrane.");
-    }
-
-    const canvasStream = canvas.captureStream(30);
-
+    // Récupère le son de la vidéo. captureStream() est préféré lorsqu’il existe ;
+    // Web Audio sert de solution de repli sur les navigateurs qui ne l’exposent pas.
     const videoWithCapture = video as HTMLVideoElement & {
       captureStream?: () => MediaStream;
       mozCaptureStream?: () => MediaStream;
     };
-
-    const capture =
-      videoWithCapture.captureStream ||
-      videoWithCapture.mozCaptureStream;
-
+    const capture = videoWithCapture.captureStream || videoWithCapture.mozCaptureStream;
+    let audioTracks: MediaStreamTrack[] = [];
     if (capture) {
-      const originalStream = capture.call(video);
-
-      originalStream.getAudioTracks().forEach((track) => {
-        canvasStream.addTrack(track);
-      });
+      try {
+        audioTracks = capture.call(video).getAudioTracks();
+      } catch {
+        audioTracks = [];
+      }
     }
 
+    if (audioTracks.length) {
+      audioTracks.forEach((track) => canvasStream?.addTrack(track));
+    } else if (typeof AudioContext !== "undefined") {
+      try {
+        audioContext = new AudioContext();
+        const source = audioContext.createMediaElementSource(video);
+        const destination = audioContext.createMediaStreamDestination();
+        source.connect(destination);
+        destination.stream.getAudioTracks().forEach((track) => canvasStream?.addTrack(track));
+        await audioContext.resume();
+      } catch (audioError) {
+        console.warn("Audio vidéo non disponible dans l’export :", audioError);
+      }
+    }
+
+    // MP4 en priorité sur Safari/iOS, WebM sur les navigateurs qui le préfèrent.
     const mimeTypes = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+      "video/mp4",
       "video/webm;codecs=vp9,opus",
       "video/webm;codecs=vp8,opus",
       "video/webm",
-      "video/mp4",
     ];
-
-    const mimeType = mimeTypes.find((type) =>
-      MediaRecorder.isTypeSupported(type)
-    );
-
+    const mimeType = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type));
     if (!mimeType) {
-      throw new Error(
-        "Format vidéo non pris en charge par ce navigateur."
-      );
+      throw new Error("Aucun format d’export vidéo compatible n’est disponible sur ce navigateur.");
     }
 
-    const recorder = new MediaRecorder(canvasStream, {
+    recorder = new MediaRecorder(canvasStream, {
       mimeType,
       videoBitsPerSecond: 5_000_000,
     });
-
     const chunks: BlobPart[] = [];
-
     recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) {
-        chunks.push(event.data);
-      }
+      if (event.data.size > 0) chunks.push(event.data);
     };
 
     const recordingFinished = new Promise<Blob>((resolve, reject) => {
-      recorder.onstop = () => {
-        resolve(
-          new Blob(chunks, {
-            type: recorder.mimeType || mimeType,
-          })
-        );
-      };
-
-      recorder.onerror = () => {
-        reject(new Error("Le téléchargement a échoué."));
-      };
+      if (!recorder) return reject(new Error("L’enregistrement n’a pas pu démarrer."));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder?.mimeType || mimeType }));
+      recorder.onerror = () => reject(new Error("L’export vidéo a échoué."));
     });
 
     const logo = new Image();
     logo.src = "/brand/moshi-logo.jpg";
     try {
       await logo.decode();
-    } catch (logoError) {
-      console.warn("Logo Moshi indisponible pour le filigrane :", logoError);
+    } catch {
+      throw new Error("Le logo Moshi est introuvable : export annulé pour éviter une vidéo sans filigrane.");
     }
 
-    let animationFrame = 0;
+    const padding = Math.max(18, Math.round(width * 0.025));
+    const logoMaxWidth = Math.round(width * 0.19);
+    const logoMaxHeight = Math.round(height * 0.052);
+    const logoScale = Math.min(
+      logoMaxWidth / logo.naturalWidth,
+      logoMaxHeight / logo.naturalHeight
+    );
+    const logoWidth = logo.naturalWidth * logoScale;
+    const logoHeight = logo.naturalHeight * logoScale;
+
+    // Le marquage Moshi change de coin périodiquement, sans ajouter de texte
+    // ni modifier le cadrage, le nombre d’images ou la durée du contenu original.
+    const positions = [
+      (x: number, y: number) => ({ x: padding, y: padding }),
+      (x: number, y: number) => ({ x: width - padding - logoWidth, y: padding }),
+      (x: number, y: number) => ({ x: padding, y: height - padding - logoHeight }),
+      (x: number, y: number) => ({ x: width - padding - logoWidth, y: height - padding - logoHeight }),
+    ];
 
     const drawFrame = () => {
-      if (video.ended || video.paused) return;
-
       context.drawImage(video, 0, 0, width, height);
 
-      const padding = Math.max(18, Math.round(width * 0.025));
-      const logoMaxWidth = Math.round(width * 0.24);
-      const logoMaxHeight = Math.round(height * 0.065);
-      // Le filigrane est la marque Moshi uniquement, jamais le nom du créateur.
-      const drawMoshiWatermark = () => {
-        context.save();
-        context.globalAlpha = 0.94;
-        if (logo.complete && logo.naturalWidth > 0) {
-          const ratio = Math.min(
-            logoMaxWidth / logo.naturalWidth,
-            logoMaxHeight / logo.naturalHeight
-          );
-          const logoWidth = logo.naturalWidth * ratio;
-          const logoHeight = logo.naturalHeight * ratio;
-          const x = width - padding - logoWidth;
-          const y = height - padding - logoHeight;
-          context.fillStyle = "rgba(0,0,0,0.34)";
-          const radius = Math.max(8, Math.round(logoHeight * 0.18));
-          context.beginPath();
-          context.roundRect(
-            x - padding * 0.35,
-            y - padding * 0.2,
-            logoWidth + padding * 0.7,
-            logoHeight + padding * 0.4,
-            radius
-          );
-          context.fill();
-          context.drawImage(logo, x, y, logoWidth, logoHeight);
-        } else {
-          const fontSize = Math.max(20, Math.round(width * 0.035));
-          context.textAlign = "right";
-          context.textBaseline = "bottom";
-          context.shadowColor = "rgba(0,0,0,0.85)";
-          context.shadowBlur = 7;
-          context.fillStyle = "#ffffff";
-          context.font = `bold ${fontSize}px Arial`;
-          context.fillText("MOSHI", width - padding, height - padding);
-        }
-        context.restore();
-      };
-
-      drawMoshiWatermark();
+      const positionIndex = Math.floor(Math.max(0, video.currentTime) / 4) % positions.length;
+      const position = positions[positionIndex](width, height);
       context.save();
-      context.textAlign = "left";
-      context.textBaseline = "bottom";
-      context.shadowColor = "rgba(0,0,0,0.85)";
-      context.shadowBlur = 7;
-      context.fillStyle = "#ffffff";
-      context.font = `bold ${Math.max(16, Math.round(width * 0.022))}px Arial`;
-      context.fillText("@" + creatorUsername.replace(/[^\\p{L}\\p{N}_.-]/gu, "").slice(0,40), padding, height - padding);
+      context.globalAlpha = 0.82;
+      context.shadowColor = "rgba(0,0,0,0.55)";
+      context.shadowBlur = Math.max(5, Math.round(width * 0.008));
+      context.drawImage(logo, position.x, position.y, logoWidth, logoHeight);
       context.restore();
 
-      animationFrame = requestAnimationFrame(drawFrame);
+      if (!video.ended) animationFrame = requestAnimationFrame(drawFrame);
     };
 
     video.currentTime = 0;
-    await video.play();
-
     recorder.start(250);
+    await video.play();
     drawFrame();
 
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       video.onended = () => resolve();
+      video.onerror = () => reject(new Error("La lecture de la vidéo a été interrompue pendant l’export."));
     });
 
     cancelAnimationFrame(animationFrame);
-
-    if (recorder.state !== "inactive") {
-      recorder.stop();
-    }
-
+    if (recorder.state !== "inactive") recorder.stop();
     const finalBlob = await recordingFinished;
+    if (!finalBlob.size) throw new Error("Le fichier exporté est vide.");
 
-    if (!finalBlob.size) {
-      throw new Error("Le fichier téléchargé est vide.");
-    }
-
-    const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+    const isMp4 = (recorder.mimeType || mimeType).includes("mp4");
+    const extension = isMp4 ? "mp4" : "webm";
     const downloadUrl = URL.createObjectURL(finalBlob);
     const anchor = document.createElement("a");
-
     anchor.href = downloadUrl;
     anchor.download = `moshi-video.${extension}`;
-
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-
-    window.setTimeout(() => {
-      URL.revokeObjectURL(downloadUrl);
-    }, 30000);
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+  } catch (error) {
+    if (animationFrame) cancelAnimationFrame(animationFrame);
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.stop(); } catch { /* arrêt déjà effectué */ }
+    }
+    throw error;
   } finally {
     video.pause();
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(objectUrl);
+    canvasStream?.getTracks().forEach((track) => track.stop());
+    if (audioContext && audioContext.state !== "closed") {
+      try { await audioContext.close(); } catch { /* fermeture best effort */ }
+    }
   }
 }
 
