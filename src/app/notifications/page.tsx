@@ -386,7 +386,7 @@ export default function NotificationsPage() {
 
           <div>
             <h1 className="text-lg font-bold text-gray-900">
-              Notifications
+              Activités
             </h1>
 
             <p className="text-xs text-gray-500">
@@ -406,7 +406,17 @@ export default function NotificationsPage() {
         </button>
       </header>
 
-      <section className="mx-auto max-w-xl space-y-3 px-4 py-4">
+      <div className="sticky top-[64px] z-10 flex border-b border-gray-100 bg-white px-4">
+        <Link href="/messages" className="relative flex-1 py-3 text-center text-sm font-semibold text-gray-500">
+          Messages
+        </Link>
+        <Link href="/notifications" aria-current="page" className="relative flex-1 py-3 text-center text-sm font-extrabold text-gray-900">
+          Activités
+          <span className="absolute inset-x-5 bottom-0 h-[3px] rounded-full moshi-gradient" />
+        </Link>
+      </div>
+
+      <section className="mx-auto max-w-xl space-y-3 px-4 py-4>
         {error && (
           <div role="alert" className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">
             <p>{error === "Connecte-toi pour consulter tes notifications." ? error : "Impossible de charger tes notifications"}</p>
