@@ -124,7 +124,7 @@ export default function LiveChatFeed({
         className="pointer-events-none absolute left-3 z-30 isolate flex min-h-0 max-h-[34dvh] w-[min(76%,340px)] flex-col items-start justify-end gap-2 overflow-x-hidden overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_top,black_80%,transparent_100%)] [scrollbar-width:none]"
       >
         {pinned && (
-          <div className="pointer-events-auto flex w-fit max-w-full items-start gap-2 rounded-2xl border border-moshi-pink/40 bg-gradient-to-r from-moshi-pink/45 to-moshi-purple/45 px-3 py-2 text-white backdrop-blur-md">
+          <div className="pointer-events-auto flex w-fit max-w-full shrink-0 items-start gap-2 rounded-2xl border border-moshi-pink/40 bg-gradient-to-r from-moshi-pink/45 to-moshi-purple/45 px-3 py-2 text-white backdrop-blur-md">
             <Pin size={13} className="mt-0.5 shrink-0 text-white" />
             <p className="min-w-0 break-words text-[12.5px] leading-snug">
               <span className="mr-1 font-extrabold">{pinned.name}</span>
