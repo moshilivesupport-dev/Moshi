@@ -24,7 +24,8 @@ export async function PATCH(request:Request){
   const body=await request.json();const type=body.type==="comment"?"comment":body.type==="content"?"content":"video";const id=String(body.id||"");const status=String(body.status||"");
   if(!id||!["reviewing","actioned","dismissed","resolved","rejected","pending"].includes(status))return NextResponse.json({error:"Mise à jour invalide."},{status:400});
   const admin=createAdminClient();const table=type==="content"?"content_reports":type==="comment"?"video_comment_reports":"video_reports";
-  const {error}=await admin.from(table).update({status}).eq("id",id);if(error)throw error;
+  const updatePayload=type==="content"?{status,resolved_by:user.id}:{status};
+  const {error}=await admin.from(table).update(updatePayload).eq("id",id);if(error)throw error;
   return NextResponse.json({success:true});
  }catch(error){console.error("Mise à jour modération:",error);return NextResponse.json({error:"Impossible de mettre à jour ce signalement."},{status:500});}
 }
