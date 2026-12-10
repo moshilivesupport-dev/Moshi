@@ -45,7 +45,41 @@ export default function MessagesPage() {
   const [showNewMessage, setShowNewMessage] = useState(false);
   const [username, setUsername] = useState("");
   const [currentUserId, setCurrentUserId] = useState("");
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const refresh = async (userId: string) => {
+      const { count, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .is("read_at", null);
+      if (!error && active) setUnreadNotificationCount(count ?? 0);
+    };
+    const initialize = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active) return;
+      if (!user) { setUnreadNotificationCount(0); return; }
+      await refresh(user.id);
+      if (!active) return;
+      channel = supabase
+        .channel("messages-notification-count-" + user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, () => void refresh(user.id))
+        .subscribe();
+    };
+    void initialize();
+    const interval = window.setInterval(() => {
+      void supabase.auth.getUser().then(({ data: { user } }) => { if (user) void refresh(user.id); });
+    }, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [supabase]);
 
   const loadConversations = useCallback(async () => {
     setError("");
@@ -434,6 +468,21 @@ export default function MessagesPage() {
           />
         </div>
       </MoshiAppHeader>
+
+      <div className="sticky top-0 z-20 flex border-b border-gray-100 bg-white px-4 pt-2">
+        <Link href="/messages" aria-current="page" className="relative flex-1 py-3 text-center text-sm font-extrabold text-gray-900">
+          Messages
+          <span className="absolute inset-x-5 bottom-0 h-[3px] rounded-full moshi-gradient" />
+        </Link>
+        <Link href="/notifications" className="relative flex flex-1 items-center justify-center gap-2 py-3 text-sm font-semibold text-gray-500 transition hover:text-gray-900">
+          Activités
+          {unreadNotificationCount > 0 && (
+            <span className="flex min-h-5 min-w-5 items-center justify-center rounded-full bg-[#FF2D55] px-1.5 text-[10px] font-extrabold leading-none text-white">
+              {unreadNotificationCount > 99 ? "99+" : unreadNotificationCount}
+            </span>
+          )}
+        </Link>
+      </div>
 
       <div className="bg-white border-b border-gray-100 px-4 py-3">
         <StoriesBar />
