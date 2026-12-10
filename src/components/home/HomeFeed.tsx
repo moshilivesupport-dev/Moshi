@@ -414,6 +414,12 @@ export default function HomeFeed({
   const [activeCommentsVideoId, setActiveCommentsVideoId] =
     useState<string | null>(null);
   const [activeShareVideoId, setActiveShareVideoId] = useState<string | null>(null);
+  const [activeSoundItem, setActiveSoundItem] = useState<FeedItem | null>(null);
+  const [activeSound, setActiveSound] = useState<{ id: string; title: string; artist: string | null; audio_url: string | null; duration: number | null; usage_count: number | null } | null>(null);
+  const [soundFavorite, setSoundFavorite] = useState(false);
+  const [soundBusy, setSoundBusy] = useState(false);
+  const [soundLoading, setSoundLoading] = useState(false);
+  const [soundError, setSoundError] = useState("");
   const [communitySelectedVideoId, setCommunitySelectedVideoId] = useState<string | null>(null);
   const communityGridRef = useRef<HTMLDivElement | null>(null);
   const communityGridPositionRef = useRef(0);
@@ -1286,6 +1292,45 @@ export default function HomeFeed({
     }
   };
 
+  const openSoundActions = async (item: FeedItem) => {
+    setActiveSoundItem(item); setActiveSound(null); setSoundFavorite(false); setSoundError("");
+    if (!item.sound_id) return;
+    setSoundLoading(true);
+    try {
+      const [{ data: sound, error: soundError }, auth] = await Promise.all([
+        supabase.from("sounds").select("id,title,artist,audio_url,duration,usage_count").eq("id", item.sound_id).maybeSingle(),
+        supabase.auth.getUser(),
+      ]);
+      if (soundError) throw soundError;
+      if (!sound) { setSoundError("Ce son n’est plus disponible."); return; }
+      setActiveSound(sound);
+      if (auth.data.user) {
+        const { data: favorite, error: favoriteError } = await supabase.from("sound_favorites").select("sound_id").eq("sound_id", sound.id).eq("user_id", auth.data.user.id).maybeSingle();
+        if (favoriteError) console.warn("État favori du son indisponible :", favoriteError);
+        setSoundFavorite(!!favorite);
+      }
+    } catch (error) {
+      console.error("Ouverture des actions du son :", error);
+      setSoundError("Impossible de charger les informations de ce son.");
+    } finally { setSoundLoading(false); }
+  };
+
+  const toggleSoundFavorite = async () => {
+    if (!activeSound || soundBusy) return;
+    if (!currentUser) { router.push("/auth/login"); return; }
+    const wasFavorite = soundFavorite;
+    setSoundBusy(true); setSoundFavorite(!wasFavorite); setSoundError("");
+    try {
+      const result = wasFavorite
+        ? await supabase.from("sound_favorites").delete().eq("sound_id", activeSound.id).eq("user_id", currentUser.id)
+        : await supabase.from("sound_favorites").insert({ sound_id: activeSound.id, user_id: currentUser.id });
+      if (result.error) throw result.error;
+    } catch (error) {
+      console.error("Favori du son :", error); setSoundFavorite(wasFavorite);
+      setSoundError("Impossible de modifier ce favori. Réessaie.");
+    } finally { setSoundBusy(false); }
+  };
+
   const hideFromFeed = async (videoId: string) => {
     if (!currentUser) return;
     const { error } = await supabase.from("video_hidden").upsert({ video_id: videoId, user_id: currentUser.id, reason: "not_interested" });
@@ -1502,9 +1547,9 @@ export default function HomeFeed({
                 <svg viewBox="0 0 32 32" className="h-8 w-8 fill-white" aria-hidden="true"><path d="M18.2 3.2a1.7 1.7 0 0 0-2.4 2.4l4.1 4.1h-7.1C7 9.7 2.4 14.3 2.4 20.1c0 4.1 2.3 7.6 5.7 9.4-1.5-2.2-2.2-4.6-2.2-7 0-4.8 3.9-8.7 8.7-8.7h5.3l-4.1 4.1a1.7 1.7 0 1 0 2.4 2.4l7.1-7.1a1.7 1.7 0 0 0 0-2.4z"/></svg>
                 <span className="text-[12px] font-extrabold leading-none">{formatNumber(item.share_count || 0)}</span>
               </button>
-              <Link href={item.sound_id ? "/sounds/" + item.sound_id : "/profile/" + item.user_id} onClick={event => event.stopPropagation()} aria-label={item.sound_id ? "Ouvrir la page du son" : "Ouvrir le profil du créateur"} className="mt-0.5 flex h-12 w-12 animate-[spin_8s_linear_infinite] items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
-                {author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover"/> : <span className="text-lg font-bold">M</span>}
-              </Link>
+              <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.preventDefault(); event.stopPropagation(); void openSoundActions(item); }} aria-label="Actions du son de la vidéo" className="mt-0.5 flex h-12 w-12 animate-[spin_8s_linear_infinite] items-center justify-center overflow-hidden rounded-full border-2 border-white/80 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400 text-white shadow-lg">
+                {item.sound_id ? <Music2 size={23}/> : author?.avatar_url ? <Image src={author.avatar_url} alt="" width={48} height={48} className="h-full w-full rounded-full object-cover"/> : <span className="text-lg font-bold">M</span>}
+              </button>
             </div>
 
             <div className="absolute bottom-[calc(112px+env(safe-area-inset-bottom))] left-[14px] right-[78px] z-20 space-y-1.5">
@@ -1523,12 +1568,27 @@ export default function HomeFeed({
                   {renderCaption(item.caption)}
                 </p>
               )}
-              {item.sound_title && <Link href={item.sound_id ? "/sounds/"+item.sound_id : "#"} onClick={event=>event.stopPropagation()} className="flex max-w-full items-center gap-2 overflow-hidden text-xs font-semibold text-white drop-shadow"><span>♫</span><span className="truncate">{item.sound_title}</span></Link>}
+              {item.sound_title && <button type="button" onPointerDown={event => event.stopPropagation()} onClick={event => { event.preventDefault(); event.stopPropagation(); void openSoundActions(item); }} className="flex max-w-full items-center gap-2 overflow-hidden text-left text-xs font-semibold text-white drop-shadow"><span>♫</span><span className="truncate">{item.sound_title}</span></button>}
             </div>
           </FeedVideo>
         );
       })}
 
+      {activeSoundItem && (
+        <div className="fixed inset-0 z-[90] flex flex-col justify-end bg-black/55 backdrop-blur-[2px]" onPointerDown={event => event.stopPropagation()} onClick={event => { if (event.target === event.currentTarget) setActiveSoundItem(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="feed-sound-title" className="max-h-[78dvh] overflow-y-auto rounded-t-[28px] border-t border-white/10 bg-[#111014] px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-4 text-white shadow-2xl">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/25"/>
+            <header className="mb-5 flex items-center justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-wider text-white/45">Son de la vidéo</p><h2 id="feed-sound-title" className="mt-1 text-lg font-extrabold">Détails du son</h2></div><button type="button" onClick={() => setActiveSoundItem(null)} aria-label="Fermer" className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-xl">×</button></header>
+            {soundLoading ? <div className="flex items-center justify-center py-10"><span className="h-7 w-7 animate-spin rounded-full border-2 border-white/30 border-t-white"/></div> : activeSound ? <>
+              <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.06] p-4"><div className="flex h-16 w-16 shrink-0 animate-[spin_8s_linear_infinite] items-center justify-center rounded-full border-4 border-white/20 bg-gradient-to-br from-violet-500 via-pink-500 to-sky-400"><Music2 size={25}/></div><div className="min-w-0 flex-1"><p className="truncate text-base font-bold">{activeSound.title}</p><p className="mt-1 truncate text-sm text-white/60">{activeSound.artist || "Créateur Moshi"}</p><p className="mt-1 text-[11px] text-white/45">{formatNumber(Number(activeSound.usage_count || 0))} utilisations{activeSound.duration ? " · " + Math.floor(activeSound.duration / 60) + ":" + String(activeSound.duration % 60).padStart(2, "0") : ""}</p></div></div>
+              {activeSound.audio_url && <audio controls preload="none" src={activeSound.audio_url} className="mt-3 w-full"/>}
+              <button type="button" onClick={() => void toggleSoundFavorite()} disabled={soundBusy} aria-pressed={soundFavorite} className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white/[0.07] px-4 py-4 text-left text-sm font-semibold disabled:opacity-50"><Bookmark size={20} className={soundFavorite ? "fill-pink-400 text-pink-400" : "text-white"}/><span className="flex-1">{soundFavorite ? "Dans mes favoris" : "Ajouter aux favoris"}</span>{soundFavorite && <Check size={18} className="text-pink-400"/>}</button>
+              <button type="button" onClick={() => router.push("/create?soundId=" + encodeURIComponent(activeSound.id))} className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 px-4 py-4 text-sm font-extrabold"><Plus size={19}/> Utiliser ce son</button>
+            </> : !activeSoundItem.sound_id ? <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4"><p className="font-semibold">Audio original de la vidéo</p><p className="mt-1 text-sm leading-relaxed text-white/60">Cette vidéo n’a pas de son séparé dans le catalogue Moshi. Les options de favoris et de réutilisation ne sont donc pas disponibles pour cette piste.</p></div> : <p className="rounded-2xl bg-white/[0.06] p-4 text-sm text-white/65">{soundError || "Les informations de ce son ne sont pas disponibles."}</p>}
+            {soundError && activeSound && <p role="alert" className="mt-3 text-xs text-rose-300">{soundError}</p>}
+          </section>
+        </div>
+      )}
       {activeShareVideoId && (
         <SendToSheet
           videoId={activeShareVideoId}
