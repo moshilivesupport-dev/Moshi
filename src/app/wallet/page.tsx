@@ -95,7 +95,18 @@ export default function WalletPage() {
   const [purchasedBalance, setPurchasedBalance] = useState(0);
   const [bonusBalance, setBonusBalance] = useState(0);
   const [coinDebtBalance, setCoinDebtBalance] = useState(0);
+  const [earnedCoinsBalance, setEarnedCoinsBalance] = useState(0);
   const [topupHistory, setTopupHistory] = useState<CoinTopupHistory[]>([]);
+  const [walletActivity, setWalletActivity] = useState<any[]>([]);
+  const [withdrawalHistory, setWithdrawalHistory] = useState<any[]>([]);
+  const [giftConvertAmount, setGiftConvertAmount] = useState("");
+  const [withdrawalAmount, setWithdrawalAmount] = useState("");
+  const [withdrawalMethod, setWithdrawalMethod] = useState("TMONEY_TG");
+  const [withdrawalPhone, setWithdrawalPhone] = useState("");
+  const [convertingGifts, setConvertingGifts] = useState(false);
+  const [requestingWithdrawal, setRequestingWithdrawal] = useState(false);
+  const [walletActionError, setWalletActionError] = useState("");
+  const [walletActionNotice, setWalletActionNotice] = useState("");
   const [packs, setPacks] = useState<CoinPack[]>([]);
   const [currencies, setCurrencies] = useState<CryptoCurrency[]>([]);
 
@@ -152,10 +163,12 @@ export default function WalletPage() {
           { data: wallet, error: walletError },
           { data: packData, error: packError },
           { data: topupRows, error: topupHistoryError },
+          { data: activityRows, error: activityError },
+          { data: withdrawalRows, error: withdrawalError },
         ] = await Promise.all([
           supabase
             .from("wallets")
-            .select("balance,coins_balance,purchased_coins_balance,bonus_coins_balance,coin_debt_balance")
+            .select("balance,coins_balance,purchased_coins_balance,bonus_coins_balance,earned_coins_balance,coin_debt_balance")
             .eq("user_id", user.id)
             .maybeSingle(),
 
@@ -171,11 +184,28 @@ export default function WalletPage() {
             .eq("user_id", user.id)
             .order("created_at", { ascending: false })
             .limit(30),
+
+          supabase
+            .from("wallet_transactions")
+            .select("id,type,amount,currency,status,description,created_at,reference")
+            .eq("user_id", user.id)
+            .in("type", ["gift_earning", "gift_conversion_out", "gift_conversion_in", "withdrawal_request", "withdrawal_refund"])
+            .order("created_at", { ascending: false })
+            .limit(30),
+
+          supabase
+            .from("withdrawals")
+            .select("id,amount,currency,method,destination,status,reference,admin_note,created_at,updated_at,processed_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .limit(20),
         ]);
 
         if (walletError) throw walletError;
         if (packError) throw packError;
         if (topupHistoryError) console.warn("Historique des recharges indisponible :", topupHistoryError);
+        if (activityError) console.warn("Historique du portefeuille indisponible :", activityError);
+        if (withdrawalError) console.warn("Historique des retraits indisponible :", withdrawalError);
 
         // Restaurer toute réservation active,
         // même si NOWPayments n'a pas encore renvoyé l'adresse.
@@ -247,7 +277,10 @@ export default function WalletPage() {
         setPurchasedBalance(Number(wallet?.purchased_coins_balance ?? 0));
         setBonusBalance(Number(wallet?.bonus_coins_balance ?? 0));
         setCoinDebtBalance(Number(wallet?.coin_debt_balance ?? 0));
+        setEarnedCoinsBalance(Number(wallet?.earned_coins_balance ?? 0));
         setTopupHistory((topupRows || []).map((row: any) => ({ id: row.id, created_at: row.created_at, coins: Number(row.coins || 0), bonus: Number(row.bonus || 0), offer_bonus: Number(row.offer_bonus || 0), debt_recovered: Number(row.debt_recovered || 0), amount_xof: Number(row.amount_xof || 0), status: String(row.status || ""), pack_name: row.coin_packs?.name || "Montant personnalisé" })));
+        setWalletActivity(activityRows || []);
+        setWithdrawalHistory(withdrawalRows || []);
 
         setPacks(
           (packData ?? []).map((pack) => ({
@@ -611,6 +644,70 @@ export default function WalletPage() {
     "refunded",
   ].includes(currentStatus);
 
+  const convertGiftEarnings = async () => {
+    const amount = Math.floor(Number(giftConvertAmount || xofBalance));
+    if (!Number.isFinite(amount) || amount < 1 || amount > xofBalance) {
+      setWalletActionError("Saisis un montant valide inférieur ou égal à ton solde disponible.");
+      return;
+    }
+
+    setConvertingGifts(true);
+    setWalletActionError("");
+    setWalletActionNotice("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("convert_creator_gift_balance_to_coins", {
+        p_amount_xof: amount,
+        p_request_id: crypto.randomUUID(),
+      });
+      if (rpcError) throw rpcError;
+      const result = data as { coins_credited?: number };
+      setWalletActionNotice(
+        `Conversion réussie : ${formatMoney(amount)} FCFA convertis en ${formatMoney(Number(result?.coins_credited || 0))} Coins.`
+      );
+      setGiftConvertAmount("");
+      await loadWallet(true);
+    } catch (err) {
+      setWalletActionError(err instanceof Error ? err.message : "Impossible de convertir tes revenus.");
+    } finally {
+      setConvertingGifts(false);
+    }
+  };
+
+  const submitCreatorWithdrawal = async () => {
+    const amount = Math.floor(Number(withdrawalAmount));
+    if (!Number.isFinite(amount) || amount < 750 || amount > xofBalance) {
+      setWalletActionError(`Le retrait doit être compris entre 750 et ${formatMoney(xofBalance)} FCFA.`);
+      return;
+    }
+    if (!withdrawalPhone.trim()) {
+      setWalletActionError("Renseigne le numéro Mobile Money à créditer.");
+      return;
+    }
+
+    setRequestingWithdrawal(true);
+    setWalletActionError("");
+    setWalletActionNotice("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("request_creator_withdrawal", {
+        p_amount_xof: amount,
+        p_method: withdrawalMethod,
+        p_phone: withdrawalPhone.trim(),
+        p_request_id: crypto.randomUUID(),
+      });
+      if (rpcError) throw rpcError;
+      const result = data as { withdrawal_id?: string; status?: string };
+      setWalletActionNotice(
+        `Demande de retrait créée. Référence : ${result?.withdrawal_id || "enregistrée"}. Le solde est réservé pendant le traitement.`
+      );
+      setWithdrawalAmount("");
+      await loadWallet(true);
+    } catch (err) {
+      setWalletActionError(err instanceof Error ? err.message : "Impossible de créer la demande de retrait.");
+    } finally {
+      setRequestingWithdrawal(false);
+    }
+  };
+
   // --------------------------------------------------
   // FERMETURE DE LA VUE PAIEMENT
   // --------------------------------------------------
@@ -704,7 +801,7 @@ export default function WalletPage() {
             Tes coins disponibles sur Moshi
           </p>
           <p className="relative mt-1 text-[11px] font-semibold text-white/85">
-            {formatMoney(purchasedBalance)} achetés · {formatMoney(bonusBalance)} bonus
+            {formatMoney(purchasedBalance)} achetés · {formatMoney(bonusBalance)} bonus · {formatMoney(earnedCoinsBalance)} convertis
           </p>
           {coinDebtBalance > 0 && <p className="relative mt-1 text-[11px] font-semibold text-white/90">{formatMoney(coinDebtBalance)} coins à régulariser sur les prochaines recharges</p>}
 
@@ -729,11 +826,127 @@ export default function WalletPage() {
               {formatMoney(xofBalance)} <span className="text-sm font-semibold text-gray-500">FCFA</span>
             </p>
             <p className="mt-1 text-xs text-gray-500">
-              Revenus disponibles issus des cadeaux reçus en live.
+              Revenus disponibles après la commission Moshi. Choisis une conversion en Coins ou une demande de retrait.
             </p>
+
+            <div className="mt-5 rounded-2xl border border-violet-100 bg-violet-50/70 p-4">
+              <div className="flex items-center gap-2 text-violet-800">
+                <Coins className="h-5 w-5" />
+                <h3 className="text-sm font-extrabold">Convertir en Coins</h3>
+              </div>
+              <label className="mt-3 block text-xs font-semibold text-gray-600" htmlFor="gift-convert-amount">Montant à convertir (FCFA)</label>
+              <input
+                id="gift-convert-amount"
+                type="number"
+                min="1"
+                max={xofBalance}
+                step="1"
+                inputMode="numeric"
+                value={giftConvertAmount}
+                onChange={(event) => setGiftConvertAmount(event.target.value)}
+                placeholder={String(xofBalance)}
+                className="mt-1 h-11 w-full rounded-xl border border-violet-200 bg-white px-3 text-sm font-bold text-gray-900 outline-none focus:border-violet-500"
+              />
+              <p className="mt-1 text-[11px] text-gray-500">Taux Moshi actuel : 750 FCFA = 1 000 Coins. Laisse vide pour convertir tout le solde.</p>
+              <button
+                type="button"
+                onClick={() => void convertGiftEarnings()}
+                disabled={convertingGifts || requestingWithdrawal || xofBalance < 1}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-fuchsia-600 via-violet-600 to-sky-500 px-4 text-sm font-extrabold text-white disabled:opacity-50"
+              >
+                {convertingGifts ? <Loader2 size={17} className="animate-spin" /> : <Coins size={17} />}
+                {convertingGifts ? "Conversion..." : "Convertir mes cadeaux"}
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4">
+              <div className="flex items-center gap-2 text-emerald-800">
+                <Wallet className="h-5 w-5" />
+                <h3 className="text-sm font-extrabold">Retirer vers Mobile Money</h3>
+              </div>
+              <label className="mt-3 block text-xs font-semibold text-gray-600" htmlFor="withdrawal-amount">Montant à retirer (FCFA)</label>
+              <input
+                id="withdrawal-amount"
+                type="number"
+                min="750"
+                max={xofBalance}
+                step="1"
+                inputMode="numeric"
+                value={withdrawalAmount}
+                onChange={(event) => setWithdrawalAmount(event.target.value)}
+                placeholder="750"
+                className="mt-1 h-11 w-full rounded-xl border border-emerald-200 bg-white px-3 text-sm font-bold text-gray-900 outline-none focus:border-emerald-500"
+              />
+              <label className="mt-3 block text-xs font-semibold text-gray-600" htmlFor="withdrawal-operator">Opérateur</label>
+              <select
+                id="withdrawal-operator"
+                value={withdrawalMethod}
+                onChange={(event) => setWithdrawalMethod(event.target.value)}
+                className="mt-1 h-11 w-full rounded-xl border border-emerald-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-emerald-500"
+              >
+                <option value="TMONEY_TG">TMoney — Togo</option>
+                <option value="MOOV_TG">Moov Money — Togo</option>
+              </select>
+              <label className="mt-3 block text-xs font-semibold text-gray-600" htmlFor="withdrawal-phone">Numéro Mobile Money</label>
+              <input
+                id="withdrawal-phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={withdrawalPhone}
+                onChange={(event) => setWithdrawalPhone(event.target.value)}
+                placeholder="Ex. 90 00 00 00"
+                className="mt-1 h-11 w-full rounded-xl border border-emerald-200 bg-white px-3 text-sm text-gray-900 outline-none focus:border-emerald-500"
+              />
+              <p className="mt-1 text-[11px] text-gray-500">Minimum : 750 FCFA. Le montant est réservé immédiatement et restitué si la demande est refusée.</p>
+              <button
+                type="button"
+                onClick={() => void submitCreatorWithdrawal()}
+                disabled={requestingWithdrawal || convertingGifts || xofBalance < 750}
+                className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-extrabold text-white disabled:opacity-50"
+              >
+                {requestingWithdrawal ? <Loader2 size={17} className="animate-spin" /> : <Wallet size={17} />}
+                {requestingWithdrawal ? "Envoi de la demande..." : "Demander le retrait"}
+              </button>
+            </div>
+
+            {walletActionError && <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">{walletActionError}</p>}
+            {walletActionNotice && <p className="mt-3 rounded-xl border border-green-200 bg-green-50 p-3 text-xs font-semibold text-green-800">{walletActionNotice}</p>}
           </section>
         )}
       </div>
+
+      {(withdrawalHistory.length > 0 || walletActivity.length > 0) && (
+        <section className="mx-6 mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="mb-3 text-sm font-extrabold text-moshi-text">Historique des cadeaux et retraits</h2>
+          {withdrawalHistory.length > 0 && (
+            <div className="mb-4 space-y-3">
+              {withdrawalHistory.map((item) => (
+                <div key={item.id} className="flex items-start justify-between gap-3 border-b border-gray-100 pb-3 last:border-0">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-moshi-text">Retrait {item.method === "TMONEY_TG" ? "TMoney" : item.method === "MOOV_TG" ? "Moov Money" : item.method || "Mobile Money"}</p>
+                    <p className="mt-0.5 text-[10px] text-gray-500">{item.destination?.phone || "Numéro non renseigné"} · {new Date(item.created_at).toLocaleString("fr-FR")}</p>
+                    {item.admin_note && <p className="mt-1 text-[10px] text-violet-700">{item.admin_note}</p>}
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs font-extrabold text-moshi-text">{formatMoney(Number(item.amount || 0))} FCFA</p>
+                    <p className="text-[10px] font-semibold text-gray-500">{item.status === "pending" ? "En attente" : item.status === "approved" ? "Approuvé" : item.status === "paid" ? "Payé" : item.status === "rejected" ? "Refusé — solde restitué" : item.status}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {walletActivity.slice(0, 12).map((item) => (
+            <div key={item.id} className="flex items-start justify-between gap-3 border-t border-gray-100 py-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-moshi-text">{item.description || item.type}</p>
+                <p className="text-[10px] text-gray-500">{new Date(item.created_at).toLocaleString("fr-FR")} · {item.status}</p>
+              </div>
+              <p className="shrink-0 text-xs font-bold text-gray-700">{formatMoney(Number(item.amount || 0))} {item.currency}</p>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* HISTORIQUE DES RECHARGES MOBILE MONEY */}
       <section className="mx-6 mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
