@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, Check, Music2, Play, Plus, Share2 } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Bookmark, Check, Music2, Play, Plus, Share2, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 
 type Sound = { id: string; title: string; artist: string | null; audio_url: string | null; duration: number | null; usage_count: number | null };
-type Video = { id: string; user_id: string; caption: string | null; thumbnail_url: string | null; like_count: number | null; created_at: string; profiles?: { username: string | null; avatar_url: string | null; full_name: string | null } | null };
+type Video = { id: string; user_id: string; caption: string | null; thumbnail_url: string | null; like_count: number | null; created_at: string; profiles?: { username: string | null; avatar_url: string | null; full_name: string | null; artist_status?: string | null } | null };
 
 export default function SoundPageContent() {
   const params = useParams<{ id: string }>();
@@ -23,6 +24,7 @@ export default function SoundPageContent() {
   const [error, setError] = useState("");
   const [activeVideo, setActiveVideo] = useState<Video | null>(null);
   const [originalVideoId, setOriginalVideoId] = useState<string | null>(null);
+  const [artistProfileId, setArtistProfileId] = useState<string | null>(null);
 
   useEffect(() => {
     if (soundId === "original") setOriginalVideoId(new URLSearchParams(window.location.search).get("videoId"));
@@ -41,9 +43,10 @@ export default function SoundPageContent() {
           const { data: video, error: videoError } = await supabase.from("videos").select("id,user_id,caption,thumbnail_url,like_count,created_at").eq("id", originalVideoId).maybeSingle();
           if (videoError) throw videoError;
           if (!video) { setError("La vidéo d’origine n’est plus disponible."); return; }
-          const { data: profile } = await supabase.from("profiles").select("username,avatar_url,full_name").eq("id", video.user_id).maybeSingle();
+          const { data: profile } = await supabase.from("profiles").select("username,avatar_url,full_name,artist_status").eq("id", video.user_id).maybeSingle();
           if (cancelled) return;
           setVideos([{ ...video, profiles: profile }]);
+          if (profile?.artist_status === "approved") setArtistProfileId(video.user_id);
           setSound({ id: "original", title: "Son original", artist: profile?.username ? "@" + profile.username : profile?.full_name || "Créateur Moshi", audio_url: null, duration: null, usage_count: 1 });
           return;
         }
@@ -56,11 +59,12 @@ export default function SoundPageContent() {
         if (!soundData) { setError("Ce son n’est plus disponible."); return; }
         const rows = videoData || [];
         const ids = [...new Set(rows.map(video => video.user_id))];
-        const { data: profiles } = ids.length ? await supabase.from("profiles").select("id,username,avatar_url,full_name").in("id", ids) : { data: [] };
+        const { data: profiles } = ids.length ? await supabase.from("profiles").select("id,username,avatar_url,full_name,artist_status").in("id", ids) : { data: [] };
         const profileMap = new Map((profiles || []).map(profile => [profile.id, profile]));
         if (cancelled) return;
         setSound(soundData);
         setVideos(rows.map(video => ({ ...video, profiles: profileMap.get(video.user_id) || null })));
+        setArtistProfileId(rows.find(video => profileMap.get(video.user_id)?.artist_status === "approved")?.user_id || null);
         if (auth.user) {
           const { data: fav } = await supabase.from("sound_favorites").select("sound_id").eq("sound_id", soundId).eq("user_id", auth.user.id).maybeSingle();
           if (!cancelled) setFavorite(!!fav);
@@ -110,6 +114,7 @@ export default function SoundPageContent() {
             <div className="min-w-0 flex-1"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-pink-300">Son utilisé sur Moshi</p><h2 className="mt-1 text-xl font-black leading-tight">{sound.title}</h2><p className="mt-1 truncate text-sm text-white/60">{sound.artist || "Créateur Moshi"}</p><p className="mt-2 text-xs text-white/45">{Number(sound.usage_count || videos.length).toLocaleString("fr-FR")} utilisations{sound.duration ? " · " + Math.floor(sound.duration / 60) + ":" + String(sound.duration % 60).padStart(2, "0") : ""}</p></div>
           </div>
           {sound.audio_url && <audio controls preload="none" src={sound.audio_url} className="mt-5 w-full"/>}
+          {artistProfileId && <Link href={"/profile/" + artistProfileId} className="mt-3 inline-flex items-center gap-2 rounded-full border border-pink-300/20 bg-pink-400/10 px-3 py-2 text-xs font-bold text-pink-200"><Sparkles size={14}/> Voir le profil Artiste</Link>}
           <div className="mt-5 grid grid-cols-2 gap-3">
             <button type="button" onClick={() => void toggleFavorite()} disabled={busy || sound.id === "original"} className="flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[.07] px-4 py-3 text-sm font-bold disabled:opacity-50"><Bookmark size={17} className={favorite ? "fill-pink-400 text-pink-400" : ""}/>{favorite ? "Ajouté" : "Favoris"}{favorite && <Check size={15}/>}</button>
             <button type="button" onClick={useSound} disabled={sound.id === "original"} className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-pink-500 to-sky-500 px-4 py-3 text-sm font-extrabold disabled:opacity-50"><Plus size={18}/>Utiliser ce son</button>
