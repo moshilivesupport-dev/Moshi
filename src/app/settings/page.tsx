@@ -176,6 +176,7 @@ export default function SettingsPage() {
 
   const [conversionStatus, setConversionStatus] =
     useState<ConversionStatus>(null);
+  const [artistStatus, setArtistStatus] = useState<"none" | "pending" | "approved" | "rejected">("none");
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -237,7 +238,9 @@ export default function SettingsPage() {
           currency: savedCurrency,
         });
 
-        setArtistStatus(data?.artist_status === "pending" || data?.artist_status === "approved" || data?.artist_status === "rejected" ? data.artist_status : "none");\n\n        const accountRole = data?.role;
+        setArtistStatus(data?.artist_status === "pending" || data?.artist_status === "approved" || data?.artist_status === "rejected" ? data.artist_status : "none");
+
+        const accountRole = data?.role;
 
         setRole(
           accountRole === "vendeur" ||
