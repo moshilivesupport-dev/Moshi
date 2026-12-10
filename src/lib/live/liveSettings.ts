@@ -195,12 +195,28 @@ export async function saveLiveSettings(supabase: SupabaseClient, liveId: string,
     : error.message || "Impossible d’enregistrer les réglages.";
 }
 
-export async function uploadLiveCover(supabase: SupabaseClient, userId: string, file: File): Promise<string> {
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
-  const path = `${userId}/${Date.now()}.${ext}`;
-  const { error } = await supabase.storage.from("live-covers").upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
-  if (error) throw error;
-  return supabase.storage.from("live-covers").getPublicUrl(path).data.publicUrl;
+export async function uploadLiveCover(supabase: SupabaseClient, _userId: string, file: File): Promise<string> {
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !session?.access_token) {
+    throw new Error("Session invalide. Reconnecte-toi pour envoyer la couverture du live.");
+  }
+
+  const formData = new FormData();
+  formData.set("file", file);
+  formData.set("category", "live-covers");
+
+  const response = await fetch("/api/media", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${session.access_token}` },
+    body: formData,
+  });
+  const result = await response.json().catch(() => null) as { url?: string; error?: string } | null;
+
+  if (!response.ok || !result?.url) {
+    throw new Error(result?.error || "Impossible d'envoyer la couverture du live vers Cloudflare R2.");
+  }
+
+  return result.url;
 }
 
 export type LiveSetupConfig = {
