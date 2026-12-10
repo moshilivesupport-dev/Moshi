@@ -74,6 +74,7 @@ function getIcon(type: string) {
     case "live_match_invitation":
       return Swords;
     case "live":
+    case "live_guest_invitation":
       return Radio;
     default:
       return Info;
