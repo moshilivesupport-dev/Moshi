@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   BadgeCheck,
   BarChart3,
+  Database,
   ClipboardList,
   Coins,
   CreditCard,
@@ -134,6 +135,13 @@ const modules: AdminModule[] = [
     description: "Historique des actions et journal administratif.",
     href: "/admin/activities",
     icon: Activity,
+    status: "active",
+  },
+  {
+    title: "Migration des médias R2",
+    description: "Transférer les dernières couvertures LIVE de Supabase vers Cloudflare R2 sans supprimer les originaux.",
+    href: "/admin/media-migration",
+    icon: Database,
     status: "active",
   },
   {
