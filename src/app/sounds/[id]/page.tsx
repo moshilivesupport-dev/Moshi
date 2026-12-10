@@ -9,7 +9,7 @@ import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
 import ArtistBadge from "@/components/ui/ArtistBadge";
 
-type Sound = { id: string; title: string; artist: string | null; audio_url: string; duration: number | null; usage_count: number | null };
+type Sound = { id: string; title: string; artist: string | null; audio_url: string; duration: number | null; usage_count: number | null; user_id?: string | null };
 type OriginalVideo = {
   id: string;
   url: string;
@@ -50,7 +50,7 @@ export default function SoundPage() {
   const load = useCallback(async () => {
     setLoading(true);
     const [{ data: soundData, error: soundError }, { data: items, error: videoError }, { count: uses }, { data: auth }] = await Promise.all([
-      supabase.from("sounds").select("id,title,artist,audio_url,duration,usage_count").eq("id", params.id).maybeSingle(),
+      supabase.from("sounds").select("id,title,artist,audio_url,duration,usage_count,user_id").eq("id", params.id).maybeSingle(),
       supabase.from("videos").select("id,url,thumbnail_url,caption,view_count,like_count,comment_count,share_count,user_id,allow_download,allow_share").eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null).order("created_at", { ascending: false }).limit(60),
       supabase.from("videos").select("id", { count: "exact", head: true }).eq("sound_id", params.id).eq("status", "published").eq("is_public", true).is("product_id", null),
       supabase.auth.getUser(),
@@ -61,7 +61,7 @@ export default function SoundPage() {
     setUserId(user?.id || null);
     setSound(soundData as Sound | null);
     const baseRows = (items || []) as Omit<OriginalVideo, "profiles">[];
-    const ownerIds = [...new Set(baseRows.map(video => video.user_id))];
+    const ownerIds = [...new Set([...baseRows.map(video => video.user_id), ...(soundData?.user_id ? [soundData.user_id] : [])])];
     const { data: profileRows, error: profileError } = ownerIds.length
       ? await supabase.from("profiles").select("id,username,full_name,avatar_url,artist_status").in("id", ownerIds)
       : { data: [], error: null };
@@ -69,7 +69,7 @@ export default function SoundPage() {
     const profileById = new Map((profileRows || []).map(profile => [profile.id, profile]));
     const rows = baseRows.map(video => ({ ...video, profiles: profileById.get(video.user_id) || null })) as OriginalVideo[];
     setVideos(rows);
-    setArtistProfileId(rows.find(video => video.profiles?.artist_status === "approved")?.user_id || null);
+    setArtistProfileId((soundData?.user_id && profileById.get(soundData.user_id)?.artist_status === "approved" ? soundData.user_id : null) || rows.find(video => video.profiles?.artist_status === "approved")?.user_id || null);
     setUsageCount(uses ?? Number(soundData?.usage_count || 0));
     if (user) {
       const [{ data: favorite }, { data: likes }] = await Promise.all([
