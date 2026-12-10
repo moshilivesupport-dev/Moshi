@@ -70,7 +70,8 @@ function isCategory(value: string): value is MediaCategory {
     value === "avatars" ||
     value === "stories" ||
     value === "products" ||
-    value === "seller-applications"
+    value === "seller-applications" ||
+    value === "live-covers"
   );
 }
 
