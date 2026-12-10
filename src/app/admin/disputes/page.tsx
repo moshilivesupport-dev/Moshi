@@ -155,6 +155,16 @@ const CATEGORIES = [
 
   ["delivery", "Livraisons"],
 
+  ["account", "Compte et profil"],
+
+  ["live", "Lives"],
+
+  ["user_behavior", "Comportement utilisateur"],
+
+  ["payout", "Retraits vendeurs"],
+
+  ["other", "Autres problèmes"],
+
 ];
 
 const STATUS_LABELS: Record<string, string> = {
@@ -190,6 +200,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   transaction: "Transaction",
 
   delivery: "Livraison",
+
+  account: "Compte et profil",
+
+  live: "Live",
+
+  user_behavior: "Comportement utilisateur",
+
+  payout: "Retrait vendeur",
+
+  other: "Autre problème",
 
 };
 
@@ -327,6 +347,12 @@ export default function AdminDisputesPage() {
 
   const [copied, setCopied] = useState("");
 
+  const [savingTicket, setSavingTicket] = useState(false);
+
+  const [responseDraft, setResponseDraft] = useState("");
+
+  const [statusDraft, setStatusDraft] = useState("open");
+
   const loadTickets = useCallback(async () => {
 
     setLoading(true);
@@ -447,6 +473,31 @@ export default function AdminDisputesPage() {
 
   }
 
+  async function saveSelectedTicket() {
+    if (!selected || savingTicket) return;
+    setSavingTicket(true);
+    setError("");
+    try {
+      const response = await fetch("/api/admin/disputes", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selected.id,
+          status: statusDraft,
+          adminResponse: responseDraft,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Impossible d'enregistrer le dossier.");
+      setSelected((current) => current ? { ...current, ...result.ticket } : current);
+      await loadTickets();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'enregistrer le dossier.");
+    } finally {
+      setSavingTicket(false);
+    }
+  }
+
   const openCount = tickets.filter(
 
     (ticket) => ticket.status === "open"
@@ -491,13 +542,13 @@ export default function AdminDisputesPage() {
 
               <h1 className="text-2xl font-bold">
 
-                Réclamations et litiges
+                Assistance, signalements et litiges
 
               </h1>
 
               <p className="mt-1 text-sm text-gray-500">
 
-                Supervision des problèmes liés aux achats et paiements.
+                Centralisation des problèmes de compte, lives, comportements, commandes et paiements.
 
               </p>
 
@@ -1003,7 +1054,7 @@ export default function AdminDisputesPage() {
 
                         type="button"
 
-                        onClick={() => setSelected(ticket)}
+                        onClick={() => { setSelected(ticket); setResponseDraft(ticket.admin_response || ""); setStatusDraft(ticket.status || "open"); }}
 
                         className="rounded-lg bg-purple-600 px-4 py-2 text-xs font-semibold hover:bg-purple-500"
 
@@ -1285,18 +1336,26 @@ export default function AdminDisputesPage() {
 
             )}
 
-            <div className="mt-6 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm leading-6 text-amber-200">
-
-              Cette interface est actuellement en consultation. Aucun
-
-              remboursement, changement de statut de commande ou
-
-              déblocage de fonds n'est déclenché depuis cette fenêtre.
-
-              Ces opérations nécessitent une validation financière
-
-              sécurisée côté serveur.
-
+            <div className="mt-6 space-y-4 border-t border-white/10 pt-5">
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-gray-300" htmlFor="support-ticket-status">Statut du dossier</label>
+                <select id="support-ticket-status" value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)} className="w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-3 text-sm text-white outline-none focus:border-purple-400">
+                  <option value="open">Ouvert · À traiter</option>
+                  <option value="in_progress">En cours de traitement</option>
+                  <option value="resolved">Résolu</option>
+                  <option value="closed">Fermé</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-gray-300" htmlFor="support-ticket-response">Réponse à l'utilisateur</label>
+                <textarea id="support-ticket-response" value={responseDraft} onChange={(event) => setResponseDraft(event.target.value)} maxLength={3000} rows={4} placeholder="Rédige la réponse que l'utilisateur pourra consulter dans son espace d'assistance…" className="w-full rounded-xl border border-white/10 bg-[#080b12] p-3 text-sm text-white outline-none focus:border-purple-400" />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-gray-500">La réponse et le statut seront visibles par l'auteur du dossier.</p>
+                <button type="button" onClick={() => void saveSelectedTicket()} disabled={savingTicket} className="rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 px-5 py-3 text-sm font-bold text-white disabled:opacity-50">
+                  {savingTicket ? "Enregistrement…" : "Enregistrer le traitement"}
+                </button>
+              </div>
             </div>
 
           </div>
