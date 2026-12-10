@@ -121,7 +121,7 @@ export default function LiveChatFeed({
       <section
         data-no-heart
         style={{ bottom }}
-        className="pointer-events-none absolute left-3 z-30 flex max-h-[34dvh] w-[min(76%,340px)] flex-col justify-end gap-1.5 overflow-y-auto [mask-image:linear-gradient(to_top,black_80%,transparent_100%)] [scrollbar-width:none]"
+        className="pointer-events-none absolute left-3 z-30 isolate flex min-h-0 max-h-[34dvh] w-[min(76%,340px)] flex-col items-start justify-end gap-2 overflow-x-hidden overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_top,black_80%,transparent_100%)] [scrollbar-width:none]"
       >
         {pinned && (
           <div className="pointer-events-auto flex w-fit max-w-full items-start gap-2 rounded-2xl border border-moshi-pink/40 bg-gradient-to-r from-moshi-pink/45 to-moshi-purple/45 px-3 py-2 text-white backdrop-blur-md">
@@ -139,7 +139,7 @@ export default function LiveChatFeed({
         )}
 
         {/* Message système fixe, comme sur TikTok Live */}
-        <div className="w-fit max-w-full rounded-2xl bg-black/30 px-3 py-2 text-[12px] leading-snug text-white/85 backdrop-blur-md">
+        <div className="w-fit max-w-full shrink-0 rounded-2xl bg-black/30 px-3 py-2 text-[12px] leading-snug text-white/85 backdrop-blur-md">
           <span className="font-extrabold text-moshi-pink">Bienvenue sur Moshi LIVE !</span>{" "}
           Sois respectueux. Les contenus illégaux, la violence et le harcèlement sont interdits.
         </div>
@@ -166,7 +166,7 @@ export default function LiveChatFeed({
                 event.stopPropagation();
                 if (interactive) onMenuChange(message.id);
               }}
-              className="pointer-events-auto w-fit max-w-full"
+              className="pointer-events-auto w-fit max-w-full shrink-0"
             >
               {message.isJoin ? (
                 <p className="px-1 text-[12px] text-white/70">
