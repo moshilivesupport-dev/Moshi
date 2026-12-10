@@ -7,6 +7,8 @@ import { ArrowLeft, Bookmark, BookmarkCheck, Heart, MessageCircle, Music2, Play,
 import { createClient } from "@/lib/supabase/client";
 import CommentsSheet from "@/components/video/CommentsSheet";
 import SendToSheet from "@/components/video/SendToSheet";
+import ArtistBadge from "@/components/ui/ArtistBadge";
+import Sparkles from "lucide-react";
 
 type Sound = { id: string; title: string; artist: string | null; audio_url: string; duration: number | null; usage_count: number | null };
 type OriginalVideo = {
@@ -21,7 +23,7 @@ type OriginalVideo = {
   user_id: string;
   allow_download: boolean;
   allow_share: boolean;
-  profiles: { username: string | null; full_name: string | null; avatar_url: string | null } | null;
+  profiles: { username: string | null; full_name: string | null; avatar_url: string | null; artist_status?: string | null } | null;
 };
 
 function compactCount(value: number) {
@@ -44,6 +46,7 @@ export default function SoundPage() {
   const [activeVideo, setActiveVideo] = useState<OriginalVideo | null>(null);
   const [showComments, setShowComments] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [artistProfileId, setArtistProfileId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -61,12 +64,13 @@ export default function SoundPage() {
     const baseRows = (items || []) as Omit<OriginalVideo, "profiles">[];
     const ownerIds = [...new Set(baseRows.map(video => video.user_id))];
     const { data: profileRows, error: profileError } = ownerIds.length
-      ? await supabase.from("profiles").select("id,username,full_name,avatar_url").in("id", ownerIds)
+      ? await supabase.from("profiles").select("id,username,full_name,avatar_url,artist_status").in("id", ownerIds)
       : { data: [], error: null };
     if (profileError) console.error("Profils des vidéos du son :", profileError);
     const profileById = new Map((profileRows || []).map(profile => [profile.id, profile]));
     const rows = baseRows.map(video => ({ ...video, profiles: profileById.get(video.user_id) || null })) as OriginalVideo[];
     setVideos(rows);
+    setArtistProfileId(rows.find(video => video.profiles?.artist_status === "approved")?.user_id || null);
     setUsageCount(uses ?? Number(soundData?.usage_count || 0));
     if (user) {
       const [{ data: favorite }, { data: likes }] = await Promise.all([
@@ -145,6 +149,7 @@ export default function SoundPage() {
           <p className="mt-1 text-sm text-gray-500">{sound.artist || "Créateur Moshi"}</p>
           <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-500"><span>{compactCount(usageCount)} utilisations</span></div>
           {sound.audio_url && <audio controls preload="none" src={sound.audio_url} className="mx-auto mt-4 w-full max-w-sm"/>}
+          {artistProfileId && <Link href={"/profile/" + artistProfileId} className="mx-auto mt-3 inline-flex items-center gap-2 rounded-full border border-pink-200 bg-pink-50 px-3 py-2 text-xs font-bold text-pink-700"><Sparkles size={14}/> Profil Artiste</Link>}
           <div className="mt-4 flex justify-center gap-2">
             <button type="button" onClick={() => void toggleFavorite()} disabled={!!busy} aria-pressed={isFavorite} className={"inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50 " + (isFavorite ? "bg-violet-100 text-violet-700" : "bg-gray-100 text-gray-800")}>
               {isFavorite ? <BookmarkCheck size={18}/> : <Bookmark size={18}/>}
