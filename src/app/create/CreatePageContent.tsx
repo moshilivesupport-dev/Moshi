@@ -365,10 +365,25 @@ export default function CreatePageContent() {
       if (soundsError) {
         console.error("Chargement des sons disponibles impossible :", soundsError);
       } else if (!cancelled) {
-        setSounds(data ?? []);
         const requestedSoundId = new URLSearchParams(window.location.search).get("soundId");
-        if (requestedSoundId && (data || []).some(sound => sound.id === requestedSoundId)) {
-          setSoundId(requestedSoundId);
+        let availableSounds = data ?? [];
+        if (requestedSoundId && !availableSounds.some(sound => sound.id === requestedSoundId)) {
+          const { data: requestedSound, error: requestedSoundError } = await supabase
+            .from("sounds")
+            .select("id,title,artist")
+            .eq("id", requestedSoundId)
+            .maybeSingle();
+          if (requestedSoundError) {
+            console.error("Chargement du son demandé impossible :", requestedSoundError);
+          } else if (requestedSound) {
+            availableSounds = [requestedSound, ...availableSounds];
+          }
+        }
+        if (!cancelled) {
+          setSounds(availableSounds);
+          if (requestedSoundId && availableSounds.some(sound => sound.id === requestedSoundId)) {
+            setSoundId(requestedSoundId);
+          }
         }
       }
       if (!cancelled) setSoundLoading(false);
