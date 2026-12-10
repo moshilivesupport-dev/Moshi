@@ -73,13 +73,32 @@ export default function SellerApplicationPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!userId || submitting) return;
-    if (!legalConfirmed) {
-      setError("Confirme d'abord que les produits respectent les règles de Moshi et les lois applicables.");
+    if (submitting) return;
+    if (!userId) {
+      setError("Ta session n'est plus disponible. Reconnecte-toi puis réessaie.");
       return;
     }
-    if (!shopName.trim() || !description.trim() || !country.trim() || !city.trim() || !category || !products.trim()) {
-      setError("Remplis tous les champs obligatoires.");
+
+    const missingFields = [
+      !shopName.trim() && "Nom de la boutique",
+      !description.trim() && "Description de l'activité",
+      !country.trim() && "Pays",
+      !city.trim() && "Ville",
+      !category.trim() && "Catégorie principale",
+      !products.trim() && "Description des produits",
+    ].filter(Boolean) as string[];
+    if (missingFields.length) {
+      setError(`Complète les champs obligatoires : ${missingFields.join(", ")}.`);
+      return;
+    }
+    if (shopName.trim().length > 100 || description.trim().length > 1500 ||
+        country.trim().length > 80 || city.trim().length > 100 ||
+        products.trim().length > 3000 || source.trim().length > 500) {
+      setError("Certains champs dépassent la longueur autorisée. Vérifie les limites indiquées sous chaque champ.");
+      return;
+    }
+    if (!legalConfirmed) {
+      setError("Coche la confirmation de conformité avant d'envoyer ta candidature.");
       return;
     }
     setSubmitting(true);
@@ -91,7 +110,13 @@ export default function SellerApplicationPage() {
       for (const file of files) {
         const uploaded = await uploadMoshiMedia(file, "seller-applications");
         uploadedKeys.push(uploaded.key);
-        imageUrls.push(uploaded.url);
+        // L'API R2 renvoie une URL relative (/api/media?key=...). La base
+        // exige une URL HTTPS absolue : on la résout sur le domaine Moshi.
+        const absoluteUrl = new URL(uploaded.url, window.location.origin);
+        if (absoluteUrl.protocol !== "https:" || absoluteUrl.origin !== window.location.origin) {
+          throw new Error("L'adresse de la photo envoyée n'est pas sécurisée. Réessaie avec une autre photo.");
+        }
+        imageUrls.push(absoluteUrl.toString());
       }
 
       const { error: rpcError } = await supabase.rpc("submit_seller_conversion_request", {
@@ -113,29 +138,44 @@ export default function SellerApplicationPage() {
       if (uploadedKeys.length) {
         await Promise.all(uploadedKeys.map((key) => deleteMoshiMedia(key).catch(() => undefined)));
       }
-      setError(err instanceof Error ? err.message : "Impossible d'envoyer la candidature. Réessaie.");
+      const failure = err as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown } | null;
+      const rawMessage = typeof failure?.message === "string" ? failure.message.trim() : "";
+      const code = typeof failure?.code === "string" ? failure.code : "";
+      if (/permission denied|42501|not authorized|row-level security/i.test(`${rawMessage} ${code}`)) {
+        setError("Moshi a refusé l'enregistrement pour des raisons de permissions. Ta session ou tes droits doivent être vérifiés ; reconnecte-toi puis réessaie.");
+      } else if (/authentification requise|session invalide|jwt/i.test(rawMessage)) {
+        setError("Ta session a expiré. Reconnecte-toi puis renvoie ta candidature.");
+      } else if (/une demande est déjà en attente/i.test(rawMessage)) {
+        setError("Tu as déjà une candidature en attente. L'équipe Moshi doit d'abord la traiter.");
+      } else if (/champs obligatoires|trop longs/i.test(rawMessage)) {
+        setError(rawMessage);
+      } else if (rawMessage) {
+        setError(rawMessage);
+      } else {
+        setError("Impossible d'envoyer la candidature. Vérifie ta connexion Internet puis réessaie.");
+      }
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (loading) return <main className="flex min-h-[100dvh] items-center justify-center bg-[#080b12] text-gray-300"><Loader2 className="mr-2 animate-spin" />Chargement…</main>;
+  if (loading) return <main className="flex min-h-[100dvh] items-center justify-center bg-transparent px-4 text-slate-700"><Loader2 className="mr-2 animate-spin text-purple-500" />Chargement…</main>;
 
   return (
-    <main className="min-h-[100dvh] bg-[#080b12] px-4 py-6 text-white">
+    <main className="min-h-[100dvh] bg-transparent px-4 pb-[calc(112px+env(safe-area-inset-bottom))] pt-6 text-slate-900">
       <div className="mx-auto max-w-2xl">
-        <Link href="/settings" className="mb-5 inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white"><ArrowLeft size={17} /> Retour aux paramètres</Link>
+        <Link href="/settings" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-slate-600 transition hover:text-purple-700"><ArrowLeft size={17} /> Retour aux paramètres</Link>
         <header className="mb-6 flex items-center gap-3">
-          <div className="rounded-2xl bg-gradient-to-br from-pink-500/20 via-purple-500/20 to-blue-500/20 p-3 text-pink-300"><Store size={25} /></div>
-          <div><h1 className="text-2xl font-extrabold">Candidature vendeur</h1><p className="mt-1 text-sm text-gray-400">Présente ta boutique et les produits que tu souhaites vendre sur Moshi.</p></div>
+          <div className="rounded-2xl border border-white/70 bg-gradient-to-br from-pink-100 via-purple-100 to-blue-100 p-3 text-purple-700 shadow-sm"><Store size={25} /></div>
+          <div><h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Candidature vendeur</h1><p className="mt-1 text-sm text-slate-600">Présente ta boutique et les produits que tu souhaites vendre sur Moshi.</p></div>
         </header>
 
-        {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300"><AlertCircle size={18} className="mt-0.5 shrink-0" />{error}</div>}
-        {success && <div role="status" className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-sm text-emerald-300"><CheckCircle2 size={18} className="mt-0.5 shrink-0" />{success}</div>}
+        {error && <div role="alert" className="mb-5 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50/90 p-3 text-sm text-rose-800 shadow-sm"><AlertCircle size={18} className="mt-0.5 shrink-0" />{error}</div>}
+        {success && <div role="status" className="mb-5 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 p-3 text-sm text-emerald-800 shadow-sm"><CheckCircle2 size={18} className="mt-0.5 shrink-0" />{success}</div>}
 
         <form onSubmit={submit} className="space-y-5">
-          <section className="space-y-4 rounded-2xl border border-white/10 bg-[#111722] p-4 sm:p-5">
-            <div><h2 className="font-bold">1. Informations de la boutique</h2><p className="mt-1 text-xs text-gray-400">Ces informations permettront d'identifier ton activité.</p></div>
+          <section className="space-y-4 rounded-2xl border border-white/75 bg-white/55 p-4 shadow-[0_12px_36px_rgba(108,99,160,0.08)] backdrop-blur-xl sm:p-5">
+            <div><h2 className="font-bold">1. Informations de la boutique</h2><p className="mt-1 text-xs text-slate-600">Ces informations permettront d'identifier ton activité.</p></div>
             <Field label="Nom de la boutique *"><input value={shopName} onChange={e => setShopName(e.target.value)} maxLength={100} required placeholder="Ex. : La Boutique de Nana" className={inputClass} /></Field>
             <Field label="Description de l'activité *"><textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1500} required rows={3} placeholder="Décris ce que fait ta boutique et les services proposés…" className={inputClass} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -145,40 +185,40 @@ export default function SellerApplicationPage() {
             <Field label="Catégorie principale *"><select value={category} onChange={e => setCategory(e.target.value)} className={inputClass}>{CATEGORIES.map(item => <option key={item}>{item}</option>)}</select></Field>
           </section>
 
-          <section className="space-y-4 rounded-2xl border border-white/10 bg-[#111722] p-4 sm:p-5">
-            <div><h2 className="font-bold">2. Produits à vendre</h2><p className="mt-1 text-xs text-gray-400">Sois précis pour que l'équipe puisse contrôler la conformité.</p></div>
+          <section className="space-y-4 rounded-2xl border border-white/75 bg-white/55 p-4 shadow-[0_12px_36px_rgba(108,99,160,0.08)] backdrop-blur-xl sm:p-5">
+            <div><h2 className="font-bold">2. Produits à vendre</h2><p className="mt-1 text-xs text-slate-600">Sois précis pour que l'équipe puisse contrôler la conformité.</p></div>
             <Field label="Liste et description des produits *"><textarea value={products} onChange={e => setProducts(e.target.value)} maxLength={3000} required rows={5} placeholder="Indique les noms des produits, leur usage, leur composition si nécessaire, les marques et les types de produits…" className={inputClass} /></Field>
             <Field label="Origine / provenance des produits"><textarea value={source} onChange={e => setSource(e.target.value)} maxLength={500} rows={2} placeholder="Fabricant, fournisseur, production personnelle, importation…" className={inputClass} /></Field>
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-200">Photos d'exemple (4 maximum, 5 Mo par photo)</label>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-black/20 px-4 py-5 text-sm text-gray-300 hover:border-purple-400">
+              <label className="mb-2 block text-sm font-medium text-slate-700">Photos d'exemple (4 maximum, 5 Mo par photo)</label>
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-purple-200 bg-white/45 px-4 py-5 text-sm font-medium text-slate-700 transition hover:border-purple-400 hover:bg-white/70">
                 <Upload size={18} /> Ajouter des photos
                 <input type="file" accept="image/*" multiple className="sr-only" onChange={e => { chooseFiles(e.target.files); e.currentTarget.value = ""; }} />
               </label>
-              {files.length > 0 && <div className="mt-3 space-y-2">{files.map((file, index) => <div key={`${file.name}-${index}`} className="flex items-center justify-between rounded-lg bg-black/20 px-3 py-2 text-xs"><span className="truncate pr-3">{file.name}</span><button type="button" onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))} aria-label="Retirer la photo"><X size={16} /></button></div>)}</div>}
+              {files.length > 0 && <div className="mt-3 space-y-2">{files.map((file, index) => <div key={`${file.name}-${index}`} className="flex items-center justify-between rounded-lg border border-purple-100 bg-white/65 px-3 py-2 text-xs text-slate-700"><span className="truncate pr-3">{file.name}</span><button type="button" onClick={() => setFiles(previous => previous.filter((_, i) => i !== index))} aria-label="Retirer la photo"><X size={16} /></button></div>)}</div>}
             </div>
           </section>
 
-          <section className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4 sm:p-5">
-            <h2 className="font-bold text-amber-200">3. Engagement et conformité</h2>
-            <p className="mt-2 text-sm leading-6 text-gray-300">Moshi interdit notamment les produits illégaux, contrefaits, volés, dangereux ou soumis à restriction sans autorisation. L'envoi de cette candidature ne garantit pas son approbation. L'administration peut demander des justificatifs, refuser des produits ou suspendre une boutique en cas d'infraction.</p>
-            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-gray-200">
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/75 p-4 shadow-sm backdrop-blur-xl sm:p-5">
+            <h2 className="font-bold text-amber-900">3. Engagement et conformité</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-700">Moshi interdit notamment les produits illégaux, contrefaits, volés, dangereux ou soumis à restriction sans autorisation. L'envoi de cette candidature ne garantit pas son approbation. L'administration peut demander des justificatifs, refuser des produits ou suspendre une boutique en cas d'infraction.</p>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-slate-700">
               <input type="checkbox" checked={legalConfirmed} onChange={e => setLegalConfirmed(e.target.checked)} className="mt-1 h-4 w-4 accent-purple-500" />
               <span>Je confirme que les informations fournies sont exactes et que les produits proposés respectent les lois applicables ainsi que les règles de vente de Moshi. *</span>
             </label>
           </section>
 
-          <button type="submit" disabled={submitting || !legalConfirmed} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="submit" disabled={submitting || !legalConfirmed} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-200/60 transition hover:brightness-[1.03] disabled:cursor-not-allowed disabled:opacity-50">
             {submitting ? <><Loader2 size={18} className="animate-spin" /> Envoi de la candidature…</> : "Envoyer ma candidature"}
           </button>
-          <p className="pb-8 text-center text-[11px] leading-5 text-gray-500">Tu ne pourras pas publier de produits tant que ta candidature n'aura pas été approuvée par l'administration.</p>
+          <p className="pb-8 text-center text-[11px] leading-5 text-slate-600">Tu ne pourras pas publier de produits tant que ta candidature n'aura pas été approuvée par l'administration.</p>
         </form>
       </div>
     </main>
   );
 }
 
-const inputClass = "w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-purple-400";
+const inputClass = "w-full rounded-xl border border-white/10 bg-[#080b12] px-3 py-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-purple-400";
 function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <div><label className="mb-2 block text-sm font-medium text-gray-200">{label}</label>{children}</div>;
+  return <div><label className="mb-2 block text-sm font-semibold text-slate-700">{label}</label>{children}</div>;
 }
