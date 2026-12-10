@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X, Copy, Repeat2, Flag, EyeOff, Download, BookOpen, MessageCircle, Check, Megaphone, Link2, Send, Share2, Users, Grid2X2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { downloadWithWatermark } from "@/components/video/VideoActionsMenu";
+import { exportVideoWithMoshiWatermark } from "@/lib/video-watermark-export";
 
 type Contact = { id: string; username: string | null; full_name: string | null; avatar_url: string | null };
 
@@ -27,6 +27,8 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [readyToSaveFile, setReadyToSaveFile] = useState<File | null>(null);
+  const [canSaveToPhotos, setCanSaveToPhotos] = useState(false);
   const headerTouchStartY = useRef<number | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/videos/${videoId}` : `/videos/${videoId}`;
@@ -120,12 +122,29 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
 
   const act = async (key: string, action: () => Promise<void>) => {
     setBusy(key); setError("");
-    try { await action(); } catch (e) { console.error("Partage vidéo :", e); setError("Cette action n'a pas pu aboutir. Réessaie."); }
+    try { await action(); } catch (e) { console.error("Partage vidéo :", e); setError(e instanceof Error ? e.message : "Cette action n'a pas pu aboutir. Réessaie."); }
     finally { setBusy(""); }
   };
 
   const copyLink = () => act("copy", async () => { await navigator.clipboard.writeText(shareUrl); await recordShare("copy_link"); setCopied(true); window.setTimeout(()=>setCopied(false),2200); });
   const external = (channel: string, url: string) => act(channel, async () => { const opened = window.open(url, "_blank", "noopener,noreferrer"); if (!opened && !url.startsWith("sms:")) throw new Error("Partage externe bloqué par le navigateur."); await recordShare(channel); });
+
+  const saveExportedVideoToPhotos = () => {
+    if (!readyToSaveFile) return;
+    const shareApi = navigator as Navigator & {
+      share?: (data: ShareData) => Promise<void>;
+    };
+    if (!shareApi.share) return;
+    void shareApi.share({ title: "Vidéo Moshi", files: [readyToSaveFile] })
+      .then(() => {
+        setReadyToSaveFile(null);
+        setCanSaveToPhotos(false);
+      })
+      .catch((shareError: unknown) => {
+        if (shareError instanceof DOMException && shareError.name === "AbortError") return;
+        setError("Le partage vers Photos n’a pas abouti. Le fichier reste disponible dans Téléchargements.");
+      });
+  };
 
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -177,7 +196,7 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
               {[
                 {label:"Signaler",icon:Flag,fn:()=>act("report",async()=>{if(!userId)throw new Error("auth");const reason=window.prompt("Motif : spam, harcèlement, nudité, violence, désinformation, droits d’auteur ou autre","other")||"";if(!reason)return;const normalized=reason.toLowerCase().includes("spam")?"spam":reason.toLowerCase().includes("harc")?"harassment":reason.toLowerCase().includes("nud")?"nudity":reason.toLowerCase().includes("viol")?"violence":reason.toLowerCase().includes("dés")?"misinformation":reason.toLowerCase().includes("droit")?"copyright":"other";const {error}=await supabase.from("video_reports").insert({video_id:videoId,reporter_id:userId,reason:normalized});if(error)throw error;})},
               {label:"Pas intéressé(e)",icon:EyeOff,fn:()=>act("hide",async()=>{if(!userId)throw new Error("auth");const {error}=await supabase.from("video_hidden").upsert({video_id:videoId,user_id:userId,reason:"not_interested"});if(error)throw error;onHide();onClose();})},
-              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("download disabled");await downloadWithWatermark("/api/videos/"+videoId+"?download=1",creatorUsername);await recordShare("download");}),disabled:!allowDownload},
+              {label:"Télécharger",icon:Download,fn:()=>act("download",async()=>{if(!allowDownload)throw new Error("Le créateur n’autorise pas le téléchargement de cette vidéo.");setReadyToSaveFile(null);setCanSaveToPhotos(false);const file=await exportVideoWithMoshiWatermark("/api/videos/"+videoId+"?download=1&watermark=1",creatorUsername);const shareApi=navigator as Navigator & {canShare?:(data?:ShareData)=>boolean};const supportsFileShare=!!shareApi.canShare?.({files:[file]});setReadyToSaveFile(supportsFileShare?file:null);setCanSaveToPhotos(supportsFileShare);try{await recordShare("download");}catch(analyticsError){console.warn("Statistique de téléchargement non enregistrée :",analyticsError);}}),disabled:!allowDownload},
               {label:"Ajouter à la Story",icon:BookOpen,fn:()=>act("story",async()=>{if(!userId)throw new Error("auth");const {data:source,error:sourceError}=await supabase.from("videos").select("id,user_id,status,is_public,allow_share,product_id").eq("id",videoId).maybeSingle();if(sourceError)throw sourceError;if(!source||source.status!=="published"||source.is_public!==true||source.product_id)throw new Error("Cette vidéo n’est plus disponible au partage.");if(source.user_id!==userId&&source.allow_share!==true)throw new Error("Le créateur n’autorise pas le partage de cette vidéo.");const {error}=await supabase.from("stories").insert({user_id:userId,media_url:videoUrl,media_type:"video",caption:"Vidéo partagée sur Moshi",source_video_id:videoId,expires_at:new Date(Date.now()+86400000).toISOString()});if(error)throw error;await recordShare("story");})},
               ...(isOwner?[{label:"Promouvoir",icon:Megaphone,fn:()=>{window.location.href="/promote?video="+videoId;}}]:[]),
               {label:"Lien de la publication",icon:Link2,fn:copyLink},
@@ -188,6 +207,10 @@ export default function SendToSheet({ videoId, videoUrl, creatorUsername, allowD
             </div>
           </div>
           {busy === "download" && <p role="status" aria-live="polite" className="mt-2 text-center text-[11px] font-semibold text-[#7657D6]">Préparation de ta vidéo filigranée… Garde cette fenêtre ouverte jusqu’à la fin.</p>}
+          {canSaveToPhotos && readyToSaveFile && <div className="mx-4 mt-2 rounded-xl border border-[#DCD3F2] bg-[#F7F3FF] p-3">
+            <p className="mb-2 text-center text-[11px] leading-relaxed text-[#514B78]">Ta vidéo Moshi est prête. Ouvre la feuille de partage iOS puis choisis « Enregistrer la vidéo » pour l’ajouter à Photos.</p>
+            <button type="button" onClick={saveExportedVideoToPhotos} className="w-full rounded-full moshi-gradient px-4 py-2.5 text-sm font-bold text-white">Enregistrer dans Photos</button>
+          </div>}
           {!allowDownload && <p className="mt-1 text-[10px] text-[#8A83A6]">Le créateur n’autorise pas le téléchargement.</p>}
         </div>
         {copied && <p role="status" className="mt-2 text-center text-xs font-bold text-[#7657D6]">Lien copié</p>}{error && <p role="alert" className="mt-3 rounded-xl border border-[#F3D7E2] bg-[#FFF2F6] px-3 py-2 text-xs text-[#9F315B]">{error}</p>}
