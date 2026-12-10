@@ -104,8 +104,20 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
       "video/webm;codecs=vp8,opus",
       "video/webm",
     ];
-    const mimeType = mimeTypes.find(type => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) throw new Error("Aucun format vidéo compatible n’est disponible sur ce navigateur.");
+    const supportedMimeTypes = mimeTypes.filter(type => MediaRecorder.isTypeSupported(type));
+    const isAppleMobile =
+      /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const mimeType = isAppleMobile
+      ? supportedMimeTypes.find(type => type.includes("mp4"))
+      : supportedMimeTypes[0];
+    if (!mimeType) {
+      throw new Error(
+        isAppleMobile
+          ? "Safari ne propose pas l’export MP4 nécessaire à la galerie iPhone. Mets iOS à jour puis réessaie."
+          : "Aucun format vidéo compatible n’est disponible sur ce navigateur."
+      );
+    }
 
     const pixels = width * height;
     const videoBitsPerSecond = Math.min(5_000_000, Math.max(1_500_000, Math.round(pixels * 2)));
