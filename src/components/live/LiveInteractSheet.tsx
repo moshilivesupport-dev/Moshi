@@ -27,7 +27,7 @@ export default function LiveInteractSheet({ open, onClose, onPoll, onQuestions, 
   ];
   return (
     <LiveSheet open={open} onClose={onClose} title="Interagir" label="Interagir" maxHeight="60dvh">
-      <div className="grid grid-cols-4 gap-y-7 px-1 pb-6 pt-8">
+      <div className="grid grid-cols-4 gap-x-2 gap-y-4 px-1 pb-3 pt-3">
         {items.map(({ icon: Icon, label, fn }) => (
           <button
             key={label}
@@ -36,10 +36,10 @@ export default function LiveInteractSheet({ open, onClose, onPoll, onQuestions, 
               onClose();
               fn();
             }}
-            className="flex flex-col items-center gap-3 active:scale-95"
+            className="flex flex-col items-center gap-1.5 active:scale-95"
           >
-            <Icon size={34} strokeWidth={1.6} className="text-white" />
-            <span className="line-clamp-2 px-0.5 text-center text-[13px] font-semibold leading-tight text-white/90">{label}</span>
+            <Icon size={26} strokeWidth={1.6} className="text-white" />
+            <span className="line-clamp-2 px-0.5 text-center text-[11px] font-semibold leading-tight text-white/90">{label}</span>
           </button>
         ))}
       </div>
