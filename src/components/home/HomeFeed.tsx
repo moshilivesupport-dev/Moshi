@@ -1564,7 +1564,7 @@ export default function HomeFeed({
         <SendToSheet
           videoId={activeShareVideoId}
           videoUrl={items.find(item => item.id === activeShareVideoId)?.url || ""}
-          creatorUsername={items.find(item => item.id === activeShareVideoId)?.profiles?.username || items.find(item => item.id === activeShareVideoId)?.profiles?.full_name || "moshi"}
+          creatorUsername={items.find(item => item.id === activeShareVideoId)?.profiles?.username || "moshi"}
           isOwner={items.find(item => item.id === activeShareVideoId)?.user_id === currentUser?.id}
           allowDownload={items.find(item => item.id === activeShareVideoId)?.allow_download || false}
           onClose={() => setActiveShareVideoId(null)}
