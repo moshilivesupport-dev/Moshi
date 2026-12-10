@@ -356,7 +356,7 @@ export default function LiveRoomPage() {
     }, 2200);
   }, [moshiSettings.reducedMotion]);
 
-  const addLiveActivityNotice = (kind: "like" | "share", name: string, userId?: string, isVerified = false) => {
+  const addLiveActivityNotice = useCallback((kind: "like" | "share", name: string, userId?: string, isVerified = false) => {
     const key = `${kind}:${userId || name}`;
     const now = Date.now();
     const previousNotice = activityLastNoticeRef.current.get(key) || 0;
@@ -374,7 +374,7 @@ export default function LiveRoomPage() {
       isActivity: true,
     };
     setMessages((previous) => [...previous.slice(-99), activity]);
-  };
+  }, []);
 
   const broadcastLiveActivity = (kind: "like" | "share", x?: number, y?: number) => {
     const payload = {
@@ -815,7 +815,7 @@ export default function LiveRoomPage() {
       chatChannelRef.current = null;
       void supabase.removeChannel(channel);
     };
-  }, [id, supabase, userName, userAvatar, isAdmin, addLiveHeart]);
+  }, [id, supabase, userName, userAvatar, isAdmin, addLiveHeart, addLiveActivityNotice]);
 
   useEffect(() => {
     if (!id) return;
