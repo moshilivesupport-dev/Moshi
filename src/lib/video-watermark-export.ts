@@ -214,6 +214,7 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     const extension = isMp4 ? "mp4" : "webm";
     const creatorPart = safeFilePart(author);
     const filename = `Moshi${creatorPart ? `-${creatorPart}` : ""}-video.${extension}`;
+    const exportedFile = new File([finalBlob], filename, { type: finalBlob.type || mimeType, lastModified: Date.now() });
     resultUrl = URL.createObjectURL(finalBlob);
     const anchor = document.createElement("a");
     anchor.href = resultUrl;
@@ -226,6 +227,7 @@ export async function exportVideoWithMoshiWatermark(videoUrl: string, creatorUse
     const urlToRevoke = resultUrl;
     window.setTimeout(() => URL.revokeObjectURL(urlToRevoke), 60_000);
     resultUrl = null;
+    return exportedFile;
   } catch (error) {
     if (animationFrame) cancelAnimationFrame(animationFrame);
     if (recorder && recorder.state !== "inactive") {
