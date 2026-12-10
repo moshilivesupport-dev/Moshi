@@ -566,16 +566,9 @@ export default function SettingsPage() {
             {
               title: "Téléphone et e-mail",
               description: "Gérer tes coordonnées de contact",
-              href: "/profile/edit",
+              href: "/settings/contact",
               icon: MessageCircle,
               iconStyle: "bg-pink-50 text-pink-600",
-            },
-            {
-              title: "Langue de l’application",
-              description: "Choisir la langue de Moshi",
-              href: "/settings/appearance",
-              icon: Languages,
-              iconStyle: "bg-sky-50 text-sky-600",
             },
             {
               title: "Sécurité",
@@ -821,6 +814,26 @@ export default function SettingsPage() {
               href: "/support/report-problem",
               icon: MessageCircle,
               iconStyle: "bg-pink-50 text-pink-600",
+            },
+          ]}
+        />
+
+        <SettingSection
+          title="Aide et informations légales"
+          items={[
+            {
+              title: "Aide et support",
+              description: "Consulter tes demandes et contacter Moshi",
+              href: "/support/report-problem",
+              icon: Headphones,
+              iconStyle: "bg-orange-50 text-orange-600",
+            },
+            {
+              title: "Informations légales",
+              description: "Documents et informations de référence",
+              href: "/legal",
+              icon: ShieldCheck,
+              iconStyle: "bg-sky-50 text-sky-600",
             },
           ]}
         />
