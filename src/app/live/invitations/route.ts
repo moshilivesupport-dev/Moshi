@@ -41,6 +41,8 @@ export async function POST(request: Request) {
       );
     }
 
+    const canonicalLiveId = access.live.id;
+
     if (access.live.status !== "live") {
       return NextResponse.json(
         { error: "Ce live n'est plus disponible." },
@@ -76,11 +78,29 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (inviteeSettingsError) {
-      console.error("Vérification des préférences d'invitation :", inviteeSettingsError);
-      return NextResponse.json({ error: "Impossible de vérifier les préférences de confidentialité." }, { status: 500 });
+      console.error("Vérification des préférences d'invitation impossible :", {
+        code: inviteeSettingsError.code,
+        message: inviteeSettingsError.message,
+        details: inviteeSettingsError.details,
+        hint: inviteeSettingsError.hint,
+        inviteeId,
+      });
+      return NextResponse.json(
+        {
+          error: "Impossible de vérifier les préférences de confidentialité.",
+          code: "INVITEE_PRIVACY_LOOKUP_FAILED",
+        },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
     }
 
-    const invitePermission = inviteeSettings?.settings?.liveInvitePermission || "everyone";
+    const rawInvitePermission = inviteeSettings?.settings?.liveInvitePermission;
+    const invitePermission =
+      rawInvitePermission === "everyone" ||
+      rawInvitePermission === "followers" ||
+      rawInvitePermission === "nobody"
+        ? rawInvitePermission
+        : "everyone";
     if (invitePermission === "nobody") {
       return NextResponse.json({ error: "Cet utilisateur n’accepte pas les invitations à rejoindre un live." }, { status: 403 });
     }
@@ -116,7 +136,7 @@ export async function POST(request: Request) {
     const { data: timeout } = await access.admin
       .from("live_timeouts")
       .select("expires_at")
-      .eq("live_id", liveId)
+      .eq("live_id", canonicalLiveId)
       .eq("user_id", inviteeId)
       .gt("expires_at", new Date().toISOString())
       .maybeSingle();
@@ -131,7 +151,7 @@ export async function POST(request: Request) {
     const { data: existing, error: existingError } = await access.admin
       .from("live_invitations")
       .select("id, status")
-      .eq("live_id", liveId)
+      .eq("live_id", canonicalLiveId)
       .eq("invitee_id", inviteeId)
       .eq("invitation_type", invitationType)
       .in("status", ["pending", "accepted"])
@@ -157,7 +177,7 @@ export async function POST(request: Request) {
     const { data: invitation, error: insertError } = await access.admin
       .from("live_invitations")
       .insert({
-        live_id: liveId,
+        live_id: canonicalLiveId,
         inviter_id: access.live.host_id,
         invitee_id: inviteeId,
         invitation_type: invitationType,
